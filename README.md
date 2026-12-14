@@ -1,0 +1,78 @@
+# ROM Live · 体感调试台
+
+面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。v0.4 提供实时相机调试和独立的 RKNN 静态图骨骼自检。实时骨架与动作判定仍在后续计划内。
+
+- [板端环境、摄像头能力和实测记录](docs/environment.md)
+- [v0.4 自检复测、模型来源与性能数据](docs/pose-v04.md)
+- [人物捕捉、骨骼识别和体感交互实施计划](docs/pose-plan.md)
+- [Camera2 会话和 YUV 处理](app/java/Capture.java)
+- [调试界面和指标](app/java/MainActivity.java)
+- [原生亮度采样](app/cpp/probe.cpp)
+
+## 在板上使用
+
+从应用列表打开 **ROM Live Debug**。点右上角「骨骼自检」即可对固定样图进行 30 次预热和 300 次测试。支持隐藏骨架、重新自检和返回相机。自检页不使用摄像头。
+
+首次使用相机时允许相机权限。默认选择第一台外接 Camera2 设备，720p、自动曝光。按已确定的安装方向，抵消相机旋转、倒装补偿、水平镜像和 YUV 分析默认开启，构图辅助线默认关闭。开关滑块在右、底色绿色表示已打开，在左、底色灰色表示已关闭。推荐以 1920×1080 横屏使用，鼠标点击或方向键加确认键均可控制。
+
+| 操作 | 行为 |
+| --- | --- |
+| 输入分辨率 | 360p、720p、1080p、1200p。切换时重建会话，需等待数秒 |
+| 自动曝光目标 | 自动沿用预览模板。15–30 和 30–60 是向 HAL 请求的 AE 范围，无法保证输出限速。按板端声明，1080p 和 1200p 禁用 30–60 |
+| YUV 亮度分析 | 关闭后只保留预览，用于对比双路输出开销 |
+| 抵消相机旋转 | 在预览层抵消本板 HAL 上报的 90°，保留横向比例 |
+| 倒装补偿 | 在预览层额外旋转 180°。摄像头换回另一安装方向时仅需关闭此项 |
+| 水平镜像和构图辅助线 | 仅改变预览显示。后续绘制骨骼时需要同步镜像坐标 |
+| 暂停采集、继续采集 | 释放或重新打开摄像头。应用进入后台也会释放 |
+| 重连相机 | 重建会话。断开再插入、其他应用释放相机或修改权限后可用 |
+
+相机画面只在板端本地处理，不落盘、不联网。应用每秒向 logcat 的 `RomLive` 标签写入统计数值。选项保留在当前 Activity 内，冷启动恢复默认值。
+
+### 检查预览和分析方向
+
+打开 YUV 分析、关闭辅助线，在画面中放一个偏离中心、上下左右不对称的静止物体。启动或切换方向选项后执行下列命令。
+
+```sh
+adb -d logcat -d -s RomLive | grep 'YUV->preview' | tail -5
+```
+
+[Alignment.java](app/java/Alignment.java) 在板端内存中将预览中央 70% 的 32×32 采样与近邻 Y 帧比较，选择相关性最高的旋转与镜像组合。只记录结果。先顺时针旋转 `clockwise`，再按 `mirrorX` 决定是否水平镜像。相关系数大于 0.75 且超过第二名 0.10 才标为 `reliable=true`。两路不同步、快速移动、纯色背景、对称画面都可能导致误判。该检查只测两路相对方向，无法判断摄像头物理朝向。
+
+## 构建和安装
+
+首次构建由 [prepare-pose.sh](prepare-pose.sh) 使用 curl 从 GitHub 获取固定版本的 Android 运行库、头文件、模型、示例图及许可文件，逐个校验 SHA-256 后缓存在 `.local/pose/`。后续构建直接复用。此版本用于本地开发验证，对外分发前需核实各组件授权，详见 [v0.4 记录](docs/pose-v04.md)。
+
+本机已经安装 Android Studio JBR 21、SDK Platform 36.1、Build Tools 37.0.0、Platform Tools、NDK 27.3.13750724 和 CMake 3.31.6（含 Ninja）。其他机器可在 Android Studio SDK Manager 中勾选 Show Package Details 后选这些版本。脚本默认使用 macOS 的 `~/Library/Android/sdk` 和 Android Studio 内置 JBR，可通过 `ANDROID_HOME`、`JAVA_HOME` 覆盖。另需 Bash、zip 及 PATH 中的 adb。
+
+```sh
+./build.sh
+adb devices -l
+# 以下命令要求恰好连接一台 USB 调试设备。多台设备时将 -d 换为 -s 序列号。
+adb -d install -r build/rom-live-debug.apk
+adb -d shell am start -W -n dev.romlive.debug/.MainActivity
+adb -d logcat -s RomLive
+```
+
+构建直接使用系统 SDK 的 aapt2、javac、D8、zipalign、apksigner 和 NDK CMake。没有 Gradle 或 Maven 依赖。包名 `dev.romlive.debug`，只打包 arm64-v8a，minSdk 29、targetSdk 36。签名密钥首次构建生成于 `.local/debug.keystore`，仅供调试，保留它才能覆盖本机签名的已有安装。APK、密钥和构建缓存不纳入版本控制。
+
+需要不打开相机就检查界面时，先关闭已有调试实例，再以暂停模式启动。
+
+```sh
+adb -d shell am force-stop dev.romlive.debug
+adb -d shell am start -W -n dev.romlive.debug/.MainActivity --ez paused true
+```
+
+## 指标口径
+
+| 界面 | 计算方式 |
+| --- | --- |
+| 预览 FPS | 每秒 TextureView 更新次数，受显示刷新和 UI 线程影响 |
+| 分析 FPS | 每秒成功完成 JNI 采样的 Image 数。ImageReader 使用 acquireLatestImage，消费者跟不上时会跳过旧帧 |
+| 帧间隔 | 最近两张分析图像的时间戳差值（毫秒），不能用来推断动作到显示的总延迟 |
+| 平均亮度 | 在亮度平面横纵每隔 8 个像素抽样，计算 Y 字节的平均值 |
+| 采样重复 | 相邻已分析帧的 Y 采样 FNV-1a 指纹相同比例。未比较色度或整幅图像，噪声和哈希碰撞会影响结果 |
+| 底栏 | 系统可用 RAM、板端 SoC 温度、NPU 三核全系统负载和屏幕刷新率。温度及负载节点无法读取时省略 |
+
+## 后续接入
+
+v0.5 将实时 YUV 帧接入已验证的推理链路。首批动作包括举手、挥手触碰、下蹲、左移和右移。详见[分阶段计划与扩展动作估算](docs/pose-plan.md)。

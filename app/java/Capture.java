@@ -1,0 +1,216 @@
+package dev.romlive.debug;
+
+import android.content.Context;
+import android.graphics.ImageFormat;
+import android.graphics.SurfaceTexture;
+import android.hardware.camera2.*;
+import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.Image;
+import android.media.ImageReader;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.util.Log;
+import android.util.Range;
+import android.util.Size;
+import android.view.Surface;
+import android.view.TextureView;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+final class Capture {
+    static { System.loadLibrary("romprobe"); }
+    private static native long sample(ByteBuffer y, int w, int h, int row, int pixel);
+    interface Listener {
+        void state(String text, boolean active);
+        void configured(String id, Size size, Range<Integer> range, int sensorDegrees);
+    }
+
+    private final CameraManager manager;
+    private final TextureView view;
+    private final Listener listener;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final HandlerThread worker = new HandlerThread("YUV");
+    private final Handler analysis;
+    private CameraDevice camera;
+    private CameraCaptureSession session;
+    private ImageReader reader;
+    private Surface preview;
+    private int generation;
+    private boolean receiving;
+    private Stats stats = new Stats();
+
+    static final class Stats {
+        int preview;
+        final AtomicInteger images = new AtomicInteger();
+        final AtomicInteger repeats = new AtomicInteger();
+        int lastHash;
+        volatile float y = -1;
+        volatile long lastNs;
+        volatile float gapMs;
+        volatile boolean requestGrid;
+        volatile int[] latestGrid;
+    }
+
+    Capture(Context context, TextureView view, Listener listener) {
+        manager = context.getSystemService(CameraManager.class);
+        this.view = view;
+        this.listener = listener;
+        worker.start();
+        analysis = new Handler(worker.getLooper());
+    }
+
+    Stats stats() { return stats; }
+
+    void onFrame() {
+        if (session == null) return;
+        stats.preview++;
+        if (!receiving) {
+            receiving = true;
+            listener.state("采集中", true);
+        }
+    }
+
+    void close() {
+        ++generation;
+        receiving = false;
+        if (session != null) { session.close(); session = null; }
+        if (camera != null) { camera.close(); camera = null; }
+        if (preview != null) { preview.release(); preview = null; }
+        if (reader != null) {
+            ImageReader old = reader;
+            old.setOnImageAvailableListener(null, null);
+            analysis.post(old::close);
+            reader = null;
+        }
+        stats = new Stats();
+    }
+
+    void destroy() { close(); worker.quitSafely(); }
+
+    private void error(int token, String message, Exception cause) {
+        if (token != generation) return;
+        Log.e("RomLive", message, cause);
+        close();
+        listener.state(message, false);
+    }
+
+    // Camera2 lifecycle is confined to the main thread. Ignore late callbacks on restart.
+    void open(Size size, int fps, boolean analyze) {
+        close();
+        final int token = generation;
+        listener.state("连接中", false);
+        try {
+            String selected = null;
+            for (String id : manager.getCameraIdList()) {
+                Integer facing = manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);
+                if (Integer.valueOf(CameraCharacteristics.LENS_FACING_EXTERNAL).equals(facing)) {
+                    selected = id;
+                    break;
+                }
+            }
+            if (selected == null) { error(token, "未找到外接相机，请连接后重试", null); return; }
+            CameraCharacteristics c = manager.getCameraCharacteristics(selected);
+            StreamConfigurationMap map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            if (map == null || !supports(map.getOutputSizes(SurfaceTexture.class), size)
+                    || (analyze && !supports(map.getOutputSizes(ImageFormat.YUV_420_888), size))) {
+                error(token, "不支持此分辨率，请切换", null);
+                return;
+            }
+            Range<Integer> target = null;
+            Range<Integer>[] ranges = c.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
+            if (fps > 0 && ranges != null) {
+                for (Range<Integer> r : ranges) if (r.getUpper() == fps) target = r;
+            }
+            if (fps > 0 && target == null) { error(token, "不支持该帧率，请选自动", null); return; }
+            final Range<Integer> range = target;
+            Integer sensor = c.get(CameraCharacteristics.SENSOR_ORIENTATION);
+            listener.configured(selected, size, range, sensor == null ? 0 : sensor);
+            manager.openCamera(selected, new CameraDevice.StateCallback() {
+                public void onOpened(CameraDevice d) {
+                    if (generation != token) { d.close(); return; }
+                    camera = d;
+                    configure(token, size, range, analyze);
+                }
+                public void onDisconnected(CameraDevice d) {
+                    d.close();
+                    error(token, "相机断开，请重连后重试", null);
+                }
+                public void onError(CameraDevice d, int code) {
+                    d.close();
+                    error(token, "相机错误 " + code + "，请重试", null);
+                }
+            }, main);
+            main.postDelayed(() -> {
+                if (token == generation && !receiving)
+                    error(token, "无预览，请关闭分析或重连", null);
+            }, 7000);
+        } catch (Exception e) {
+            error(token, "打开失败，请检查权限与占用", e);
+        }
+    }
+
+    private static boolean supports(Size[] values, Size size) {
+        return values != null && Arrays.asList(values).contains(size);
+    }
+
+    private void configure(int token, Size size, Range<Integer> range, boolean analyze) {
+        try {
+            SurfaceTexture texture = view.getSurfaceTexture();
+            texture.setDefaultBufferSize(size.getWidth(), size.getHeight());
+            preview = new Surface(texture);
+            List<Surface> outputs = new ArrayList<>();
+            outputs.add(preview);
+            if (analyze) {
+                Stats sample = stats;
+                reader = ImageReader.newInstance(size.getWidth(), size.getHeight(),
+                        ImageFormat.YUV_420_888, 3);
+                reader.setOnImageAvailableListener(r -> sampleY(r, sample), analysis);
+                outputs.add(reader.getSurface());
+            }
+            CaptureRequest.Builder request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+            for (Surface surface : outputs) request.addTarget(surface);
+            if (range != null) request.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, range);
+            camera.createCaptureSession(outputs, new CameraCaptureSession.StateCallback() {
+                public void onConfigured(CameraCaptureSession s) {
+                    if (token != generation) { s.close(); return; }
+                    session = s;
+                    try {
+                        s.setRepeatingRequest(request.build(), null, main);
+                    } catch (Exception e) { error(token, "取帧失败，请重试", e); }
+                }
+                public void onConfigureFailed(CameraCaptureSession s) {
+                    s.close();
+                    error(token, "配置失败，请关闭分析或降低分辨率", null);
+                }
+            }, main);
+        } catch (Exception e) { error(token, "配置失败，请重试", e); }
+    }
+
+    private static void sampleY(ImageReader source, Stats s) {
+        try (Image image = source.acquireLatestImage()) {
+            if (image == null) return;
+            Image.Plane p = image.getPlanes()[0];
+            if (s.requestGrid) {
+                s.requestGrid=false;
+                s.latestGrid=Alignment.lumaGrid(image,p);
+            }
+            long result = sample(p.getBuffer(), image.getWidth(), image.getHeight(),
+                    p.getRowStride(), p.getPixelStride());
+            if (result < 0) return;
+            s.y = (result >> 32) / 10f;
+            if (s.images.get() > 0 && s.lastHash == (int) result) s.repeats.incrementAndGet();
+            s.lastHash = (int) result;
+            long now = image.getTimestamp();
+            if (s.lastNs != 0 && now > s.lastNs) s.gapMs = (now - s.lastNs) / 1e6f;
+            s.lastNs = now;
+            s.images.incrementAndGet();
+        } catch (IllegalStateException e) {
+            Log.w("RomLive", "ImageReader closed", e);
+        }
+    }
+}
