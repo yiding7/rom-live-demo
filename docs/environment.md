@@ -16,7 +16,7 @@
 | NPU | 3 核，频率表 300–1000 MHz，RKNPU 驱动 v0.8.8，空闲时三核均 0% |
 | 推理库 | /vendor/lib64/librknnrt.so，版本 1.5.0，构建 e6fe0c678。另有 32 位库和 /vendor/bin/rknn_server |
 
-驱动与库的存在只能证明系统已部署相关组件。v0.4 已使用独立运行库通过普通 APK 的静态样图推理，详见[实测数据](pose-v04.md)。实时推理和长时间温升仍需验证。诊断应用在本 ROM 可读取 /sys/kernel/debug/rknpu/load 和 /sys/class/thermal/thermal_zone0/temp。更换 ROM 后可能无法读取，应用会隐藏相应字段。
+驱动与库的存在只能证明系统已部署相关组件。v0.4 已使用独立运行库通过普通 APK 的[静态样图推理](pose-v04.md)。v0.5 的[实时推理与 10 分钟温度记录](pose-v05.md)已完成，更长时间的温升仍需验证。诊断应用在本 ROM 可读取 /sys/kernel/debug/rknpu/load 和 /sys/class/thermal/thermal_zone0/temp。更换 ROM 后可能无法读取，应用会隐藏相应字段。
 
 ## DCXIN Camera
 
