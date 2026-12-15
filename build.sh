@@ -1,12 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+version=$(<VERSION)
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export PATH="$JAVA_HOME/bin:$PATH"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
-if [ ! -f build/rom-motion-0.2.0.aar ]; then
+if [ ! -f "build/rom-motion-${version}.aar" ]; then
   ./sdk/build.sh
 else
   ./prepare-pose.sh
@@ -14,12 +15,13 @@ fi
 ./prepare-face.sh
 OUT="$(mktemp -d "$PWD/build/apk.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
-unzip -q build/rom-motion-0.2.0.aar -d "$OUT/sdk"
+unzip -q "build/rom-motion-${version}.aar" -d "$OUT/sdk"
 "$TOOLS/aapt2" compile --dir app/res -o "$OUT/res.zip"
-"$TOOLS/aapt2" link -I "$JAR" --manifest app/AndroidManifest.xml -o "$OUT/app.apk" "$OUT/res.zip"
+"$TOOLS/aapt2" link -I "$JAR" --manifest app/AndroidManifest.xml --version-name "$version" -o "$OUT/app.apk" "$OUT/res.zip"
 mkdir -p "$OUT/classes"
+printf 'package dev.romlive.debug; final class Release { static final String VERSION = "%s"; }\n' "$version" > "$OUT/Release.java"
 javac --release 11 -encoding UTF-8 -classpath "$JAR:$OUT/sdk/classes.jar" -d "$OUT/classes" \
-  app/java/{MainActivity,PoseActivity,PoseOverlay}.java
+  "$OUT/Release.java" app/java/{MainActivity,PoseActivity,PoseOverlay}.java
 jar cf "$OUT/classes.jar" -C "$OUT/classes" .
 "$TOOLS/d8" --lib "$JAR" --min-api 29 --output "$OUT" "$OUT/classes.jar" "$OUT/sdk/classes.jar"
 mv "$OUT/sdk/jni" "$OUT/lib"

@@ -39,7 +39,7 @@ public final class PoseActivity extends Activity {
         top.addView(button("‹   返回相机",this::finish),px(132),px(41));
         top.addView(text("    ROM LIVE   /   骨骼自检",23,FG,true));
         gap(top);
-        top.addView(text("RK3588S    /    DEBUG  0.8.0",15,MINT,true));
+        top.addView(text("RK3588S    /    DEBUG  "+Release.VERSION,15,MINT,true));
         page.addView(top,-1,px(61));
         LinearLayout body=layout(false);
         sample=new SampleView();

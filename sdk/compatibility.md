@@ -1,4 +1,4 @@
-# ROM Motion 0.2.0 设备适配
+# ROM Motion 0.8.0 设备适配
 
 已实测基线是 Orange Pi 5B、RK3588S、arm64-v8a、Android 12 API 32、USB Host 口上的 DCXIN Camera（1bcf:2d50）。这套设备在 1280×720、倒装补偿 180° 下工作。详情见[设备记录](../docs/environment.md)。最低 API 29 是安装下限，其他组合尚需验证。
 

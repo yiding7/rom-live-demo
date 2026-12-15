@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+version=$(<VERSION)
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export PATH="$JAVA_HOME/bin:$PATH"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
@@ -8,7 +9,7 @@ TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
 OUT="$(mktemp -d "$PWD/build/console.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
-unzip -p build/rom-motion-0.2.0.aar classes.jar > "$OUT/sdk.jar"
+unzip -p "build/rom-motion-${version}.aar" classes.jar > "$OUT/sdk.jar"
 mkdir "$OUT/target" "$OUT/classes"
 javac --release 11 -classpath "$JAR:$OUT/sdk.jar" -d "$OUT/target" shared/{java,game,sport}/*.java
 javac --release 11 -classpath "$JAR:$OUT/sdk.jar:$OUT/target" -d "$OUT/classes" tests/console/Check.java

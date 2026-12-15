@@ -1,4 +1,6 @@
-# XEO 游戏机演示 0.2.0
+# XEO 游戏机演示 0.8.0
+
+Launcher、Debug 和 ROM Motion SDK 统一为 0.8.0。四款游戏 APK 仍为 0.2.0。五包演示压缩包包含 Launcher 和四款游戏，调试台与 AAR 独立交付。
 
 本次交付适用于 Orange Pi 5B（RK3588S、Android 12、arm64-v8a）、横屏 1920×1080 和倒装 USB 摄像头。打开 **XEO** 进入全屏大厅，原生 Launcher3 继续负责系统 Home。系统启动页保留 Android 默认行为，随后显示黑底、粒子和 XEO 标志。五个应用共用 2.2 秒片头，X 先加速再减速转两圈。
 
@@ -26,7 +28,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 
 每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。四款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
 
-## 本版变化
+## 大厅与游戏特色
 
 - 全屏大厅采用 XEO 紫色、星轨和分类下划线，保留居中大封面、方向键和触屏交互。紫色只用于大厅等内容页，片头沿用黑底。
 - 原 Sky Dash 更新为 **X Dash**。选择 Start Run 后 Little X 从正面待机转到背面跟随视角。金币代表星球上失落的感官回声。游戏沿用原包名并保留最高分。
@@ -83,8 +85,8 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 
 - 运行 `./shared/package.sh` 可将已有签名安装包、操作说明和 SHA-256 清单打包到 `build/xeo-demo.zip`。开发用 AAR 单独保留在 build 目录。
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
-- [派对相机](../games/prism-party/java/Mirror.java)单独处理 Camera2 和 OpenGL ES 3。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.2.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
-- [AAR 锁定文件](../sdk/rom-motion-0.2.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
+- [派对相机](../games/prism-party/java/Mirror.java)单独处理 Camera2 和 OpenGL ES 3。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.8.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
+- [AAR 锁定文件](../sdk/rom-motion-0.8.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
 - 测试前先安装五个相同签名的 APK，关闭其他相机应用。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。cycles.sh 会在 1080p 板端轮流打开游戏、检查相机归属、按 Back 并检查前台窗口和相机释放。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。
@@ -92,7 +94,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ## 2026-12-15 XEO 0.2.0 板端短测
 
 - 五个 APK 已覆盖安装。板端确认 X Dash 正面待机、背面跑动及大厅布局。三款运动游戏运行无摄像头的合成输入至结算，保龄 80 次出手，投篮 62 次出手，跑酷 86 米加 3 枚金币共 161 分。渲染日志分别出现每 180 帧 2999、2999、3480 ms 的样本，GL 错误码为 0。重新打开 X Dash 开始页后未占用相机。
-- [故事设定](x-dash.md)、[新游戏接入与元数据](../sdk/game-guide.md)、[SDK 适配](../sdk/compatibility.md)。SDK 继续锁定 0.2.0，未修改识别算法。
+- [故事设定](x-dash.md)、[新游戏接入与元数据](../sdk/game-guide.md)、[SDK 适配](../sdk/compatibility.md)。短测时使用 SDK 0.2.0，后续统一版本号时 AAR 内容未变。
 - 本轮采用短测。没有重新跑连续 20 轮，也未重新做真人动作和长时间负载验收。
 
 ## 2026-12-15 XEO 0.1.0 实测范围

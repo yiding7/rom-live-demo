@@ -6,7 +6,7 @@
 
 1. 先看 [README 版本表](README.md#版本与完成情况) 和 `git status --short --branch`，确认当前基线和已有改动。用户要求先提交再开发时，先核对并完成指定提交，再开始新工作。
 2. 按任务查阅 [实机环境](docs/environment.md)、[实时骨骼](docs/pose-v05.md)、[玩家跟踪](docs/pose-v06.md) 或 [SDK 接入与验证](sdk/README.md)。[实施计划](docs/pose-plan.md) 中有候选动作和验收目标，实际进度以版本表和对应测试记录为准。
-3. 当前阶段为 XEO 游戏演示、Debug 0.8.0 与 SDK 0.2.0 联调。用户希望游戏通过固定版本 SDK 接入。游戏任务优先使用公开接口，避免为单个关卡改动模型、跟踪和动作阈值。若确实缺少能力，指出缺口并将 SDK 改动和游戏改动分开验证。
+3. Launcher、Debug 和 SDK 当前统一为 0.8.0，游戏 APK 保留独立版本。用户希望游戏通过固定版本 SDK 接入。游戏任务优先使用公开接口，避免为单个关卡改动模型、跟踪和动作阈值。若确实缺少能力，指出缺口并将 SDK 改动和游戏改动分开验证。
 
 ## 代码边界
 
@@ -15,7 +15,7 @@
 | XEO 游戏演示 | 见 [XEO 指南](docs/xeo.md)。Launcher 在 `launcher/`，游戏在 `games/`，通用启动、输入、渲染与物理在 `shared/`。保留板端原桌面，默认关闭 Desktop 别名 |
 | 游戏接入 | 从 [PlayerInput.java](sdk/example/PlayerInput.java) 开始。公开入口是 `dev.romlive.motion.MotionCamera` 和 `Motion`。通过回调消费状态、帧和事件，游戏自行负责场景、计分和音效 |
 | 调试界面 | `app/java/MainActivity.java`、`PoseOverlay.java`、`PoseActivity.java`。保留「玩家跟踪」与「采集设置」的分工，界面筛选和日志显示放在调试层 |
-| 调试端面部识别 | 见 [v0.7 说明](docs/face-v07.md)。SDK 0.2.0 已包含面部信号和可选手部区域。游戏使用公开接口，Debug 通过同一 AAR 绘制和验证 |
+| 调试端面部识别 | 见 [v0.7 说明](docs/face-v07.md)。SDK 0.8.0 已包含面部信号和可选手部区域。游戏使用公开接口，Debug 通过同一 AAR 绘制和验证 |
 | SDK 与动作 | `sdk/java/CameraInput.java` 负责无预览采集，`MotionProcessor.java` 负责动作判定。新事件同步检查 `Motion.Action`、调试页筛选顺序和名称、回调与测试 |
 | 采集与跟踪 | `app/java/Capture.java`、`LivePose.java`、`PlayerTracker.java`、`PoseMap.java`、`PoseEngine.java` 等也由 `sdk/build.sh` 打进 AAR。改动前检查对两条采集路径的影响 |
 | 原生推理 | `app/cpp/pose_yuv.h`、`pose_jni.cpp`、`pose_decode.h`。改包名或原生方法时同步检查 JNI 导出名、`sdk/proguard.txt` 和打包脚本 |
@@ -36,7 +36,7 @@
 ./tests/run.sh          # 主机 C++ 和 Java 回归
 ./sdk/build.sh          # 只生成 SDK AAR
 ./build.sh              # 复用已有 AAR，缺失时构建。共享源码改动需先运行上一行
-./shared/build.sh       # XEO 五个独立 APK。运动游戏校验 sdk/rom-motion-0.2.0.sha256
+./shared/build.sh       # XEO 五个独立 APK。运动游戏校验 sdk/rom-motion-0.8.0.sha256
 adb devices -l
 ./check-board.sh        # 只读检查，连接多台设备时传入目标 USB 序列号
 ```
@@ -56,6 +56,6 @@ adb -d logcat -d -s RomLive RomPlayer RomEvent RomPose
 
 ## 交付
 
-- 版本变更同步检查 `app/AndroidManifest.xml`、两个 Activity 的版本文字、构建脚本中的 AAR 文件名、README 版本表及 SDK 接入文档。Debug 和 SDK 分别编号，保留历史版本的验证范围。
+- Launcher、Debug 和 SDK 的版本号统一修改根目录 `VERSION`。Android 的 versionCode 分包递增。变更时核对两个 APK 的 versionName、两个 Debug 页、AAR 文件名与校验文件，同步 README 版本表、SDK 文档和 skill。游戏独立编号，历史版本按实测记录保留。
 - 首次构建由 `prepare-pose.sh` 和 `prepare-face.sh` 校验依赖哈希。保留本地调试签名，避免提交 `build/`、`.local/`、密钥、模型缓存和现场日志。对外分发前核实 [模型与运行库授权](docs/pose-v04.md)。
 - 收尾核对工作区和提交范围，说明实际运行的测试、未验证项及产物位置。按用户要求提交，未获指示时不推送远端。
