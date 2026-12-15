@@ -1,0 +1,3 @@
+[
+  {"id":"star-scoop","name":"Star Scoop","icon":"star-scoop.jpg","package":"starscoop","activity":"StarScoopGame","players":1,"simultaneousPlayers":1,"categories":["Action"]}
+]

@@ -1,0 +1,35 @@
+---
+name: xeo-motion
+description: 在 XEO Creator Kit 内根据日常语言创意制作或迭代体感游戏，自动准备 Mac 本地工具、实现玩法、测试并交付已签名的 Android APK。适用于只提供玩法或画面想法、没有编程经验的创作者。
+---
+
+# XEO 体感游戏创作
+
+收到创意后用一句话说明玩家如何操作、画面如何响应和何时结束，随后直接动手。缺少名称、时长、主题和计分时自行选合理默认值。只有实质影响创意的选择需要追问。没有想法时可先给几个简短方向供选择。全程使用创作者的语言沟通，把命令、包名和报错处理留给自己。
+
+## 自动准备
+
+在含 AGENTS.md 的创作包根目录执行 `bash tools/xeo.sh check`。按结果处理，不要求用户安装 Android Studio 或打开终端。
+
+- READY 时继续。NEEDS_SETUP 时运行 `bash tools/xeo.sh prepare`。脚本只把缺失工具下载到本项目 .local/toolchain，首次最多约 400 MB，检查归档校验值。系统权限按实际需要申请。
+- ANDROID_LICENSE_REQUIRED 时给出 [Android SDK 许可](https://developer.android.com/studio/terms)，请使用者本人阅读并确认是否同意。**仅在本人明确同意后**运行 `bash tools/xeo.sh prepare --android-license-agreed`。不得替用户同意。在等待时可以先设计玩法或编写代码。
+- 网络中断时检查原因，恢复后用同一命令续传。下载源和哈希见 tools/download.sh。不要绕过校验。若沙箱限网，请按工具权限流程请求访问。命令在单独进程中运行，后续调用 Java 或 Python 均用 `bash tools/xeo.sh run 命令 参数` 复用环境。
+- 遇到阻塞先尝试本地修复。仅在无法推进时告诉用户具体需要的操作，保留创作进度，恢复后继续。没有连接游戏机不影响打包。
+
+## 实现创意
+
+读 sdk/README.md、sdk/game-guide.md 和 games/catalog.json。改旧作保留 ID 和包名。新作由你命名、生成横版 JPEG 封面、确定未占用的 ID 和分类。封面建议 1600×900，主体居中。用以下命令创建独立游戏，替换全部占位符，保留其他游戏。
+
+```sh
+bash tools/xeo.sh new <id> --name "<英文名>" --cover <封面.jpg> --category <Party或Sports或Action>
+```
+
+脚本只建下蹲练习模板。根据创意实际改写 games/<id>/java 下的玩法、反馈、画面、暂停、结算与再来，避免只改名。可参考 games/star-scoop/java 和 shared/sport/Sport.java。使用公开的 ROM Motion 0.2.0 与现有外壳，避免修改 SDK。模板未提供原生 Bullet。
+
+仅一位独立主玩家，多人可轮流。READY 后右腕 10 不低于右肩 6、两点分数均至少 0.5，连续 1 秒确认参与。缺点、换人、离开 READY、时间回退或间隔达到 150 ms 时清空进度。离场暂停计时计分。局内优先用身体，英文大字，默认隐藏骨骼，不存玩家影像。
+
+## 交付
+
+1. 针对本次游戏实际编写并运行主机逻辑测试，覆盖得分、重复动作、暂停与结束等相关规则。通过 `bash tools/xeo.sh run bash tools/test.sh` 可跑原版 Star Scoop 测试。新游戏必须单独测自己的逻辑。
+2. 执行 `bash tools/xeo.sh deliver <id>`。命令编译、生成本地调试签名、打包并校验 APK 和单款源码。出现失败先定位、修复再运行。核对本次命令退出码、PASS 和两个文件路径，不能将之前的 APK 当作本次结果。
+3. 给出可点击的本地 APK 路径和源码包路径，说明怎样玩、验证了什么，并注明未实机测试。以 APK 作为主要交付。未经用户另行要求，不运行 ADB、不安装、不上传，不分享整个工程、缓存、密钥或模型。不在计划、代码或源码压缩包阶段提前结束。

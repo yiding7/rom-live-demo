@@ -1,57 +1,393 @@
-# ROM Motion Android SDK 0.2.0
+# ROM Motion Android SDK 0.2.0 · Developer Documentation
 
-**从一句话开始做游戏**　请看[游戏设计、metadata 和 UI 尺寸](game-guide.md)，或在本仓库使用 [$xeo-motion](skills/xeo-motion/SKILL.md)。更换系统、主板、摄像头或 USB 口前请看[兼容性与复测步骤](compatibility.md)。
+ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个二维关节、连续控制量和 10 种动作事件**。Android 应用通过 `dev.romlive.motion` 包下的 [MotionCamera](java/MotionCamera.java) 管理采集，通过 [Motion.Listener](java/Motion.java) 接收结果。应用自行绘制场景、处理回合、计时、音效和计分，无需运行 Debug、Launcher 或显示相机预览。
 
-XEO 三款运动游戏共用 `build/rom-motion-0.2.0.aar`。使用 `./sdk/verify-game.sh` 核对本机联调文件哈希。SDK 源码修改后单独构建、验证和更新锁定文件。人脸模型和 TensorFlow Lite 已打包进 AAR，外部集成时避免重复打包。原 create 重载维持旧版五种动作及腕点触碰。
+[快速接入](#快速接入) · [生命周期与回调](#生命周期与回调) · [玩家跟踪](#玩家跟踪) · [骨骼与连续输入](#骨骼与连续输入) · [坐标与触碰](#坐标与触碰) · [动作事件](#动作事件) · [面部信号](#面部信号) · [游戏接入建议](#游戏接入建议) · [验证](#验证)
 
-```java
-Motion.Options options = new Motion.Options(false, true, true); // face, handArea, sports
-MotionCamera camera = MotionCamera.create(context, true, options, listener);
+| 需要实现的交互 | 推荐接口 | 使用条件 |
+| --- | --- | --- |
+| 进入、暂停、换人 | `onTracking`、`resetPlayer()` | 仅在 `READY` 时使用输入。主动加入另做持续姿势确认 |
+| 飞船跟随、按身体位置换道 | `onFrame` 的 `lateral`、`drop` 或各关节坐标 | 每次有效推理更新，适合连续量和回中判断 |
+| 举手、触碰、下蹲、左移、右移 | `onAction` | 默认启用。触碰需先注册目标，`handArea` 可扩展至估算的手部范围 |
+| 跳跃、保龄挥臂、投篮出手 | `onAction` | 开启 `sports`。出手附带腕点、方向和力度 |
+| 张嘴、闭嘴、嘴部开合度、三轴头姿 | `onAction`、`onFace` | 开启 `face`。只需粗略转头或眼线倾斜时可直接用 `Frame` |
+
+**能力边界**　检测画面中可有多人，公开接口每次只跟踪一人。没有逐人独立骨架、身份识别、头像裁剪、原始图像、手指关节、三维骨骼或真实球速。踢腿、出拳和舞蹈评分没有内置事件。若要自定义动作，可在游戏层组合关节轨迹、持续时间和复位条件。
+
+## 快速接入
+
+### 运行与打包条件
+
+- 已验证组合为 Orange Pi 5B / RK3588S、Android 12、arm64-v8a、USB Host 口外接 Camera2 摄像头。最低 API 29。骨骼推理依赖兼容的 RKNN Runtime 和 NPU 驱动，当前没有通用 CPU 回退。
+- 每次打开时选择首个 `EXTERNAL` 摄像头，固定请求 1280×720 的 `YUV_420_888`。不依赖固定 Camera ID 或设备节点。换板、系统、摄像头或 USB 口时按[兼容性说明](compatibility.md)复测。
+- 接入已有 AAR 无需重新编译原生库。包内含 Java 类、JNI、RKNN 和 TensorFlow Lite 运行库、骨骼及面部模型、许可文件与 [ProGuard 规则](proguard.txt)。避免再次打包同名模型、类或原生库。当前为内部验证版，对外分发前请核实[骨骼模型与运行库](../docs/pose-v04.md)和[面部依赖](../docs/face-v07.md)的授权。
+
+### 添加依赖
+
+将已验证的 `rom-motion-0.2.0.aar` 放入 Android 应用模块的 `libs/`。以下为该模块 `build.gradle.kts` 的相关配置。已采用更高 Java 版本的项目可保留现有设置。
+
+```kotlin
+android {
+    defaultConfig {
+        minSdk = 29
+        ndk { abiFilters += "arm64-v8a" }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation(files("libs/rom-motion-0.2.0.aar"))
+}
 ```
 
-- 面部开启时 `onFace` 返回当前主玩家开合度、三轴角度、人脸分数和 assisted 标志。相机分析线程从 YUV 拷贝当前玩家的面部区域，不需要预览。调用 `calibrateFace()` 闭嘴校零。无效值用 NaN 表示，最后的读数超过 250 ms 或离开 READY 就应清空。张嘴和闭嘴事件通过 `onAction` 发送。
-- handArea 打开时，`setTargets` 使用 Debug 0.7.1 的手部区域和扫过轨迹。轨迹间隔 100 ms 断开。运动动作按需开启。JUMP 要求脚踝与髋同步上升并落地复位。BOWL_RELEASE 捕捉腕从髋附近向上挥出，SHOT_RELEASE 捕捉肩部附近持球、抬腕出手。只估计画面内运动，无法从单目角度还原真实球速与深度。
-- 出手事件的 x、y 为未镜像画面内归一化腕点，direction 在 −1 到 1 之间，正值朝玩家右侧，strength 为 0～1。Frame.lateral 为相对站立基准的横向肩宽数，正值向玩家右侧。drop 为下蹲幅度，单位为躯干长度。
-- 2026-12-15 验证了模拟动作、无预览两次启停（102、101 帧）、YUV 样图裁剪、300 帧回放、面部及控件回归。以下介绍当前接入方法和旧版重载的默认行为。真人运动精度尚待验收。
+[AAR 清单](AndroidManifest.xml)已声明 `android.permission.CAMERA`。检查应用合并后的清单，手工打包时自行加入该权限。宿主负责运行时授权。下例在应用的 `<application>` 中注册 `<activity android:name="demo.consumer.MotionActivity" android:screenOrientation="landscape" android:exported="false" />`，从应用内部启动即可。
 
-## 运行环境
+### 最小可运行示例
 
-内部验证版，目标 Orange Pi 5B、RK3588S、Android API 29+、arm64-v8a、外接 Camera2 摄像头。默认采集 1280×720，单主玩家。支持没有相机预览的游戏画面。SDK 自带 Java 代码、JNI、RKNN Runtime、模型和许可文件。[Android AAR 格式](https://developer.android.com/studio/projects/android-library)允许这些组件随应用交付。模型和运行库沿用 [v0.4 来源](../docs/pose-v04.md)，分发前仍需核实授权。
+将下面的代码保存为 `demo/consumer/MotionActivity.java`。授权后全身站在中央，等画面显示 READY，再做一次下蹲。站起后才能再次得分。这个示例用文字显示跟踪状态，便于检查接入。
 
-## 游戏如何接入
+```java
+package demo.consumer;
 
-1. 在仓库根目录运行 `./sdk/build.sh`，将 `build/rom-motion-0.2.0.aar` 复制到游戏模块的 `libs/`，在该模块的 Gradle Kotlin DSL 中使用 `implementation(files("libs/rom-motion-0.2.0.aar"))`。游戏仓库只保留选定版本的依赖和校验值。不要同时打包其他版本的同名 RKNN 库或同名模型资源。
-2. 参考[独立接入示例](example/PlayerInput.java)。前台 Activity 负责获取 CAMERA 运行时权限。主线程创建 `MotionCamera.create(context, true, listener)`，第二个参数对应本机 180° 倒装。授权后在前台启动 `start()`，暂停时 `stop()`，销毁时 `close()`。同一时刻只允许一个相机拥有者。调试应用和游戏切换前先暂停采集。
-3. 订阅 `onTracking` 处理 SEARCH、CANDIDATE、CALIBRATING、READY 和 HOLD。只有 READY 可以驱动游戏输入，其他状态清空当前输入并暂停计分。`resetPlayer()` 可重新选人。ID 仅在当前实例中标识一次锁定，不能跨实例识别真人。
-4. `onAction` 发出一次性事件。接收者只处理关卡逻辑、音效、动画和计分。不要匹配中文日志、颜色或检测框排名。需要连续控制时读 `onFrame`。所有回调在主线程上，耗时任务需移出回调。相机或推理失败时通过 `onError` 通知，排除原因后可重新启动。
+import android.Manifest;
+import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.widget.TextView;
+import dev.romlive.motion.Motion;
+import dev.romlive.motion.MotionCamera;
 
-游戏只需引用 `dev.romlive.motion` 下的 [MotionCamera](java/MotionCamera.java) 和 [Motion](java/Motion.java)。其余类为实现细节。调试台为展示原始预览、采集指标和调参，额外访问包内接口。两条路径共用同一份采集、模型、跟踪与动作处理代码。调试 APK 的构建脚本先产出 AAR，再从中读取 classes.jar、资产和原生库。SDK 修改后，另行发布新版本并运行回归，游戏主动升级版本后再验收。内部联调版本暂未承诺跨版本二进制兼容。
+public final class MotionActivity extends Activity implements Motion.Listener {
+    private MotionCamera camera;
+    private TextView status;
+    private boolean resumed;
+    private int player, squats;
 
-## 输入和动作
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        status = new TextView(this);
+        status.setTextSize(36);
+        status.setText("Stand in the center");
+        setContentView(status);
+        camera = MotionCamera.create(this, true,
+                new Motion.Options(false, true, false), this);
+        camera.setTargets(new Motion.Target("A", .68f, .38f, .075f));
+        if (!allowed()) requestPermissions(new String[]{Manifest.permission.CAMERA}, 1);
+    }
 
-- `Frame` 为单个主玩家的平滑关节快照。[COCO 17 点顺序](https://docs.ultralytics.com/datasets/pose/coco/)中腕点为 9、10。调用 `x(i)`、`y(i)`、`score(i)`，无效点返回 NaN 坐标及零分数。时间 `timeNs` 取应用接收到 YUV 帧的单调时钟，与显示器真实出光时间不同。
-- 原点在转正、未镜像的有效画面左上角，横纵坐标分别除以画面宽高。镜像时横坐标取 1−x。手侧和移动方向始终采用玩家自身左右。游戏需自行将画面映射到实际布局，等比适配时注意留边。
-- `setTargets(...)` 设置圆形目标，参数依次为唯一 ID、中心 x、中心 y、半径占图像高度的比例。调试台默认 A 和 B 在 (0.68, 0.38) 和 (0.32, 0.38)，半径 0.075。更换目标会清除手腕轨迹。目标集合变化时再更新，避免每帧重复调用导致触碰无法触发。SDK 默认没有触碰目标。
-- `Event` 携带 `action`、`playerId`、`hand`、`targetId`、`timeNs` 和 `confidence`。分数取相关关节分数的最小值，无法代表动作识别准确率。没有手侧时为 NONE，非触碰事件目标为空。
+    private boolean allowed() {
+        return checkSelfPermission(Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+    }
 
-| 事件 | 触发规则 | 复位 |
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        if (allowed()) camera.start();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code != 1) return;
+        if (!allowed()) status.setText("Allow camera access in Settings");
+        else if (resumed) camera.start();
+    }
+
+    @Override public void onTracking(Motion.State state, int id, String reason) {
+        player = state == Motion.State.READY ? id : 0;
+        status.setText(state.name());
+    }
+
+    @Override public void onAction(Motion.Event e) {
+        if (player == 0 || e.playerId != player) return;
+        if (e.action == Motion.Action.SQUAT) status.setText("Squats " + (++squats));
+        if (e.action == Motion.Action.HAND_TOUCH) status.setText("Hit " + e.targetId);
+    }
+
+    @Override public void onError(String reason) {
+        player = 0;
+        status.setText(reason);
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        player = 0;
+        camera.stop();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        camera.close();
+        super.onDestroy();
+    }
+}
+```
+
+这里只注册了 A 的碰撞区域。SDK 不绘制目标，实际游戏需按[坐标与触碰](#坐标与触碰)把它画出来。已有游戏循环也可以参考[独立输入适配器 PlayerInput.java](example/PlayerInput.java)。
+
+## 生命周期与回调
+
+### 创建与选项
+
+在 Android **主线程**创建实例、调用所有方法并处理回调。同一时刻只让一个应用持有相机。切换到游戏前先暂停调试台的采集。
+
+- `MotionCamera.create(Context context, boolean inverted, Motion.Listener listener)` 使用 `new Motion.Options(false, false, false)`，保留 0.1 的五种基础动作和腕点触碰。
+- `MotionCamera.create(Context context, boolean inverted, Motion.Options options, Motion.Listener listener)` 在创建时选择功能。当前倒装镜头用 `inverted=true` 补偿 180°，正装用 `false`。此参数不控制镜像。
+- `new Motion.Options(boolean face, boolean handArea, boolean sports)` 的三个同名字段均为只读。依次开启面部推理、手部区域触碰、运动事件。三者独立。运动游戏常用 `new Motion.Options(false, true, true)`，需要全部信号用 `new Motion.Options(true, true, true)`。更换选项时关闭旧实例再新建。
+
+| MotionCamera 方法 | 行为与调用时机 |
+| --- | --- |
+| `void start()` | 有权限且在前台时打开相机，异步等待跟踪。运行中重复调用无效 |
+| `void stop()` | 暂停采集，清除跟踪、动作历史和面部校零，保留目标配置。可再次启动 |
+| `void close()` | 永久释放相机及推理资源，可重复关闭。关闭后再 `start()` 抛出 `IllegalStateException` |
+| `void resetPlayer()` | 不关闭相机，清除当前玩家、基线和动作状态，忽略重置前已收到的旧结果，重新选人 |
+| `void setTargets(Motion.Target... targets)` | 替换全部触碰目标并清除轨迹。无参数时清空目标 |
+| `boolean calibrateFace()` | 在正面闭嘴状态设置嘴部与三个角度的零点，成功返回 `true` |
+| `long processedFrames()` | 最近一次实际启动后消费的新鲜骨骼推理结果数，包含无人帧。停止后保留到下次启动 |
+
+### Motion.Listener
+
+以下方法均返回 `void`。只有 `onAction` 必须实现，纯连续控制也可给它空实现。其余方法有默认空实现。相机和推理在后台工作，主线程回调中只更新轻量状态。渲染在另一线程时用线程安全的快照或队列传递数据。
+
+| 回调 | 何时收到 | 宿主应做什么 |
 | --- | --- | --- |
-| HAND_RAISE | 腕高于同侧肩至少 0.25 个躯干长度，持续 250 ms | 放到肩线或以下，左右手独立 |
-| HAND_TOUCH | 有效腕点两帧间隔小于 100 ms，轨迹线段进入已配置目标圆 | 先到 1.3 倍半径外，丢点后不跨空白连线 |
-| SQUAT | 髋高下降至少 0.25 个躯干长度，双膝角均比基线平均值减小至少 25°，持续 120 ms | 髋高下降小于 0.12 个躯干长度 |
-| MOVE_LEFT / MOVE_RIGHT | 髋横移至少 0.6 个肩宽，肩中心同向偏移至少 0.4 个肩宽，持续 100 ms | 髋和肩中心分别回到中线 0.25 和 0.35 个肩宽内 |
+| `onTracking(Motion.State state, int playerId, String reason)` | 跟踪状态变化时，初始 SEARCH 不保证收到回调 | 先更新玩家和可用性。`reason` 仅供诊断，逻辑使用枚举 |
+| `onFrame(Motion.Frame frame)` | READY 主玩家有新鲜结果时 | 更新连续控制量。每个渲染帧未必都有新结果 |
+| `onFace(Motion.Face face)` | 开启面部后，异步处理主玩家的脸部区域 | 按玩家、时间和字段有效性使用，可能无有效读数 |
+| `onAction(Motion.Event event)` | 动作达到条件时发出一次 | 按事件、关卡阶段和玩家过滤，避免同一动作重复结算 |
+| `onError(String reason)` | 采集或骨骼推理报错时，采集已停止 | 暂停游戏，排查权限、设备占用或驱动后再 `start()` |
 
-以上为第一轮阈值。只在主玩家 READY 时发出事件。短时中断清除轨迹和未完成计时，已触发动作需回到复位姿态。长期丢失或手动重置清除全部状态。正面拍摄下蹲时受二维膝角投影影响，需要现场调参。
+同一次骨骼更新中先通知状态变化，再发 `onFrame`，随后可能有零到多个身体动作。面部有独立采样时间，嘴部事件可能先于对应的 `onFace`。不要依赖两个回调一一配对。所有 `timeNs` 以 `SystemClock.elapsedRealtimeNanos()` 为时基，单位纳秒。身体使用应用收到 YUV 图像的时间，面部使用采样时间。计时用相同时间轴，避免与墙钟、相机硬件时间或屏幕出光时间混算。
 
-## 头向与嘴部
+## 玩家跟踪
 
-`headTurn` 是鼻尖相对双眼中点在眼线上的偏移，按半眼距归一化并限幅到 [−1,1]，正值代表玩家自身左侧。调试台以 ±0.25 为参考分界。`eyeTiltDegrees` 是未镜像画面中眼线的倾斜角，顺时针为正。双眼无效、次序异常或模型眼距不足 8 像素时两者为 NaN，鼻点缺失时头向也为 NaN。两者仅供粗略控制试验，不能推断视线或精确三维头姿。
+[跟踪器](../app/java/PlayerTracker.java)综合画面位置、有效关节、人体大小和前后帧匹配结果选择主玩家。让玩家站在画面中央、自然站直，确保头和双脚入镜。先建立站立参考，再让玩家主动确认加入游戏。
 
-0.2.0 通过可选的人脸关键点模型补足 17 点骨骼缺少的唇部信息。`Options` 的第一项启用后，在 `onFace` 读取 `mouthOpenness`、`headYaw`、`headPitch`、`headRoll`。开闭判定使用双阈值和持续时间，首次确认状态、失去人脸均不发送闭嘴事件。见[面部信号说明](../docs/face-v07.md)。
+| Motion.State | 当前实现 | 游戏建议 |
+| --- | --- | --- |
+| `SEARCH` | 没有可靠锁定。首次寻找髋中心在画面中间一半、躯干至少占画面高度 10% 的完整候选人 | 清空旧玩家输入，提示站到中央 |
+| `CANDIDATE` | 至少 10 个有效点，包含头部任一点、双肩、双髋、双踝。候选连续稳定约 500 ms 后分配 ID | 显示候选提示，暂不计分 |
+| `CALIBRATING` | 双膝可见且角度均大于 145°，自然站稳至少 1 秒、至少 8 个样本。用中位数建立中心、肩宽、躯干长、髋高和膝角基线 | 先站直，移动过大或站姿中断会重计 |
+| `READY` | 可以消费主玩家的帧和事件。允许手腕等局部关节暂时缺失 | 单独检查所需关节。确认参与意图后再开局 |
+| `HOLD` | 匹配丢失、多人难区分，或约 150 ms 无新鲜结果时暂停。距上次可靠匹配不足 800 ms 时可能恢复原 ID，已有基线可直接恢复 READY | 暂停倒计时和计分，清空连续控制、保持进度、旧面部读数及未完成的动作 |
+
+距上次可靠匹配达到 800 ms 会释放跟踪并回到 SEARCH。候选人还未分配 ID 时丢失可直接回到 SEARCH。状态可能跳转，别假设每次都会依次经过全部五种状态。**以状态决定是否可用**，释放时回调可能仍携带上一个 ID。`playerId` 只标识当前实例的一次锁定，不能跨重启识别人。轮流玩时将回合号和当前 ID 绑定，换人调用 `resetPlayer()` 并重新确认。
+
+## 骨骼与连续输入
+
+### Motion.Frame
+
+`onFrame` 返回已平滑的主玩家快照。按 COCO 17 点顺序使用索引 0～16。左、右始终以**玩家自己的身体**为准，包括镜像显示时。
+
+| 部位 | 左侧索引 | 右侧索引 | 典型用途 |
+| --- | --- | --- | --- |
+| 鼻尖 | 0（居中） | — | 配合双眼估算转头 |
+| 眼 | 1 | 2 | 眼线倾斜、粗略头向 |
+| 耳 | 3 | 4 | 辅助判断头部姿态 |
+| 肩 | 5 | 6 | 举手基准、躯干稳定性 |
+| 肘 | 7 | 8 | 前臂方向、出手姿势 |
+| 腕 | 9 | 10 | 举手、扫过触点、控制光标 |
+| 髋 | 11 | 12 | 左右移动、身体重心近似 |
+| 膝 | 13 | 14 | 屈膝角、下蹲识别 |
+| 踝 | 15 | 16 | 相对髋高、起跳与落地 |
+
+| 字段或方法 | 类型 | 意义、单位与有效条件 |
+| --- | --- | --- |
+| `playerId` | `int` | 当前主玩家的锁定 ID |
+| `timeNs` | `long` | 当前骨骼帧接收时间，单调纳秒 |
+| `x(int joint)`、`y(int joint)` | `float` | 去掉模型补边后的归一化横纵坐标，有效点在 0～1 范围内，缺失为 `Float.NaN` |
+| `score(int joint)` | `float` | 关节置信度 0～1。公开采集路径过滤低于 0.5 或画面外的点，缺失返回 0 |
+| `lateral` | `float` | 髋中心相对站立中心的水平位移，单位为基线肩宽。玩家向右为正，向左为负，回中接近 0 |
+| `drop` | `float` | 基线髋高减当前髋高，再除以基线躯干长度。髋高取双踝与双髋平均纵坐标之差。下蹲通常为正 |
+| `headTurn` | `float` | 鼻尖相对双眼中点沿眼线的偏移，按半眼距归一化，限幅 −1～1。向玩家左侧为正，缺鼻点或眼线无效为 NaN |
+| `eyeTiltDegrees` | `float` | 未镜像画面中眼线的倾斜角，单位为度，顺时针为正。双眼无效、次序异常或模型空间眼距小于 8 像素时为 NaN |
+
+**如何读置信度**　`score(10) = 0.82` 描述模型对右腕定位的信号强弱，不能解释成“这次举手有 82% 的概率正确”。用到多个点时逐个检查 `score(i) >= 0.5f` 和坐标是否有限。无效时终止本次轨迹或保持计时，避免把 NaN 转成屏幕原点。可用关节数除以 17 得到这一帧的关节有效率，它和动作准确率、检测人数是不同指标。
+
+`lateral` 与 `drop` 都是相对人体尺度的量，可能超出 −1～1。**两踝丢点时 `drop` 仍可能由上次坐标算出有限值**，控制角色高度前检查 11、12、15、16，判定屈膝时还要检查 13、14。只关心下蹲一次时优先用 `SQUAT`。粗略头向不需要开启人脸模型，`headTurn` 不提供角度或视线方向。
+
+### 示例 · 右手齐肩保持一秒加入
+
+`HAND_RAISE` 对高度和时长的要求与加入动作不同。下面的类可直接作为 `Motion.Listener` 验证加入，或把相同逻辑合入已有监听器。每次进入 READY 后，右腕连续不低于右肩满一秒才调用一次 `joined.run()`。在主线程中传入开始倒计时的函数。若需要同一位玩家重新确认，可在新回合主动调用 `reset()`。
+
+```java
+package demo.consumer;
+
+import dev.romlive.motion.Motion;
+
+public final class JoinGate implements Motion.Listener {
+    private final Runnable joined;
+    private int player;
+    private long since = -1, last = -1;
+    private boolean confirmed;
+
+    public JoinGate(Runnable joined) { this.joined = joined; }
+
+    public void reset() {
+        confirmed = false;
+        since = last = -1;
+    }
+
+    @Override public void onTracking(Motion.State state, int id, String reason) {
+        if (state != Motion.State.READY || player != id) reset();
+        player = state == Motion.State.READY ? id : 0;
+    }
+
+    @Override public void onFrame(Motion.Frame f) {
+        if (confirmed) return;
+        if (player == 0 || f.playerId != player || f.score(6) < .5f ||
+                f.score(10) < .5f || !(f.y(10) <= f.y(6))) {
+            since = last = -1;
+            return;
+        }
+        long t = f.timeNs;
+        if (last < 0 || t <= last || t - last >= 150_000_000L) since = t;
+        last = t;
+        if (t - since >= 1_000_000_000L) {
+            confirmed = true;
+            joined.run();
+        }
+    }
+
+    @Override public void onAction(Motion.Event event) {}
+}
+```
+
+## 坐标与触碰
+
+**坐标原点是转正、未镜像的有效图像左上角**，x 向画面右侧增大，y 向下增大。模型输入宽 640，720p 等比缩放后的有效高度为 360。SDK 已去掉上下补边并按有效宽高分别归一化。游戏无需再旋转或去补边。
+
+设实际画面在绘制区域中的左上角为 `(left, top)`，缩放后的完整画面宽高为 `W, H`。等比适配时计入黑边，居中裁剪时偏移可以为负值。镜像只在显示与输入转换时做一次。
+
+```text
+screenX = left + (mirror ? 1 - x : x) * W
+screenY = top + y * H
+radiusPx = radius * H
+
+u = (screenX - left) / W
+targetX = mirror ? 1 - u : u
+targetY = (screenY - top) / H
+targetRadius = radiusPx / H
+```
+
+`new Motion.Target(String id, float x, float y, float radius)` 暴露以下只读字段。
+
+| 字段 | 类型 | 约束 |
+| --- | --- | --- |
+| `id` | `String` | 非空且在本组中唯一，命中时通过 `Event.targetId` 返回 |
+| `x`、`y` | `float` | 圆心在未镜像画面中的归一化坐标，均在 [0, 1] |
+| `radius` | `float` | 圆半径，取值 (0, 1]，单位为**画面高度的比例** |
+
+无效参数、重复 ID 或空目标元素会抛出 `IllegalArgumentException`。默认没有目标。只在目标集合变化时调用 `setTargets`，每帧设置会不断清空轨迹。
+
+例如传入 `camera.setTargets(new Motion.Target("A", .68f, .38f, .075f), new Motion.Target("B", .32f, .38f, .075f))`。镜像铺满 1920×1080 时，A 显示在左侧约 (614, 410)，B 在右侧约 (1306, 410)，两者半径均为 81 px。玩家自己的右手仍是 `RIGHT` 和关节 10。
+
+| `handArea` | 命中方式 | 注意事项 |
+| --- | --- | --- |
+| `false` | 同侧肩、腕有效时，检查相邻腕点连线和目标圆相交 | 适合精确腕点控制。手指已过圆边但腕未进入时可能不会触发 |
+| `true` | 以腕为起点沿前臂向外延伸，取前臂长 55% 与躯干长 28% 中较小者，半径为躯干长 7.5%。检查当前手部范围和两端扫过的路径 | 肘无效时退化为腕周圆。适合挥手碰泡泡。手部范围由骨骼估算，无法区分手指 |
+
+两种模式均为每只手和每个目标独立判定。先让腕点或手部边缘离圆心超过 1.3 倍目标半径，再进入或扫过。起始就在圆内不会触发。腕点缺失、相邻帧间隔达到 100 ms 或更换目标都会断开轨迹。移动目标若需每帧更新，建议游戏按 `onFrame` 自行跟踪相对运动。
+
+## 动作事件
+
+### Motion.Event
+
+事件是满足判定条件时的一次通知。连续控制请读帧。同一帧可以触发多种动作，例如投篮也可能举手，两个手也可能同时扫过同一个目标。游戏应只订阅当前玩法需要的动作，并为同一件可收集物做一次性结算。
+
+| 字段 | 类型 | 含义与缺省值 |
+| --- | --- | --- |
+| `action` | `Motion.Action` | 下表中的动作枚举 |
+| `playerId`、`timeNs` | `int`、`long` | 触发者 ID 与触发样本的单调时间。持续动作给出达到条件的时间 |
+| `hand` | `Motion.Hand` | 举手、触碰和两种出手为玩家自身的 `LEFT` 或 `RIGHT`。其余为 `NONE` |
+| `targetId` | `String` | 仅 `HAND_TOUCH` 返回注册的目标 ID，其余为 `null` |
+| `confidence` | `float` | 0～1，反映参与判定的输入质量，不能直接换算成动作准确率 |
+| `x`、`y` | `float` | 仅两种出手有效，触发时对应腕点的未镜像归一化坐标。触碰位置不在事件中返回 |
+| `direction` | `float` | 出手水平方向 −1～1，正值朝玩家右侧，综合腕相对肩的偏移及横向速度 |
+| `strength` | `float` | 出手力度 0～1，由腕向上速度除以 5 后限幅。单位速度为每秒一个基线躯干长度 |
+
+非出手事件的 `x`、`y`、`direction`、`strength` 均为 NaN。出手估计只描述二维画面内的动作，游戏自行映射瞄准、力度和弹道。
+
+**置信度来源**　举手取同侧肩腕最低分，左右移动取双肩双髋最低分，下蹲再计入双膝双踝，跳跃取双髋双踝最低分，出手取同侧肩肘腕最低分。腕点触碰取前后两帧腕点最低分，手部模式还计入用于延伸的有效肘点。嘴部事件使用当前人脸存在分数。置信度不衡量姿势有多标准，也不代表手挥得多用力。
+
+### 触发与复位
+
+下列数值对应 0.2.0 实现，供调试和交互设计参考。公开 API 不提供修改这些阈值的开关。肩宽和躯干长度取自站立基线。
+
+| Motion.Action | 触发条件 | 如何再次触发 |
+| --- | --- | --- |
+| `HAND_RAISE` 举手 | 腕高于同侧肩至少 0.25 个躯干长度，持续 250 ms | 放回肩线或以下，左右手独立 |
+| `HAND_TOUCH` 挥手触碰 | 已注册目标，手从外部进入或扫过目标圆，相邻有效帧间隔小于 100 ms | 移出到 1.3 倍半径外再触碰，详见[坐标与触碰](#坐标与触碰) |
+| `SQUAT` 下蹲 | `drop >= 0.25`，双膝角均比基线平均角至少小 25°，持续 120 ms | 起身至 `drop < 0.12`。正面拍摄时二维膝角受投影影响 |
+| `MOVE_LEFT` 左移 | 玩家向左，`lateral <= -0.6`，肩中心同向偏移至少 0.4 个肩宽，持续 100 ms | 髋和肩中心距站立中线分别小于 0.25 和 0.35 个肩宽 |
+| `MOVE_RIGHT` 右移 | 玩家向右，`lateral >= 0.6`，肩中心同向偏移至少 0.4 个肩宽，持续 100 ms | 与左移共用复位。直接从最左跨到最右可能不触发 |
+| `MOUTH_OPEN` 张嘴 | 需 `face`。已确认闭嘴后，`mouthOpenness >= 0.45` 持续 100 ms | 先确认闭嘴 |
+| `MOUTH_CLOSE` 闭嘴 | 需 `face`。已确认张嘴后，`mouthOpenness <= 0.20` 持续 120 ms | 先确认张嘴 |
+| `JUMP` 跳跃 | 需 `sports`。站稳记录地面后，双踝各升高超过 0.075 个躯干长度且髋中心同步升高超过 0.085 | 双踝各自回到起跳高度附近，偏差小于 0.055 个躯干长度，再建立地面参考 |
+| `BOWL_RELEASE` 保龄出手 | 需 `sports`。腕先低于肩超过 0.82 个躯干长度，850 ms 内挥至相对肩高 (−0.50, 0.30)，上升速度大于 0.72 | 重新做低位准备，再向上挥臂 |
+| `SHOT_RELEASE` 投篮出手 | 需 `sports`。腕在相对肩高 (−0.38, 0.27)、高于肘且上升速度小于 1.3 时蓄势。1050 ms 内腕高于肩超过 0.34、仍高于肘，且上升速度大于 0.64 | 重新在肩附近做持球准备，再抬腕 |
+
+两种出手的高度都以躯干长度为单位，腕高于肩为正。正常连续跟踪中，两只手与两种出手**共用大于 600 ms 的触发间隔**。一次出手清除两手蓄势。运动帧间隔达到 150 ms 时重置运动状态。进入 HOLD 也会清空运动历史、手部轨迹和未完成的保持计时，已触发的举手、下蹲和横移仍需回到复位姿态。具体实现见[基础动作](java/MotionProcessor.java)、[手部区域](../app/java/HandContact.java)和[运动事件](java/SportSignals.java)。
+
+## 面部信号
+
+开启 `face` 后，SDK 在 READY 时从后续 YUV 帧中裁取主玩家的面部区域并异步推理。两次请求至少间隔约 80 ms，忙时跳过。公开接口只返回 `Motion.Face` 数值和嘴部事件。低光照、距离远、遮挡和大角度侧脸都可能导致失效。
+
+| Motion.Face 字段 | 类型 | 读法 |
+| --- | --- | --- |
+| `playerId`、`timeNs` | `int`、`long` | 采样所属主玩家和单调纳秒时间。与身体帧的时间可能不同 |
+| `mouthOpenness` | `float` | 嘴部开合度 0～1。内唇间距按外眼角距离归一化、平滑，减去闭嘴参考值后除以 0.30 并截断。1 表示达到量程上限 |
+| `headYaw` | `float` | 左右转头，玩家向左为正，向右为负，单位为度 |
+| `headPitch` | `float` | 俯仰，抬头为正，低头为负，单位为度 |
+| `headRoll` | `float` | 歪头，靠向玩家左肩为正，右肩为负，单位为度 |
+| `score` | `float` | 人脸存在分数 0～1。面部模型通过至少 0.75 的分数及几何检查后才使用。无匹配样本为 0 |
+| `assisted` | `boolean` | 为真时，仅 `headPitch` 是鼻尖和双耳辅助估计，其他轴和开合度无效。此时分数可为 0 |
+
+- **有效性**　仅使用仍在 READY、玩家 ID 一致且距采样不超过 250 ms 的结果。每个数值分别用 `Float.isFinite` 检查。丢失人脸可能收到 NaN，也可能暂时没有回调，渲染循环需自行让旧值过期。缺失不能当成闭嘴或回正。
+- **闭嘴校零**　让玩家正对镜头、自然闭嘴，确认有有效样本后调用 `camera.calibrateFace()`。已确认闭嘴且平滑后的唇距比不超过 0.09 时成功，当前唇距和三轴角度成为新参考。未开启面部、数据不足或仍在张嘴时返回 `false`。默认闭嘴参考为 0.015。离开 READY 或重新选人后需重新校零。
+- **开合边界**　首次稳定状态只建立基线。开合度在 0.20 和 0.45 之间时不切换并中断候选计时。连续保持只产生一次事件。失去人脸不补发闭嘴，恢复时先静默确认状态。
+- **抬头辅助**　面部失败时，用不超过 2 秒的有效参考和可靠鼻耳点估算 10°～70° 范围的抬头角。范围用于过滤，不能当成精度承诺。需要严格对齐嘴型和头姿时跳过辅助样本。详见[面部信号与验证](../docs/face-v07.md)。
+
+## 游戏接入建议
+
+1. **把进入和得分分开。** 站立只建立人体尺度，另用持续姿势确认意图。进入倒计时后清掉加入动作，避免举手加入同时触发一次奖励。非 READY 时停止推进计时和计分，回到游戏前再次确认玩家。
+2. **按玩法选信号。** 连续换道用 `lateral` 配回中区和不同的进入、退出阈值。只关心一次侧移时用 `MOVE_LEFT` 或 `MOVE_RIGHT`。同一动作只选一种计分来源。对射门、出手等操作另设回合状态，球在空中时忽略新出手。
+3. **照顾电视观看距离。** 局内尽量只用身体控制，保留 Back 退出。用大字和声画反馈表达命中，默认隐藏骨架及参数。触点直径建议从画面高度 15% 起，边缘净间隔至少 8%。先在实际站位验证儿童和成人能否触及。
+4. **轮流玩法用席位图标。** P1～P4 对应回合，换人重新锁定。多人独立分屏、逐人头像需要额外能力，不能用检测顺序猜身份。不要再开相机会话获取头像。现场画面留在板端，调试优先记录时间、状态、有效率和事件。
+5. **分开管理平台与输入。** [XEO 游戏规范](game-guide.md)说明英文名称、封面、人数、分类、UI 尺寸和大厅接入。[运动游戏外壳](../shared/sport/Sport.java)提供回合实例。[xeo-motion Skill](skills/xeo-motion/SKILL.md)供需要 AI 辅助的仓库开发者使用。普通 Android 应用可以单独依赖 AAR。
 
 ## 验证
 
-`./tests/run.sh` 运行主机合成动作测试。板端先按根目录说明安装调试 APK 和同签名测试包，再执行以下命令。运行测试会切换前台应用并暂时接管摄像头。
+### 构建与版本
+
+当前联调组合为 ROM Motion SDK 0.2.0、ROM Live Debug 0.8.0、XEO Launcher 0.2.0，独立编号。Strike Club、Hoop Rush 和 X Dash 使用同一份 AAR。Debug 额外使用内部接口显示预览和诊断数据，游戏只依赖公开的 `MotionCamera`、`Motion` 及其嵌套类型。内部验证版尚未承诺跨版本二进制兼容。
+
+在 ROM Live 仓库根目录执行以下命令。已有验收包时直接校验。[构建脚本](build.sh)需要 Android SDK、NDK 和 CMake，详见[仓库构建说明](../README.md#构建和安装)。仅在维护 SDK 或缺少产物时重建，修改共享源码后需显式重建。
+
+```sh
+./sdk/verify-game.sh    # 校验 build/rom-motion-0.2.0.aar，缺少时会先构建
+./tests/run.sh          # 主机合成动作、跟踪和几何等回归
+```
+
+当前 [SHA-256 锁定值](rom-motion-0.2.0.sha256) 为 `dcf9826c36cbd78136ba90c383fa6315b758dea4ec94464c528714e9c9796f72`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
+
+### 排查常见问题
+
+| 现象 | 先检查 |
+| --- | --- |
+| `processedFrames()` 一直为零 | 前台权限、调试台是否占用相机、USB Host 和 720p YUV 支持，检查 `onError`。拔插后等系统重新枚举再启动 |
+| 计数增长但没有 `onFrame` | 计数包含无人结果。检查状态，露出双膝和脚踝，靠近中央并让旁人分开。用 Debug 验证正立与镜像 |
+| 人物移动方向反了 | 区分画面 x、玩家自身左右和 `lateral` 正负。检查是否把 x 镜像了两次 |
+| 碰到没反应或计分多次 | 检查是否注册目标、半径是否按高度换算、是否每帧重设目标、帧间隔和手部选项。核对是否有两只手或多个事件同时命中 |
+| 没有面部或运动事件 | 检查是否误用默认重载。人脸要先确认初始状态。面部推理异常可单独停止输出，检查 `RomFace` 日志，排除依赖问题后关闭并重建实例 |
+| 想测帧率或延迟 | 分开统计推理结果数、READY 帧数、所需关节有效帧数和实际渲染帧数。接收时刻至回调时刻只覆盖部分管线 |
+
+### 板端验证
+
+先按[实机测试说明](../docs/pose-v05.md)安装已获相机权限的调试应用和同签名测试包。以下命令假定仅连接一台 USB 设备，会切换前台并暂时接管摄像头。
 
 ```sh
 adb -d shell am instrument -w dev.romlive.debug.posecheck/demo.consumer.SdkCheck
@@ -59,13 +395,15 @@ adb -d shell am instrument -w dev.romlive.debug.posecheck/dev.romlive.debug.Pose
 adb -d shell am instrument -w dev.romlive.debug.posecheck/dev.romlive.debug.ControlsCheck
 ```
 
-`SdkCheck` 只使用公开 SDK，验证无预览相机生命周期。`PoseCheck` 验证样图、NPU、跟踪和绘制。`ControlsCheck` 验证控件与相机，并在暂停采集时注入合成关节检查事件输出。以上测试无法替代真人动作正反例和游戏集成验收。
+`SdkCheck` 使用公开接口验证无预览启停。`PoseCheck` 检查样图、NPU、跟踪和绘制。`ControlsCheck` 在暂停采集时注入合成关节验证控件和事件。核对 `summary=PASS`。真人另测动作正反例、遮挡、快速挥手、换人、前后台和连续多局，分别记录漏判、误触、重复计分和恢复时间。
+
+**2026-12-15 · 0.2.0 记录**　两轮无预览启停分别处理 102、101 帧。合成动作、YUV 裁剪、300 帧回放、面部和控件回归通过。三款运动游戏通过模拟结算。此前连续启停与返回大厅测试第 17 轮发生板端冻结，原因待查，尚未完成 20 轮复测。真人运动识别精度和长期稳定性仍需验收，详见[版本记录](../README.md#版本与完成情况)。
 
 ### 2026-12-15 板端记录（0.1.0 历史基线）
 
 在 Orange Pi 5B、Android 12、USB Camera 0 上，最终包通过两次无预览启停，分别读取 100、101 个推理结果。样图回放 300 次，233 帧达到 READY。控件测试在暂停摄像头时注入合成关节，屏幕和 RomEvent 均收到五类事件，关闭打印后未记录测试右手举起。独立示例已只用 Android 平台库和 AAR 内的 classes.jar 编译，尚未用外部游戏项目做完整构建。
 
-| 本次构建 | SHA-256 |
+| 历史构建 | SHA-256 |
 | --- | --- |
 | rom-motion-0.1.0.aar | `18c2489e0202c104cecf52fb53964e546a32bd5069b77e56d51f17a4aa5d23fa` |
 | rom-live-debug.apk 0.6.1 | `0360044360e517acd1456df00e4c77917307b0ea228f00920f3c6a0e87ab35e7` |

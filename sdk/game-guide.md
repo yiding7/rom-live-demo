@@ -1,5 +1,13 @@
 # 用 XEO 做第一款体感游戏
 
+## 创作者自助打包
+
+没有完整仓库的内部创作者可以使用 [XEO Creator Kit](creator/先读我.txt)。在 Mac 上解压自助打包版，用 Codex 打开整个 `XEO-Creator-Kit`，直接描述游戏创意。项目自带 [AI 工作说明](creator/AGENTS.md.in)和 [Skill](creator/SKILL.md.in)。AI 负责检查环境、按需准备工具、制作游戏并生成 APK。首次下载可能需要本人确认 [Android SDK 许可](https://developer.android.com/studio/terms)。流程不涉及实机操作。
+
+维护者在本仓库运行 `python3 -B sdk/creator/package.py`，生成 `build/xeo-creator-kit-0.2.0.zip`。脚本使用固定 AAR 和文件清单，排除签名、缓存与其他作品。运行 `bash tests/console/creator-kit.sh` 可在已配置的 Mac 上验证解压、示例和新游戏打包、许可提示、归档校验与解压。压缩包含 SDK 模型和运行库，仅限获授权人员内部使用。
+
+## 使用完整仓库
+
 在打开本仓库的 Codex 会话中输入下面这句话即可开始。没有显示技能名时，可以直接让 AI 打开 [SKILL.md](skills/xeo-motion/SKILL.md) 按里面的步骤做。其他能读文件、执行构建的 AI 工具也可用同一份说明。
 
 > 用 $xeo-motion 做一款叫 Echo Beat 的体感游戏。玩家举右手齐肩保持一秒加入，30 秒内每完成一次下蹲再起身得 1 分。画面里有一颗跟着身体起伏的星球。只用身体玩，最后显示成绩和再来一局。请帮我做封面、接入大厅、生成 APK，并告诉我怎么试玩。

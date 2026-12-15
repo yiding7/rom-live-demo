@@ -1,0 +1,9 @@
+# ROM Motion 0.2.0 · 内部试用
+
+随包的 build/rom-motion-0.2.0.aar 由 sdk/rom-motion-0.2.0.sha256 校验。面向 RK3588S、arm64-v8a、Camera2 外接 USB 摄像头，默认 1280×720、倒装 180°。示例使用 shared/sport/Sport.java，它负责权限后的采集、追踪状态、倒计时和结果页面，生命周期由 shared/game/Game.java 管理。离场暂停，返回重新确认。没有多路独立骨架、头像或身份识别接口。
+
+- 公开接口签名见 api/Motion.java 与 api/MotionCamera.java。不要重复编译它们。example/PlayerInput.java 展示单独接入，继承 Sport 后不要再打开第二个相机。
+- 当前外壳启用 handArea、sports，关闭 face。Frame.lateral 是相对站立位置的横移量，以肩宽为单位，向玩家右边为正。drop 是相对躯干长度的下蹲幅度。关节坐标是转正后的未镜像坐标，左上为原点。无效点返回 NaN，须先检查分数和有效性。
+- 动作包括 HAND_RAISE、HAND_TOUCH、SQUAT、MOVE_LEFT、MOVE_RIGHT、JUMP、BOWL_RELEASE、SHOT_RELEASE。HAND_TOUCH 需配置圆形目标。可选面部能力提供 MOUTH_OPEN、MOUTH_CLOSE、mouthOpenness 和三轴头姿。SDK 的保持与复位阈值不能等同于游戏主动加入动作。
+- 本包使用预编译 AAR，无需重新训练模型或安装 NDK、CMake。未包含 Bullet、完整示例库、调试台、系统桌面源码或平台签名。运行时需目标板和已授权相机，普通 Android 手机未验证。
+- 仅供获授权人员内部测试。AAR 含模型和原生运行库，字体许可在 shared/brand 内。对外分发前由平台负责人核实模型、运行库及品牌素材的许可。
