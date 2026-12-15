@@ -1,4 +1,4 @@
-# XEO 游戏机演示 0.1.0
+# XEO 游戏机演示 0.2.0
 
 本次交付适用于 Orange Pi 5B（RK3588S、Android 12、arm64-v8a）、横屏 1920×1080 和倒装 USB 摄像头。打开 **XEO** 进入全屏大厅，原生 Launcher3 继续负责系统 Home。系统启动页保留 Android 默认行为，随后显示黑底、粒子和 XEO 标志。五个应用共用 2.2 秒片头，X 先加速再减速转两圈。
 
@@ -10,7 +10,7 @@
 | xeo-prism-party.apk | com.xeo.games.prismparty | 多人镜像派对 |
 | xeo-strike-club.apk | com.xeo.games.strikeclub | 1～4 人十瓶保龄球 |
 | xeo-hoop-rush.apk | com.xeo.games.hooprush | 1～3 人限时投篮 |
-| xeo-sky-dash.apk | com.xeo.games.skydash | 单人第一视角跑酷 |
+| xeo-x-dash.apk | com.xeo.games.skydash | Little X 单人追尾视角跑酷 |
 
 在仓库的 build 目录或演示包解压目录执行。下列命令适用于仅连接一台 USB 板的环境，多台时把 `-d` 换成 `-s 序列号`。首次通过 Android 界面安装时，在进入玩法后允许使用摄像头。调试安装命令为游戏预先授予相机权限。
 
@@ -20,11 +20,17 @@ adb -d install --no-incremental -r xeo-launcher.apk
 adb -d install --no-incremental -r -g xeo-prism-party.apk
 adb -d install --no-incremental -r -g xeo-strike-club.apk
 adb -d install --no-incremental -r -g xeo-hoop-rush.apk
-adb -d install --no-incremental -r -g xeo-sky-dash.apk
+adb -d install --no-incremental -r -g xeo-x-dash.apk
 adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ```
 
 每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。四款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
+
+## 本版变化
+
+- 全屏大厅采用 XEO 紫色、星轨和分类下划线，保留居中大封面、方向键和触屏交互。紫色只用于大厅等内容页，片头沿用黑底。
+- 原 Sky Dash 更新为 **X Dash**。选择 Start Run 后 Little X 从正面待机转到背面跟随视角。金币代表星球上失落的感官回声。游戏沿用原包名并保留最高分。
+- 三款运动游戏使用 OpenGL ES 3 程序化网格。球体有独立材质、视角相关高光和接触阴影。保龄球增加树脂纹理与连续瓶身，篮球的球缝跟随球体转动。Prism Party 继续以实时镜像为主。
 
 ## 大厅操作
 
@@ -56,7 +62,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 | --- | --- |
 | Strike Club | 侧移瞄准，手放到髋附近再向前上方挥出。十局轮流，每局最多两球，末局全中或补中有奖励球。全中加后两球，补中加后一球，奖励未确定时累计栏暂空。X 为全中，/ 为补中，- 为零瓶。结算按总分排名，支持并列。采用十瓶计分，未模拟现实球馆的踩线犯规和裁判流程 |
 | Hoop Rush | 双手在胸前短暂停住，再向上举腕投篮。每人 60 秒，前 45 秒每球 2 分，最后 15 秒每球 3 分。以出手时间定分值，压哨球落定再结算。显示比分、命中数、出手数和最长连中 |
-| Sky Dash | 左右跨步换道，回中回到中道。跳过橙色矮栏，下蹲通过粉色高门。每米 1 分，金币每枚 25 分。初始 3 颗心，受撞后保护 2 秒，结束保存本机最高分 |
+| X Dash | 左右跨步换道，回中回到中道。跳过橙色矮栏，下蹲通过粉色高门。每米 1 分，金币每枚 25 分。初始 3 颗心，受撞后保护 2 秒，结束保存本机最高分 |
 
 保龄和投篮根据站位、挥臂方向和速度做适度瞄准辅助。球、瓶、篮圈和篮板用 Bullet 刚体近似模拟。单目相机无法直接量出真实前后深度或三维球速。
 
@@ -83,7 +89,13 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。
 
-## 2026-12-15 实测范围
+## 2026-12-15 XEO 0.2.0 板端短测
+
+- 五个 APK 已覆盖安装。板端确认 X Dash 正面待机、背面跑动及大厅布局。三款运动游戏运行无摄像头的合成输入至结算，保龄 80 次出手，投篮 62 次出手，跑酷 86 米加 3 枚金币共 161 分。渲染日志分别出现每 180 帧 2999、2999、3480 ms 的样本，GL 错误码为 0。重新打开 X Dash 开始页后未占用相机。
+- [故事设定](x-dash.md)、[新游戏接入与元数据](../sdk/game-guide.md)、[SDK 适配](../sdk/compatibility.md)。SDK 继续锁定 0.2.0，未修改识别算法。
+- 本轮采用短测。没有重新跑连续 20 轮，也未重新做真人动作和长时间负载验收。
+
+## 2026-12-15 XEO 0.1.0 实测范围
 
 | 项目 | 结果 |
 | --- | --- |

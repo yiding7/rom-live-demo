@@ -22,5 +22,6 @@ if [ -f .local/xeo/bullet/src/btBulletDynamicsCommon.h ]; then
   "$CMAKE/cmake" --build build/host-physics -j8 >>build/host-physics.log 2>&1
   ./build/host-physics/xeophysics
 fi
-"$JAVA_HOME/bin/javac" --release 11 -d build/tests games/sky-dash/java/Run.java tests/RunTest.java
+"$JAVA_HOME/bin/javac" --release 11 -d build/tests games/x-dash/java/Run.java tests/RunTest.java
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.RunTest
+python3 -B tests/catalog_test.py

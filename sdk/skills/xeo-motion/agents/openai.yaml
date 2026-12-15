@@ -1,0 +1,4 @@
+interface:
+  display_name: "XEO 体感游戏工作室"
+  short_description: "从一句玩法描述开始，用 ROM Motion SDK 制作并验证安卓体感游戏"
+  default_prompt: "用 $xeo-motion 帮我把一个游戏创意做成能在 XEO 板上试玩的 APK，请用日常语言和我沟通。"

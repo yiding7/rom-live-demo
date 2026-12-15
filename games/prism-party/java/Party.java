@@ -123,7 +123,7 @@ public final class Party extends Game {
         if(selection==0){
             rect(c,468,718,504,78,39,0xd51e1142);
             text(c,filters[filter],720,757,32,WHITE);
-            arrow(c,515,757,180,MINT);arrow(c,925,757,0,MINT);
+            arrow(c,515,757,180,ACCENT);arrow(c,925,757,0,ACCENT);
             pill(c,"Auto Shuffle   "+(shuffle?"On":"Off"),1250,758,312,shuffle);
         }else{
             pill(c,"Team   "+score,160,63,240,true);pill(c,(int)Math.ceil(30-elapsed)+" s",1290,63,190,false);

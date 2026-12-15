@@ -2,11 +2,36 @@
 import sys,pathlib,xml.etree.ElementTree as ET
 out=pathlib.Path(sys.argv[1])
 app=sys.argv[2]
-apps={'launcher':('launcher','XEO','Home'),'prism-party':('games.prismparty','Prism Party','Party'),
-      'strike-club':('games.strikeclub','Strike Club','Bowling'),'hoop-rush':('games.hooprush','Hoop Rush','Hoops'),
-      'sky-dash':('games.skydash','Sky Dash','Dash')}
-pkg,title,cls=apps[app]
+import json, shutil
+from catalog import read_games, CATEGORIES
+games=read_games()
 home=app=='launcher'
+meta=''
+if home:
+    pkg,title,cls='launcher','XEO','Home'
+    fields={'GAMES':'name','PACKAGES':'package','ICONS':'icon'}
+    with (out/'Catalog.java').open('w') as java:
+        print('package com.xeo; final class Catalog {',file=java)
+        for label,key in fields.items():
+            values=','.join(json.dumps(game[key]) for game in games)
+            print('static final String[] '+label+'={'+values+'};',file=java)
+        masks=[]
+        tags=[]
+        for game in games:
+            masks.append(str(sum(1<<(CATEGORIES.index(cat)+1) for cat in game['categories'])))
+            total=game['players']
+            tag='1 PLAYER' if total==1 else f"1–{total} PLAYERS"
+            if total>1 and game['simultaneousPlayers']==1:tag+='  ·  TURNS'
+            tags.append(json.dumps(' + '.join(game['categories']).upper()+'    /    '+tag))
+            shutil.copyfile('shared/covers/'+game['icon'],out/'assets'/game['icon'])
+        print('static final String[] TAGS={'+','.join(tags)+'};',file=java)
+        print('static final int[] TYPE={'+','.join(masks)+'};}',file=java)
+else:
+    game=next(g for g in games if g["id"]==app)
+    pkg,title,cls='games.'+game["package"],game["name"],game["activity"]
+    for k in ("players","simultaneousPlayers","categories"):
+        v=','.join(game[k]) if k=="categories" else game[k]
+        meta+=f'<meta-data android:name="com.xeo.{k}" android:value="{v}"/>'
 intent='<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>'
 extra=('<queries><intent>'+intent+'</intent></queries>' if home else
        '<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera.any" android:required="false"/><queries><package android:name="com.xeo.launcher"/></queries>')
@@ -14,11 +39,12 @@ alias="""<activity-alias android:name=".Desktop" android:targetActivity="com.xeo
     <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
 </activity-alias>""" if home else ''
 (out/'AndroidManifest.xml').write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
- package="com.xeo.{pkg}" android:versionCode="1" android:versionName="0.1.0">
+ package="com.xeo.{pkg}" android:versionCode="2" android:versionName="0.2.0">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
  {extra}
  <application android:icon="@drawable/icon" android:label="{title}" android:theme="@style/Xeo"
  android:allowBackup="false" android:hardwareAccelerated="true" android:extractNativeLibs="false">
+ {meta}
  <activity android:name="com.xeo.{cls}" android:screenOrientation="landscape" android:exported="true" android:launchMode="singleTop">
  <intent-filter>{intent}</intent-filter>
  </activity>
@@ -33,4 +59,4 @@ if home:
     (icon/'icon.xml').write_text('<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="96dp" android:viewportWidth="180" android:viewportHeight="180"><path android:fillColor="#6638B6" android:pathData="M0,0H180V180H0Z"/>'+''.join(f'<path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="{d}"/>' for d in paths)+'</vector>')
 else:
     import subprocess
-    subprocess.run(['sips','-z','192','307','-c','192','192','-s','format','png',f'shared/covers/{app}.jpg','--out',str(icon/'icon.png')],check=True,stdout=subprocess.DEVNULL)
+    subprocess.run(['sips','-c','720','720','-z','192','192','-s','format','png',f'shared/covers/{app}.jpg','--out',str(icon/'icon.png')],check=True,stdout=subprocess.DEVNULL)

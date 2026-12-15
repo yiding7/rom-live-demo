@@ -8,7 +8,8 @@ TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
 app=${1:-all}
 if [ "$app" = all ]; then
-  for item in launcher prism-party strike-club hoop-rush sky-dash; do ./shared/build.sh "$item"; done
+  games=$(python3 -B shared/catalog.py)
+  for item in launcher $games; do ./shared/build.sh "$item"; done
   exit
 fi
 mkdir -p build
@@ -17,14 +18,14 @@ trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{assets,classes,lib/arm64-v8a}
 cp -R shared/res "$out/"
 cp shared/brand/*{ttf,txt} "$out/assets/"
-python3 shared/manifest.py "$out" "$app"
+python3 -B shared/manifest.py "$out" "$app"
 python3 shared/audio/compose.py "$out/assets"
 extra=()
 deps=()
 dir="games/$app"
 if [ "$app" = launcher ]; then
   dir=launcher
-  cp shared/covers/*.jpg "$out/assets/"
+  extra+=("$out/Catalog.java")
 else
   cp shared/covers/"$app".jpg "$out/assets/cover.jpg"
   extra+=(shared/game/*.java)
@@ -36,7 +37,8 @@ else
     cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
     deps+=("$out/motion/classes.jar")
     extra+=(shared/sport/*.java)
-    if [ "$app" != sky-dash ]; then
+    cp shared/sport/*.{vert,frag} "$out/assets/"
+    if [ "$app" = strike-club ] || [ "$app" = hoop-rush ]; then
       ./shared/physics/build.sh
       cp build/physics/libxeophysics.so "$out/lib/arm64-v8a/"
       cp .local/xeo/bullet/LICENSE.txt "$out/assets/LICENSE-bullet"

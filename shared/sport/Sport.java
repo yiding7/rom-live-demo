@@ -19,8 +19,10 @@ abstract class Sport extends Game implements Motion.Listener {
     String instruction;
     int best;
     @Override void init(){
+        arena.prepare(this);
         configure();
         gl.setRenderer(arena);
+        gl.setRenderMode(android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         camera=MotionCamera.create(this,true,new Motion.Options(false,true,true),this);
     }
     abstract void configure();
@@ -86,6 +88,7 @@ abstract class Sport extends Game implements Motion.Listener {
         }
     }
     @Override void liveTap(float x,float y){if(handoff)liveKey(OK);}
+    int promptOffset(){return 0;}
     @Override void drawLive(Canvas c){
         boolean tracked=tracking==Motion.State.READY;
         if(tracked && !handoff){
@@ -95,6 +98,7 @@ abstract class Sport extends Game implements Motion.Listener {
         if(screen!=LIVE)return;
         overlay(c);
         if(handoff || !tracked || countdown>0) {
+            c.save();c.translate(0,promptOffset());
             rect(c,300,304,840,190,38,0xee141030);
             String prompt=handoff?"Player "+(player+1)+"   /   Press OK to start":
                     tracked?"Ready   "+Math.max(1,(int)Math.ceil(countdown)):
@@ -102,7 +106,8 @@ abstract class Sport extends Game implements Motion.Listener {
                     tracking==Motion.State.HOLD?"Tracking paused":"Step into the center";
             if(handoff && messageTime>0)pill(c,message,720,238,360,true);
             text(c,prompt,720,368,42,WHITE);
-            text(c,tracked || handoff?instruction:"Keep your head and both feet in view",720,437,23,MINT);
+            text(c,tracked || handoff?instruction:"Keep your head and both feet in view",720,437,23,ACCENT);
+            c.restore();
         }else if(messageTime>0){
             messageTime-=dt;
             pill(c,message,720,238,360,true);
@@ -111,7 +116,7 @@ abstract class Sport extends Game implements Motion.Listener {
     }
     void hud(Canvas c,String left,String center,String right) {
         rect(c,35,26,1370,76,30,0xe3181238);
-        text(c,left,210,64,26,WHITE);text(c,center,720,64,33,MINT);text(c,right,1220,64,25,WHITE);
+        text(c,left,210,64,26,WHITE);text(c,center,720,64,33,ACCENT);text(c,right,1220,64,25,WHITE);
         rect(c,330,738,780,58,29,0xc3161237);
     }
 }

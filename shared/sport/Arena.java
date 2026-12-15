@@ -17,34 +17,49 @@ class Arena implements GLSurfaceView.Renderer {
     final float[] poses=new float[16*11];
     private float aspect;
     private final float[] view=new float[16],proj=new float[16],pv=new float[16],model=new float[16],mvp=new float[16];
-    private final int[] vbo=new int[4],count=new int[4];
+    private final int[] vbo=new int[6],count=new int[6];
     private int program,transform,normal,tint;
     private long start;
     private int total;
-    static final int CUBE=0,BALL=1,POST=2,RING=3;
+    static final int CUBE=0,BALL=1,POST=2,RING=3,BODY=4,PIN=5;
     static final int IVORY=0xfff7f4ff,INK=0xff222258,GOLD=0xffffbf19,PINK=0xffff3164,BLUE=0xff2357fb,CYAN=0xff11efee;
-    private static final String VS="#version 300 es\nlayout(location=0) in vec3 pos;layout(location=1) in vec3 n;"+
-        "uniform mat4 transform,model;out vec3 N;out float depth;void main(){gl_Position=transform*vec4(pos,1);"+
-        "N=mat3(model)*n;depth=gl_Position.w;}";
-    private static final String FS="#version 300 es\nprecision highp float;in vec3 N;in float depth;uniform vec3 tint;out vec4 color;"+
-        "void main(){vec3 n=normalize(N);float light=.60+.43*max(0.,dot(n,normalize(vec3(-.45,.8,.52))))+.12*max(n.y,0.);"+
-        "vec3 col=tint*light+vec3(.35)*pow(max(dot(n,normalize(vec3(-.25,.56,.93))),0.),22.);"+
-        "color=vec4(mix(col,vec3(.75,.85,1.),smoothstep(29.,94.,depth)),1.);}";
+    private int skyProgram,zenith,horizon,eye,material,mist;
+    private final float[] parent=new float[16];
+    private boolean grouped;
+    private String vs,fs,skyVs,skyFs;
+    private static String load(android.content.Context context,String name){
+        try(java.io.InputStream in=context.getAssets().open(name);
+                java.util.Scanner reader=new java.util.Scanner(in,"UTF-8")){
+            return reader.useDelimiter("\\A").next();
+        }catch(java.io.IOException error){throw new IllegalStateException(name,error);}
+    }
+    void prepare(android.content.Context context){
+        vs=load(context,"lit.vert");fs=load(context,"lit.frag");
+        skyVs=load(context,"sky.vert");skyFs=load(context,"sky.frag");
+    }
+    private static void rgb(int id,int value){
+        glUniform3f(id,((value>>16)&255)/255f,((value>>8)&255)/255f,(value&255)/255f);
+    }
     void release(){if(world!=0){Physics.destroy(world);world=0;}}
     void reset(boolean hoops,int mask){
         release();world=Physics.create(hoops,mask);Physics.update(world,0,poses);
     }
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config) {
-        program=GL.link(VS,FS);glUseProgram(program);
+        skyProgram=GL.link(skyVs,skyFs);
+        zenith=glGetUniformLocation(skyProgram,"zenith");horizon=glGetUniformLocation(skyProgram,"horizon");
+        program=GL.link(vs,fs);glUseProgram(program);
+        eye=glGetUniformLocation(program,"eye");material=glGetUniformLocation(program,"material");
+        mist=glGetUniformLocation(program,"mist");
         transform=glGetUniformLocation(program,"transform");normal=glGetUniformLocation(program,"model");
         tint=glGetUniformLocation(program,"tint");
         glEnable(GL_DEPTH_TEST);glEnableVertexAttribArray(0);glEnableVertexAttribArray(1);
-        glGenBuffers(4,vbo,0);
-        for(int i=0;i<4;i++)make(i);
+        glGenBuffers(vbo.length,vbo,0);
+        for(int i=0;i<vbo.length;i++)make(i);
     }
     public void onSurfaceChanged(GL10 gl,int w,int h){glViewport(0,0,w,h);aspect=w/(float)h;}
     public synchronized void onDrawFrame(GL10 gl){
-        if(scene!=null)scene.render(this);
+        if(scene==null){glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);return;}
+        scene.render(this);
         if(++total==180){
             long t=android.os.SystemClock.elapsedRealtime();
             if(start>0)Log.i("XeoGL","180 frames in "+(t-start)+" ms GL="+glGetError());
@@ -54,13 +69,23 @@ class Arena implements GLSurfaceView.Renderer {
     void camera(float x,float y,float z,float tx,float ty,float tz,float fov,int sky){
         glClearColor(((sky>>16)&255)/255f,((sky>>8)&255)/255f,(sky&255)/255f,1);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        int fog=sky==0xff3a166f?0xffa145d8:sky==0xff65cdff?0xffffd9ad:0xffbc97fc;
+        glUseProgram(skyProgram);glDisable(GL_DEPTH_TEST);
+        rgb(zenith,sky);rgb(horizon,fog);glDrawArrays(GL_TRIANGLES,0,3);
+        glUseProgram(program);glEnable(GL_DEPTH_TEST);
+        glUniform3f(eye,x,y,z);rgb(mist,fog);
         Matrix.setLookAtM(view,0,x,y,z,tx,ty,tz,0,1,0);
         Matrix.perspectiveM(proj,0,fov,aspect,.04f,125);
         Matrix.multiplyMM(pv,0,proj,0,view,0);
     }
+    // Radius and height pairs, in meters relative to the Bullet pin origin.
+    private static final float[] PROFILE={0,-.15f,.031f,-.15f,.045f,-.128f,.061f,-.075f,
+        .061f,-.046f,.051f,-.008f,.028f,.049f,.023f,.088f,.024f,.126f,.034f,.161f,
+        .035f,.184f,.029f,.206f,.016f,.223f,0,.228f};
     private void make(int type){
-        FloatBuffer buf=ByteBuffer.allocateDirect(240000).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        int slices=type==CUBE?6:24,stacks=type==CUBE?1:type==BALL?14:type==RING?8:3;
+        FloatBuffer buf=ByteBuffer.allocateDirect(280000).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        int slices=type==CUBE?6:type==BODY?40:24,stacks=type==CUBE?1:type==BODY?26:type==BALL?16:type==RING?8:3;
+        if(type==PIN)stacks=PROFILE.length/2-1;
         int[] corners={0,1,3,0,3,2};
         for(int i=0;i<slices;i++)for(int j=0;j<stacks;j++)for(int k:corners){
             float u=k&1,v=k>>1;
@@ -71,7 +96,11 @@ class Arena implements GLSurfaceView.Renderer {
             }
             double theta=(i+u)*2*Math.PI/slices,phi=(j+v)*Math.PI/stacks;
             float x=(float)Math.cos(theta),z=(float)Math.sin(theta);
-            if(type==POST){
+            if(type==PIN){
+                int at=2*(j+(int)v),lo=Math.max(0,at-2),hi=Math.min(PROFILE.length-2,at+2);
+                float dr=PROFILE[hi]-PROFILE[lo],dy=PROFILE[hi+1]-PROFILE[lo+1];
+                buf.put(PROFILE[at]*x).put(PROFILE[at+1]).put(PROFILE[at]*z).put(x*dy).put(-dr).put(z*dy);
+            }else if(type==POST){
                 float radius=(j+v==0 || j+v==3)?0:1;
                 buf.put(x*radius).put(j+v<=1?-.5f:.5f).put(z*radius);
                 buf.put(j==1?x:0).put(j-1).put(j==1?z:0);
@@ -79,19 +108,41 @@ class Arena implements GLSurfaceView.Renderer {
                 if(type==RING)phi*=2;
                 float h=(float)Math.cos(phi),r=(float)Math.sin(phi);
                 float s=type==RING?1+.09f*r:r;
+                if(type==BODY){
+                    // A continuous pear-shaped shell with its own surface normals.
+                    float radius=r*(1-.105f*h);
+                    float dy=h*(1-.105f*h)+.105f*r*r;
+                    buf.put(x*radius).put(h).put(z*radius).put(x*r).put(dy).put(z*r);
+                    continue;
+                }
                 buf.put(x*s).put(type==RING?.09f*h:h).put(z*s).put(x*r).put(h).put(z*r);
             }
         }
         buf.flip();count[type]=buf.remaining()/6;
         glBindBuffer(GL_ARRAY_BUFFER,vbo[type]);glBufferData(GL_ARRAY_BUFFER,buf.remaining()*4,buf,GL_STATIC_DRAW);
     }
+    void group(float x,float y,float z,float yaw,float roll,float scale){
+        Matrix.setIdentityM(parent,0);
+        Matrix.translateM(parent,0,x,y,z);
+        Matrix.rotateM(parent,0,yaw,0,1,0);
+        Matrix.rotateM(parent,0,roll,0,0,1);
+        Matrix.scaleM(parent,0,scale,scale,scale);
+        grouped=true;
+    }
+    void ungroup(){grouped=false;}
     void draw(int mesh,int pose,float x,float y,float z,float sx,float sy,float sz,int color,float angle,int axis){
-        if(pose<0)Matrix.setIdentityM(model,0);
+        int finish=mesh==BODY?3:color==CYAN?5:mesh==BALL && color==GOLD?1:0;
+        surface(mesh,pose,x,y,z,sx,sy,sz,color,angle,axis,finish);
+    }
+    void surface(int mesh,int pose,float x,float y,float z,float sx,float sy,float sz,int color,float angle,int axis,int finish){
+        if(grouped)System.arraycopy(parent,0,model,0,16);
+        else if(pose<0)Matrix.setIdentityM(model,0);
         else System.arraycopy(poses,pose*16,model,0,16);
         Matrix.translateM(model,0,x,y,z);
         if(angle!=0)Matrix.rotateM(model,0,angle,axis==0?1:0,axis==1?1:0,axis==2?1:0);
-        glUniformMatrix4fv(normal,1,false,model,0);
         Matrix.scaleM(model,0,sx,sy,sz);
+        glUniformMatrix4fv(normal,1,false,model,0);
+        glUniform1i(material,finish);
         Matrix.multiplyMM(mvp,0,pv,0,model,0);
         glUniformMatrix4fv(transform,1,false,mvp,0);
         glUniform3f(tint,((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f);

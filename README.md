@@ -1,6 +1,8 @@
 # XEO 体感游戏演示与 ROM Live 调试台
 
-面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。[XEO 演示指南](docs/xeo.md)包含五个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 Sky Dash。
+面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。[XEO 演示指南](docs/xeo.md)包含五个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash。
+
+**XEO 0.2.0**　[Little X 与 X Dash](docs/x-dash.md) · [给游戏创作者的 SDK 指南](sdk/game-guide.md) · [AI 开发技能](sdk/skills/xeo-motion/SKILL.md) · [更换硬件和 Android 版本](sdk/compatibility.md)
 
 ## 版本与完成情况
 

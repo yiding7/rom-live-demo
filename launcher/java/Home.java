@@ -7,16 +7,13 @@ import android.graphics.drawable.Drawable;
 import android.view.*;
 import android.widget.Toast;
 import java.util.*;
+import static com.xeo.Catalog.*;
 
 public final class Home extends Shell {
     private static final String[] TABS={"All Games","Party","Sports","Action","My Apps"};
     private static final int[] TX={436,598,730,868,1010};
-    private static final String[] GAMES={"Prism Party","Strike Club","Hoop Rush","Sky Dash"};
-    private static final String[] IDS={"prism-party","strike-club","hoop-rush","sky-dash"};
-    private static final String[] COUNT={"1–4 PLAYERS","1–4 PLAYERS","1–3 PLAYERS","1 PLAYER"};
-    private static final int[] TYPE={1,2,2,3};
-    private static final int[] TOP={0xff6534e5,0xffe63669,0xffff7138,0xff008ae8,0xff116bab};
-    private static final int[] BOTTOM={0xff291476,0xff6b103e,0xff912a44,0xff1639a9,0xff20316b};
+    private static final int[] TOP={0xff612bb7,0xff8c378e,0xff6945bd,0xff363da2,0xff423176};
+    private static final int[] BOTTOM={0xff130d28,0xff200f2e,0xff171028,0xff100f2c,0xff110d24};
     private static final class Card {
         int theme;
         String title,component,tag;
@@ -24,7 +21,7 @@ public final class Home extends Shell {
         Intent launch;
     }
     private final ArrayList<Card> gallery=new ArrayList<>(),apps=new ArrayList<>();
-    private final Card[] games=new Card[4];
+    private final Card[] games=new Card[GAMES.length];
     private SharedPreferences prefs;
     private int tab,index,choice,listStart,hoverSide;
     private boolean manage,gear,opening;
@@ -36,10 +33,10 @@ public final class Home extends Shell {
     };
     @Override void setup() {
         prefs=getPreferences(0);
-        for(int i=0;i<4;i++) {
+        for(int i=0;i<games.length;i++) {
             Card card=games[i]=new Card();
-            card.theme=i; card.title=GAMES[i]; card.tag=TABS[TYPE[i]].toUpperCase(Locale.US)+"    /    "+COUNT[i];
-            card.art=bitmap(IDS[i]+".jpg");
+            card.theme=i%4; card.title=GAMES[i]; card.tag=TAGS[i];
+            card.art=bitmap(ICONS[i]);
         }
         tab=prefs.getInt("tab",0);
         IntentFilter f=new IntentFilter();
@@ -50,17 +47,21 @@ public final class Home extends Shell {
     }
     @Override protected void onResume(){super.onResume(); opening=false;hoverSide=0;refresh();}
     @Override protected void onDestroy(){unregisterReceiver(changes);super.onDestroy();}
+    private boolean registered(String name){
+        for(String id:PACKAGES)if(name.equals("com.xeo.games."+id))return true;
+        return false;
+    }
     private void refresh() {
         apps.clear();
         PackageManager pm=getPackageManager();
-        for(int i=0;i<4;i++) {
-            String name="com.xeo.games."+IDS[i].replace("-","");
+        for(int i=0;i<games.length;i++) {
+            String name="com.xeo.games."+PACKAGES[i];
             games[i].launch=pm.getLaunchIntentForPackage(name);
         }
         Intent q=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         for(ResolveInfo r:pm.queryIntentActivities(q,0)) {
             ActivityInfo a=r.activityInfo;
-            if(!a.exported || a.packageName.equals(getPackageName()) || a.packageName.startsWith("com.xeo.games.")) continue;
+            if(!a.exported || a.packageName.equals(getPackageName()) || registered(a.packageName)) continue;
             Card card=new Card(); card.theme=4;
             card.launch=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(a.packageName,a.name);
             card.component=card.launch.getComponent().flattenToString();
@@ -79,7 +80,7 @@ public final class Home extends Shell {
     private void list() {
         if(tab>=tabs())tab=0;
         gallery.clear();
-        for(int i=0;i<4;i++) if(tab==0 || TYPE[i]==tab)gallery.add(games[i]);
+        for(int i=0;i<games.length;i++) if(tab==0 || (TYPE[i]&(1<<tab))!=0)gallery.add(games[i]);
         if(tab==4) for(Card c:apps)if(included(c))gallery.add(c);
         index=Math.min(gallery.size()-1,prefs.getInt("pick"+tab,0));
         travel=0;hoverSide=0;
@@ -171,34 +172,38 @@ public final class Home extends Shell {
     private final android.animation.ArgbEvaluator blend=new android.animation.ArgbEvaluator();
     private int mix(int a,int b,float f){return (Integer)blend.evaluate(f,a,b);}
     private void background(Canvas c,int a,int b){
-        p.setShader(new LinearGradient(920,50,530,810,a,b,Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(720,342,840,a,b,Shader.TileMode.CLAMP));
         rect(c,0,0,1440,810,0,WHITE);p.setShader(null);
-        float u=(float)Math.sin(now*.00065)*12;
-        dot(c,1230,-320+u,710,0x16ffffff);
-        dot(c,95,950+u,640,0x15ef53ff);
-        ring(c,-94,199+u,307,45,0x287affff);
-        ring(c,1403,619-u,445,90,0x1eff879b);
-        for(int i=0;i<28;i++){
-            float x=(i*431+41)%1440,y=(i*273+143)%755+u*(i%3-1);
-            if(y<110 || (x>420 && x<1020) || (y>458 && y<560))continue;
-            c.save();c.rotate(i*21+u,x,y);
-            int col=new int[]{0xffffb956,0xff22e7ec,0xfffa82d3,0xffd2d7ff}[i%4];
-            if(i%3==0)ring(c,x,y,8+i%16,7,col);
-            else rect(c,x,y,10,18+i%22,6,col);
-            c.restore();
+        // Orbital traces around the artwork echo the X core, without competing with it.
+        float u=(float)Math.sin(now*.00042)*9;
+        c.save(); c.rotate(-15,720,385);
+        p.setStyle(Paint.Style.STROKE);
+        for(int j=0;j<4;j++){
+            p.setStrokeWidth(j==0?30:1.6f);
+            p.setColor(j==0?0x0e9068f0:0x38d9caff);
+            c.drawOval(-180-j*62,111-j*25+u,1620+j*62,674+j*25+u,p);
         }
+        p.setStyle(Paint.Style.FILL);c.restore();
+        for(int j=0;j<68;j++){
+            float x=(j*421+36)%1440,y=(j*173+73)%810+u*(j%3-1);
+            if(y>124)dot(c,x,y,j%9==0?2.4f:1.2f,0x67e2d7ff);
+        }
+        rect(c,54,116,1332,1,0,0x26ffffff);
     }
     private void tile(Canvas c,Card card,float d){
         float dist=Math.abs(d),f=clamp(1-dist),w=400+208*f,h=w*.625f;
         float x=720+d*555,y=361-9*f;
         if(Math.abs(x-720)>960)return;
         rect(c,x-w/2-4,y-h/2+13,w+8,h+8,39,0x36080028);
-        if(f>.2f)rect(c,x-w/2-7,y-h/2-7,w+14,h+14,41,WHITE);
+        if(f>.2f){
+            rect(c,x-w/2-11,y-h/2-11,w+22,h+22,34,0x779068f0);
+            rect(c,x-w/2-4,y-h/2-4,w+8,h+8,27,WHITE);
+        }
         if(card.theme==4){
             rect(c,x-w/2,y-h/2,w,h,34,0xfff3f7ff);
             cover(c,card.art,x,y,h*.64f,h*.64f,32);
-        }else cover(c,card.art,x,y,w,h,34);
-        if(f<1)rect(c,x-w/2,y-h/2,w,h,34,((int)(65*(1-f))<<24)|0x140a3a);
+        }else cover(c,card.art,x,y,w,h,23);
+        if(f<1)rect(c,x-w/2,y-h/2,w,h,23,((int)(65*(1-f))<<24)|0x140a3a);
         if(card.launch==null){
             rect(c,Math.max(20,x-w/2+16),y-h/2+16,151,35,18,0xd51b1244);
             text(c,"Coming Soon",Math.max(95,x-w/2+91),y-h/2+33,18,WHITE);
@@ -212,10 +217,10 @@ public final class Home extends Shell {
         background(c,mix(oldA,TOP[i],f),mix(oldB,BOTTOM[i],f));
         logo(c,54,42,148,0,WHITE);
         for(int j=0;j<tabs();j++){
-            if(tab==j)rect(c,TX[j]-(j==0?85:63),39,j==0?170:126,53,27,WHITE);
-            text(c,TABS[j],TX[j],65,22,tab==j?DARK:WHITE);
+            if(tab==j)rect(c,TX[j]-25,93,50,5,3,0xffc6afff);
+            text(c,TABS[j],TX[j],65,23,tab==j?WHITE:0xced9dde3);
         }
-        dot(c,1350,65,33,gear?MINT:0x30ffffff);
+        dot(c,1350,65,33,gear?ACCENT:0x30ffffff);
         for(int j=-1;j<=1;j++) {
             int ink=gear?DARK:WHITE;
             rect(c,1336,63+9*j,28,3,2,ink);dot(c,j==0?1356:1344,65+9*j,4,ink);
@@ -231,7 +236,8 @@ public final class Home extends Shell {
         text(c,shorten(item.title,25),720,601,55,WHITE);
         text(c,item.tag,720,650,19,0xffeee6ff);
         boolean play=item.launch!=null;
-        rect(c,585,687,270,70,35,play?MINT:0xffeae2ff);
+        rect(c,582,684,276,76,23,0xff9068f0);
+        rect(c,585,687,270,70,20,play?WHITE:0xffeae2ff);
         text(c,play?"Play":"Coming Soon",play?734:720,722,30,DARK);
         if(play){Path tri=new Path();tri.moveTo(663,710);tri.lineTo(663,734);tri.lineTo(682,722);tri.close();p.setColor(DARK);c.drawPath(tri,p);}
         if(manage)panel(c);
@@ -249,7 +255,7 @@ public final class Home extends Shell {
             rect(c,381,y-30,678,60,17,sel?WHITE:0x20ffffff);
             if(a!=null)cover(c,a.art,425,y,44,44,10);
             text(c,a==null?"Sound Effects":shorten(a.title,24),648,y,22,sel?DARK:WHITE);
-            text(c,a==null?(silent?"Off":"On"):included(a)?"Remove":"Add",968,y,21,sel?0xff6737cb:MINT);
+            text(c,a==null?(silent?"Off":"On"):included(a)?"Remove":"Add",968,y,21,sel?0xff6737cb:ACCENT);
         }
         if(apps.size()>7){arrow(c,410,728,-90,WHITE);arrow(c,1020,728,90,WHITE);}
         text(c,"Changes only affect your XEO library",720,726,18,0xffd5caff);

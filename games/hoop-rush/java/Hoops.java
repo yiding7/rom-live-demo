@@ -67,11 +67,16 @@ public final class Hoops extends Sport {
         hud(c,"Player "+(player+1)+"   /   "+players,(int)Math.ceil(left)+" s    ·    "+(left<=15?"3 PT":"2 PT"),"Score   "+scores[player]);
         pill(c,"Made   "+made[player]+" / "+shots[player],188,156,250,false);
         pill(c,"Streak   "+streak,1252,156,250,false);
-        if(!inAir){ring(c,720+aim*146,365,18,3,MINT);dot(c,720+aim*146,365,4,WHITE);}
+        if(!inAir){ring(c,720+aim*146,365,18,3,ACCENT);dot(c,720+aim*146,365,4,WHITE);}
     }
     private void render(Arena a){
         a.camera(0,1.58f,1.52f,0,2.72f,-5,55,0xff65cdff);
-        a.box(0,-.05f,-3,14,.1f,20,0xff1ca9ba);
+        a.ball(-12,11,-39,3.3f,0xfffff6c0);
+        for(int i=-9;i<=9;i++){
+            float h=9+Math.floorMod(i*17,12);
+            a.box(i*4,h/2,-41+Math.abs(i)*.5f,3.2f,h,3,0xff8176b4);
+        }
+        a.surface(CUBE,-1,0,-.05f,-3,14,.1f,20,0xff1ca9ba,0,0,6);
         a.box(0,.001f,-4.9f,3.6f,.005f,4.5f,0xfffe7043);
         for(int j=-1;j<=1;j+=2)a.box(j*1.8f,.01f,-4.9f,.038f,.01f,4.6f,IVORY);
         a.hoop(0,.02f,-2.6f,1.04f,IVORY);
@@ -86,7 +91,9 @@ public final class Hoops extends Sport {
         for(int i=-10;i<=10;i++){
             float bounce=.035f*(float)Math.sin(i*1.3+a.time*6)+swish;
             int col=i%3==0?PINK:i%3==1?GOLD:CYAN;
-            a.post(i*.66f,1.43f+bounce,-7.19f,.219f,.75f,col);
+            a.draw(BALL,-1,i*.66f,1.43f+bounce,-7.19f,.23f,.45f,.18f,col,0,0);
+            for(int side=-1;side<=1;side+=2)
+                a.draw(POST,-1,i*.66f+side*.24f,1.61f+bounce,-7.19f,.06f,.46f,.06f,col,side*(23+76*swish),2);
             a.ball(i*.66f,1.96f+bounce,-7.19f,.225f,i%2==0?0xff945236:0xffffbb78);
             a.ball(i*.66f,2.06f+bounce,-7.22f,.235f,INK);
         }
@@ -112,7 +119,7 @@ public final class Hoops extends Sport {
         for(int j=0;j<3;j++)a.hoop(0,2.93f-j*.12f-swish*.2f,-5,.21f-j*.028f,IVORY);
         int pose=inAir?0:-1;
         float x=inAir?0:move*.64f,y=inAir?0:1.4f,z=inAir?0:.20f;
-        a.draw(BALL,pose,x,y,z,.12f,.12f,.12f,0xffff7918,0,0);
-        for(int j=0;j<3;j++)a.draw(RING,pose,x,y,z,.112f,.112f,.112f,0xff4a2028,90,j);
+        a.draw(BALL,-1,inAir?a.poses[12]:x,.013f,inAir?a.poses[14]:z,.19f,.005f,.16f,0xff174473,0,0);
+        a.surface(BALL,pose,x,y,z,.12f,.12f,.12f,0xffff7918,0,0,2);
     }
 }

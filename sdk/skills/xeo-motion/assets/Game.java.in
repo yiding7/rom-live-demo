@@ -1,0 +1,63 @@
+package com.xeo;
+
+import android.graphics.Canvas;
+import dev.romlive.motion.Motion;
+
+/** A playable 30-second sample. Replace the goal, art and scoring with the requested design. */
+public final class @CLASS@ extends Sport {
+    private long startHold,last;
+    private int owner;
+    private boolean playing;
+    private float remaining;
+    void configure(){
+        name="@TITLE@"; subtitle="30 seconds    /    1 player";
+        options=new String[]{"Start"};
+        instruction="Raise your right hand to shoulder height for 1 second";
+    }
+    void newGame(){
+        resetHold(); remaining=30;
+        arena.scene=a->a.camera(0,1,3,0,1,0,52,0xff23104b);
+    }
+    private void resetHold(){
+        startHold=last=0;playing=false;
+        instruction="Raise your right hand to shoulder height for 1 second";
+    }
+    @Override public void onTracking(Motion.State state,int id,String reason){
+        super.onTracking(state,id,reason);
+        if(state!=Motion.State.READY || owner!=id)resetHold();
+        owner=id;
+    }
+    @Override public void onFrame(Motion.Frame f){
+        super.onFrame(f);
+        if(f.playerId!=owner || (last!=0 && (f.timeNs-last>=150000000L || f.timeNs<=last)))resetHold();
+        owner=f.playerId;
+        last=f.timeNs;
+        if(playing)return;
+        // Player's right wrist and shoulder, raw upright Y increases downwards.
+        if(f.score(10)<.5f || f.score(6)<.5f || !(f.y(10)<=f.y(6))){
+            startHold=0;return;
+        }
+        if(startHold==0)startHold=f.timeNs;
+        if(f.timeNs-startHold>=1000000000L){
+            playing=true;instruction="Crouch, then stand up to reset";
+        }
+    }
+    void inputs(Motion.Event event){
+        if(playing && event.playerId==owner && event.action==Motion.Action.SQUAT){
+            scores[0]++;notice("+1",true);
+        }
+    }
+    void advance(float dt){
+        if(playing && (remaining-=dt)<=0)standings();
+    }
+    void overlay(Canvas c){
+        hud(c,"Player 1",Math.max(0,(int)Math.ceil(remaining))+" s","Score    "+scores[0]);
+        if(!playing){
+            rect(c,470,635,500,24,12,0x55000000);
+            if(startHold>0)rect(c,470,635,500*clamp((last-startHold)/1e9f),24,12,ACCENT);
+        }else{
+            dot(c,720,395+170*clamp(drop*3),89,ACCENT);
+            text(c,""+scores[0],720,395+170*clamp(drop*3),64,DARK);
+        }
+    }
+}

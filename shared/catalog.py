@@ -1,0 +1,47 @@
+"""One checked source for launcher, application metadata and local game scaffolds."""
+import json
+from pathlib import Path
+import re
+import subprocess
+
+CATEGORIES = ("Party", "Sports", "Action")
+
+def validate(games, covers=Path("shared/covers")):
+    if not isinstance(games, list) or not games:
+        raise ValueError("Expected a nonempty game list")
+    for field in ("id", "name", "activity", "package"):
+        if len({g[field].lower() for g in games}) != len(games):
+            raise ValueError(f"Duplicate {field}")
+    for g in games:
+        for field, pattern in (("id", r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"),
+                               ("activity", r"[A-Z][A-Za-z0-9]*"),
+                               ("package", r"[a-z][a-z0-9]*"),
+                               ("name", r"[A-Za-z0-9][A-Za-z0-9 !'.-]{0,23}")):
+            if not re.fullmatch(pattern, g[field]) or g[field].strip() != g[field]:
+                raise ValueError(f"Invalid {field}: {g[field]}")
+        if g["id"] == "launcher" or g["icon"] != g["id"]+".jpg":
+            raise ValueError("Expected a unique game ID and <id>.jpg cover")
+        n, simultaneous = g["players"], g["simultaneousPlayers"]
+        if type(n) != int or type(simultaneous) != int or not 1 <= simultaneous <= n <= 4:
+            raise ValueError("Expected 1 <= simultaneousPlayers <= players <= 4")
+        cats = g["categories"]
+        if not isinstance(cats,list) or not cats or len(set(cats)) != len(cats) or not set(cats).issubset(CATEGORIES):
+            raise ValueError(f"Choose one or more of {CATEGORIES}, without duplicates")
+        if covers:
+            check_image(covers/g["icon"])
+    return games
+
+def check_image(path):
+    meta = subprocess.check_output(["sips","-g","format","-g","pixelWidth","-g","pixelHeight",str(path)],text=True)
+    if "format: jpeg" not in meta:
+        raise ValueError(f"{path} must be JPEG")
+    w,h = [int(re.search(k+r": (\d+)",meta)[1]) for k in ("pixelWidth","pixelHeight")]
+    if w < 1152 or h < 720 or not 1.59 <= w/h <= 1.79:
+        raise ValueError(f"{path} needs at least 1152 x 720, 16:10 to 16:9")
+
+def read_games():
+    return validate(json.loads(Path("games/catalog.json").read_text()))
+
+if __name__ == "__main__":
+    for game in read_games():
+        print(game["id"])

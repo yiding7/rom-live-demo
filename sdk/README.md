@@ -1,5 +1,7 @@
 # ROM Motion Android SDK 0.2.0
 
+**从一句话开始做游戏**　请看[游戏设计、metadata 和 UI 尺寸](game-guide.md)，或在本仓库使用 [$xeo-motion](skills/xeo-motion/SKILL.md)。更换系统、主板、摄像头或 USB 口前请看[兼容性与复测步骤](compatibility.md)。
+
 XEO 三款运动游戏共用 `build/rom-motion-0.2.0.aar`。使用 `./sdk/verify-game.sh` 核对本机联调文件哈希。SDK 源码修改后单独构建、验证和更新锁定文件。人脸模型和 TensorFlow Lite 已打包进 AAR，外部集成时避免重复打包。原 create 重载维持旧版五种动作及腕点触碰。
 
 ```java

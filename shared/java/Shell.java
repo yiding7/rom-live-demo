@@ -11,7 +11,7 @@ import java.util.*;
 
 /** One 1440x810 logical surface. Input and painting use the same letterbox transform. */
 public abstract class Shell extends Activity {
-    static final int WHITE=-1, DARK=0xff151339, MINT=0xffa9ff56;
+    static final int WHITE=-1, DARK=0xff151339, ACCENT=0xffd8c8ff;
     static final int LEFT=21, RIGHT=22, UP=19, DOWN=20, OK=23, MENU=82;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     final RectF box=new RectF();
@@ -145,8 +145,8 @@ public abstract class Shell extends Activity {
         c.drawText(s,x,y-(p.ascent()+p.descent())*.5f,p);
     }
     void pill(Canvas c,String s,float x,float y,float w,boolean on) {
-        rect(c,x-w/2,y-30,w,60,30,on?MINT:0xcb211945);
-        text(c,s,x,y,23,on?DARK:WHITE);
+        rect(c,x-w/2,y-30,w,60,17,on?WHITE:0xd522173d);
+        text(c,s,x,y,23,on?0xff5526a3:WHITE);
     }
     void cover(Canvas c,Bitmap image,float x,float y,float w,float h,float radius) {
         c.save();

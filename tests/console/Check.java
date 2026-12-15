@@ -25,6 +25,7 @@ public final class Check extends Instrumentation {
             runOnMainSync(()->{
                 game.selection=game.options.length-1;
                 game.screen=Game.LIVE;
+                game.gl.setRenderMode(android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY);
                 game.begin();
                 game.onTracking(Motion.State.READY,1,"test");
             });

@@ -97,3 +97,10 @@ macOS 27.0 arm64，M5 Pro，24 GB。Android Studio 内置 JBR 21.0.10，SDK Plat
 2. unauthorized 时在板端确认调试授权。offline 时先确认系统已完成启动，重连调试线并重开 USB 调试，必要时独立供电、暂时断开其他外设排查。
 3. device 时运行 `./check-board.sh`，确认 sys.boot_completed 为 1、init.svc.adbd 为 running。
 4. 无预览时检查相机权限和其他客户端占用，退出系统相机，尝试关闭分析、选 720p 后重连。使用 `adb -d logcat -s RomLive` 核对状态。
+
+## 2026-12-15 画面冻结与 USB 失联
+
+1. 第 17 轮游戏切换时，现场画面冻结，开发机多个 ADB shell 命令停止响应。定向重连后出现 offline，随后总线上未检出目标设备。重插调试线后现场仍无 USB Debugging 提示。此时无法通过 ADB 下发重启。
+2. 重新上电或重启后的第一次检查显示运行约 141 秒，sys.boot_completed 为 1，启动原因 reboot，/sys/fs/pstore 为空。随后确认原 USB 序列号在线，DCXIN 摄像头 5000 Mb/s，Camera2 external/0，RKNPU v0.8.8。此后短测未再次观察到冻结。
+3. DropBox 中 17:22:38 的 SYSTEM_LAST_KMSG 有一次独立的 kernel panic。5.10.160 内核日志报空指针，线程 PackageInstalle，出错点 __fscrypt_inode_uses_inline_crypto，调用点 force_page_cache_ra。时间早于第 17 轮中断。17:56:31 的 Java 崩溃属于 com.android.gallery3d 后台服务。现有证据不足以把这两条记录归为本次冻结原因。
+4. 复现时先记板端时间、前台、USB 枚举和供电情况。ADB 仍可用时收集故障前后的内核日志、应用退出原因及温度，优先保留系统数值和错误堆栈。若整板冻结且 USB 调试同步失效，考虑板端串口记录，再对比仅待机、仅采集、仅 3D 和同时运行的情况。避免直接反复安装或拔插。系统和硬件更换检查见 [SDK 适配](../sdk/compatibility.md)。
