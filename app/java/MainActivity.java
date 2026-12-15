@@ -105,7 +105,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  "+Release.VERSION+" ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.8.0 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);

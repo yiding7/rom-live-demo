@@ -1,6 +1,6 @@
 ---
 name: xeo-motion
-description: 在 ROM Live 仓库用 XEO 游戏外壳和 ROM Motion 0.8.0 把自然语言创意做成 Android 体感游戏，修改玩法、注册大厅封面或排查游戏接入。适用于没有开发经验的创作者。使用已有 SDK，模型训练与系统刷机不在此工作流内。
+description: 在 ROM Live 仓库用 XEO 游戏外壳和 ROM Motion 0.2.0 把自然语言创意做成 Android 体感游戏，修改玩法、注册大厅封面或排查游戏接入。适用于没有开发经验的创作者。使用已有 SDK，模型训练与系统刷机不在此工作流内。
 ---
 
 # XEO 体感游戏工作室

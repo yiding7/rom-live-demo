@@ -6,9 +6,6 @@ import json, shutil
 from catalog import read_games, CATEGORIES
 games=read_games()
 home=app=='launcher'
-# Only the Launcher follows the platform release. Games keep their own APK updates.
-version = pathlib.Path('VERSION').read_text().strip() if home else '0.2.0'
-code = 3 if home else 2
 meta=''
 if home:
     pkg,title,cls='launcher','XEO','Home'
@@ -42,7 +39,7 @@ alias="""<activity-alias android:name=".Desktop" android:targetActivity="com.xeo
     <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
 </activity-alias>""" if home else ''
 (out/'AndroidManifest.xml').write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
- package="com.xeo.{pkg}" android:versionCode="{code}" android:versionName="{version}">
+ package="com.xeo.{pkg}" android:versionCode="2" android:versionName="0.2.0">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
  {extra}
  <application android:icon="@drawable/icon" android:label="{title}" android:theme="@style/Xeo"

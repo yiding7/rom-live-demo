@@ -1,10 +1,8 @@
-# ROM Motion Android SDK 0.8.0
-
-**版本对齐**　从本版起，Launcher、Debug 和 SDK 共同读取仓库根目录的 [VERSION](../VERSION)。SDK 0.8.0 与 0.2.0 的 AAR 逐字节一致，[SHA-256](rom-motion-0.8.0.sha256) 未变。新工程使用 0.8.0 文件名，已接入 0.2.0 的游戏无需调整接口或重新校准。
+# ROM Motion Android SDK 0.2.0
 
 **从一句话开始做游戏**　请看[游戏设计、metadata 和 UI 尺寸](game-guide.md)，或在本仓库使用 [$xeo-motion](skills/xeo-motion/SKILL.md)。更换系统、主板、摄像头或 USB 口前请看[兼容性与复测步骤](compatibility.md)。
 
-XEO 三款运动游戏共用 `build/rom-motion-0.8.0.aar`。使用 `./sdk/verify-game.sh` 核对本机联调文件哈希。SDK 源码修改后单独构建、验证和更新锁定文件。人脸模型和 TensorFlow Lite 已打包进 AAR，外部集成时避免重复打包。原 create 重载维持旧版五种动作及腕点触碰。
+XEO 三款运动游戏共用 `build/rom-motion-0.2.0.aar`。使用 `./sdk/verify-game.sh` 核对本机联调文件哈希。SDK 源码修改后单独构建、验证和更新锁定文件。人脸模型和 TensorFlow Lite 已打包进 AAR，外部集成时避免重复打包。原 create 重载维持旧版五种动作及腕点触碰。
 
 ```java
 Motion.Options options = new Motion.Options(false, true, true); // face, handArea, sports
@@ -22,7 +20,7 @@ MotionCamera camera = MotionCamera.create(context, true, options, listener);
 
 ## 游戏如何接入
 
-1. 在仓库根目录运行 `./sdk/build.sh`，将 `build/rom-motion-0.8.0.aar` 复制到游戏模块的 `libs/`，在该模块的 Gradle Kotlin DSL 中使用 `implementation(files("libs/rom-motion-0.8.0.aar"))`。游戏仓库只保留选定版本的依赖和校验值。不要同时打包其他版本的同名 RKNN 库或同名模型资源。
+1. 在仓库根目录运行 `./sdk/build.sh`，将 `build/rom-motion-0.2.0.aar` 复制到游戏模块的 `libs/`，在该模块的 Gradle Kotlin DSL 中使用 `implementation(files("libs/rom-motion-0.2.0.aar"))`。游戏仓库只保留选定版本的依赖和校验值。不要同时打包其他版本的同名 RKNN 库或同名模型资源。
 2. 参考[独立接入示例](example/PlayerInput.java)。前台 Activity 负责获取 CAMERA 运行时权限。主线程创建 `MotionCamera.create(context, true, listener)`，第二个参数对应本机 180° 倒装。授权后在前台启动 `start()`，暂停时 `stop()`，销毁时 `close()`。同一时刻只允许一个相机拥有者。调试应用和游戏切换前先暂停采集。
 3. 订阅 `onTracking` 处理 SEARCH、CANDIDATE、CALIBRATING、READY 和 HOLD。只有 READY 可以驱动游戏输入，其他状态清空当前输入并暂停计分。`resetPlayer()` 可重新选人。ID 仅在当前实例中标识一次锁定，不能跨实例识别真人。
 4. `onAction` 发出一次性事件。接收者只处理关卡逻辑、音效、动画和计分。不要匹配中文日志、颜色或检测框排名。需要连续控制时读 `onFrame`。所有回调在主线程上，耗时任务需移出回调。相机或推理失败时通过 `onError` 通知，排除原因后可重新启动。
@@ -49,7 +47,7 @@ MotionCamera camera = MotionCamera.create(context, true, options, listener);
 
 `headTurn` 是鼻尖相对双眼中点在眼线上的偏移，按半眼距归一化并限幅到 [−1,1]，正值代表玩家自身左侧。调试台以 ±0.25 为参考分界。`eyeTiltDegrees` 是未镜像画面中眼线的倾斜角，顺时针为正。双眼无效、次序异常或模型眼距不足 8 像素时两者为 NaN，鼻点缺失时头向也为 NaN。两者仅供粗略控制试验，不能推断视线或精确三维头姿。
 
-0.8.0 通过可选的人脸关键点模型补足 17 点骨骼缺少的唇部信息。`Options` 的第一项启用后，在 `onFace` 读取 `mouthOpenness`、`headYaw`、`headPitch`、`headRoll`。开闭判定使用双阈值和持续时间，首次确认状态、失去人脸均不发送闭嘴事件。见[面部信号说明](../docs/face-v07.md)。
+0.2.0 通过可选的人脸关键点模型补足 17 点骨骼缺少的唇部信息。`Options` 的第一项启用后，在 `onFace` 读取 `mouthOpenness`、`headYaw`、`headPitch`、`headRoll`。开闭判定使用双阈值和持续时间，首次确认状态、失去人脸均不发送闭嘴事件。见[面部信号说明](../docs/face-v07.md)。
 
 ## 验证
 

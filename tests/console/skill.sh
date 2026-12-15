@@ -2,15 +2,14 @@
 # Build the sample and its two-category Launcher entry in an isolated copy.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-version=$(<VERSION)
 ./sdk/verify-game.sh
 out="$(mktemp -d "$PWD/build/skill.XXXXXX")"
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{games,build,sdk}
-cp -R VERSION shared launcher "$out/"
+cp -R shared launcher "$out/"
 cp games/catalog.json "$out/games/"
-cp sdk/verify-game.sh "sdk/rom-motion-${version}.sha256" "$out/sdk/"
-cp "build/rom-motion-${version}.aar" "$out/build/"
+cp sdk/verify-game.sh sdk/rom-motion-0.2.0.sha256 "$out/sdk/"
+cp build/rom-motion-0.2.0.aar "$out/build/"
 tool="$PWD/sdk/skills/xeo-motion/scripts/create_game.py"
 cd "$out"
 python3 -B "$tool" echo-beat --name 'Echo Beat' --category Action --category Sports --cover shared/covers/x-dash.jpg

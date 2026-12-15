@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=$(<VERSION)
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export PATH="$JAVA_HOME/bin:$PATH"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
@@ -33,7 +32,7 @@ else
   if [ -d "$dir/assets" ]; then cp "$dir/assets/"* "$out/assets/"; fi
   if [ "$app" != prism-party ]; then
     ./sdk/verify-game.sh
-    unzip -q "build/rom-motion-${version}.aar" -d "$out/motion"
+    unzip -q build/rom-motion-0.2.0.aar -d "$out/motion"
     cp -R "$out/motion/assets/." "$out/assets/"
     cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
     deps+=("$out/motion/classes.jar")

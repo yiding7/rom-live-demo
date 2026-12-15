@@ -6,12 +6,6 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 export PATH="$JAVA_HOME/bin:$PATH"
 ./sdk/verify-game.sh
-version=$(<VERSION)
-info=$("$SDK/build-tools/37.0.0/aapt2" dump badging build/xeo-launcher.apk)
-if [[ "$info" != *"versionName='$version'"* ]]; then
-    echo "Expected Launcher $version. Rebuild with ./shared/build.sh launcher" >&2
-    exit 1
-fi
 out=$(mktemp -d "$PWD/build/demo.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 awk '/^## 开发与验证/{exit}{print}' docs/xeo.md > "$out/README.md"
