@@ -28,6 +28,7 @@ if [ "$app" = launcher ]; then
 else
   cp shared/covers/"$app".jpg "$out/assets/cover.jpg"
   extra+=(shared/game/*.java)
+  if [ -d "$dir/assets" ]; then cp "$dir/assets/"* "$out/assets/"; fi
   if [ "$app" != prism-party ]; then
     ./sdk/verify-game.sh
     unzip -q build/rom-motion-0.2.0.aar -d "$out/motion"
