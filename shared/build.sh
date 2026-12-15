@@ -1,0 +1,59 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
+export PATH="$JAVA_HOME/bin:$PATH"
+SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+TOOLS="$SDK/build-tools/37.0.0"
+JAR="$SDK/platforms/android-36.1/android.jar"
+app=${1:-all}
+if [ "$app" = all ]; then
+  for item in launcher prism-party strike-club hoop-rush sky-dash; do ./shared/build.sh "$item"; done
+  exit
+fi
+mkdir -p build
+out="$(mktemp -d "$PWD/build/xeo.XXXXXX")"
+trap 'rm -rf "$out"' EXIT
+mkdir -p "$out"/{assets,classes,lib/arm64-v8a}
+cp -R shared/res "$out/"
+cp shared/brand/*{ttf,txt} "$out/assets/"
+python3 shared/manifest.py "$out" "$app"
+python3 shared/audio/compose.py "$out/assets"
+extra=()
+deps=()
+dir="games/$app"
+if [ "$app" = launcher ]; then
+  dir=launcher
+  cp shared/covers/*.jpg "$out/assets/"
+else
+  cp shared/covers/"$app".jpg "$out/assets/cover.jpg"
+  extra+=(shared/game/*.java)
+  if [ "$app" != prism-party ]; then
+    ./sdk/verify-game.sh
+    unzip -q build/rom-motion-0.2.0.aar -d "$out/motion"
+    cp -R "$out/motion/assets/." "$out/assets/"
+    cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
+    deps+=("$out/motion/classes.jar")
+    extra+=(shared/sport/*.java)
+    if [ "$app" != sky-dash ]; then
+      ./shared/physics/build.sh
+      cp build/physics/libxeophysics.so "$out/lib/arm64-v8a/"
+      cp .local/xeo/bullet/LICENSE.txt "$out/assets/LICENSE-bullet"
+    fi
+  fi
+fi
+"$TOOLS/aapt2" compile --dir "$out/res" -o "$out/res.zip"
+"$TOOLS/aapt2" link -I "$JAR" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" "$out/res.zip"
+javac --release 11 -encoding UTF-8 -classpath "$JAR:${deps[*]-}" -d "$out/classes" shared/java/*.java "$dir"/java/*.java ${extra[@]+"${extra[@]}"}
+jar cf "$out/game.jar" -C "$out/classes" .
+"$TOOLS/d8" --lib "$JAR" --min-api 29 --output "$out" "$out/game.jar" ${deps[@]+"${deps[@]}"}
+(cd "$out" && zip -q -0 -r base.apk classes.dex assets lib)
+"$TOOLS/zipalign" -P 16 -f 4 "$out/base.apk" "$out/aligned.apk"
+if [ ! -f .local/debug.keystore ]; then
+  mkdir -p .local
+  keytool -genkeypair -keystore .local/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=ROM Live Local Debug"
+fi
+"$TOOLS/apksigner" sign --ks .local/debug.keystore --ks-pass pass:android --out "$out/signed.apk" "$out/aligned.apk"
+"$TOOLS/apksigner" verify "$out/signed.apk"
+mv "$out/signed.apk" "build/xeo-$app.apk"
+echo "OK build/xeo-$app.apk"
