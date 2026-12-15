@@ -29,6 +29,7 @@ final class Capture {
     static { System.loadLibrary("romprobe"); }
     private static native long sample(ByteBuffer y, int w, int h, int row, int pixel);
     interface Listener extends LivePose.Listener {
+        default void connecting() { state("连接中",false); }
         void state(String text, boolean active);
         void deviceError();
         void configured(String id, Size size, Range<Integer> range, int sensorDegrees);
@@ -113,7 +114,7 @@ final class Capture {
     void open(Size size, int fps, boolean analyze, boolean pose, boolean inverted) {
         close();
         final int token = generation;
-        listener.state("连接中", false);
+        listener.connecting();
         try {
             String selected = null;
             for (String id : manager.getCameraIdList()) {
@@ -126,7 +127,7 @@ final class Capture {
             if (selected == null) { error(token, "未找到外接相机，请连接后重试", null); return; }
             CameraCharacteristics c = manager.getCameraCharacteristics(selected);
             StreamConfigurationMap map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-            if (map == null || !supports(map.getOutputSizes(SurfaceTexture.class), size)
+            if (map == null || (view!=null && !supports(map.getOutputSizes(SurfaceTexture.class), size))
                     || ((analyze || pose) && !supports(map.getOutputSizes(ImageFormat.YUV_420_888), size))) {
                 error(token, "不支持此分辨率，请切换", null);
                 return;
@@ -174,11 +175,13 @@ final class Capture {
 
     private void configure(int token, Size size, Range<Integer> range, boolean analyze) {
         try {
-            SurfaceTexture texture = view.getSurfaceTexture();
-            texture.setDefaultBufferSize(size.getWidth(), size.getHeight());
-            preview = new Surface(texture);
             List<Surface> outputs = new ArrayList<>();
-            outputs.add(preview);
+            if(view!=null) {
+                SurfaceTexture texture = view.getSurfaceTexture();
+                texture.setDefaultBufferSize(size.getWidth(), size.getHeight());
+                preview = new Surface(texture);
+                outputs.add(preview);
+            }
             if (analyze) {
                 Stats sample = stats;
                 reader = ImageReader.newInstance(size.getWidth(), size.getHeight(),

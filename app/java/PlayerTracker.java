@@ -25,6 +25,8 @@ final class PlayerTracker {
 
     PlayerTracker(Events events) { this.events=events; }
 
+    static float knee(float[] joints,int hip) { return Body.angle(joints,hip); }
+
     static final class Baseline {
         final float center, width, torso, hipHeight, knee;
         Baseline(float[][] values,int n) {

@@ -16,6 +16,7 @@ import android.widget.*;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.util.Locale;
+import dev.romlive.motion.Motion;
 
 public final class MainActivity extends Activity implements Capture.Listener,
         TextureView.SurfaceTextureListener {
@@ -29,7 +30,17 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private final TextView[] captions=new TextView[5];
     private static final String[] CAMERA_NAMES={"预览 FPS","分析 FPS","帧间隔  ms","平均亮度  Y","采样重复 %"};
     private static final String[] POSE_NAMES={"预览 FPS","推理 FPS","检测人数","主玩家关节","推理  ms"};
-    private final PlayerTracker player=new PlayerTracker(this::playerEvent);
+    private static final Motion.Target[] TARGETS={
+            new Motion.Target("A",.68f,.38f,.075f),new Motion.Target("B",.32f,.38f,.075f)};
+    private static final String[] ACTION_NAMES={"举手","挥手触碰","下蹲","左移","右移"};
+    private final boolean[] enabledActions={true,true,true,true,true};
+    final MotionProcessor motion=new MotionProcessor(new Motion.Listener() {
+        public void onTracking(Motion.State state,int id,String reason) { playerEvent(state,id,reason); }
+        public void onAction(Motion.Event e) { actionEvent(e); }
+    });
+    private final PlayerTracker player=motion.tracker;
+    private TextView actionFilter, head;
+    private boolean printActions=true;
     private LinearLayout trackingPanel, cameraPanel;
     private TextView trackingTab, cameraTab, playerName, playerHint, playerCounts, baseSize, baseLegs;
     private final TextView[] events=new TextView[3];
@@ -85,7 +96,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  0.6 ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.6.1 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);
@@ -265,20 +276,27 @@ public final class MainActivity extends Activity implements Capture.Listener,
         panel.addView(progress,-1,px(15));
         playerCounts=info(panel,"",15,MUTED,29);
         spacer(panel);
-        info(panel,"站立基线    /    模型像素",14,MUTED,26);
+        head=info(panel,"头向参考  —",14,MUTED,26);
         baseSize=info(panel,"",16,INK,27);
         baseLegs=info(panel,"",16,INK,27);
         spacer(panel);
         toggle(panel,"骨骼平滑",true,(v,on)->{skeleton.smoothing=on; skeleton.invalidate();});
         toggle(panel,"仅显示主玩家",false,(v,on)->{skeleton.onlyPlayer=on; skeleton.invalidate();});
+        toggle(panel,"打印动作事件",true,(v,on)->{printActions=on; applyActions();});
         spacer(panel);
-        info(panel,"跟踪事件    /    最近三条",14,MUTED,26);
+        LinearLayout history=row();
+        history.addView(label("最近事件",14,MUTED,true));
+        spacer(history);
+        actionFilter=button("",this::chooseActions);
+        history.addView(actionFilter,px(148),px(30));
+        panel.addView(history,-1,px(32));
+        applyActions();
         for(int i=0;i<events.length;i++)
             events[i]=info(panel,i==0?"等待跟踪事件":"",14,i==0?INK:MUTED,23);
         spacer(panel);
         panel.addView(button("重新选人并校准",()->{
             minReceived=SystemClock.elapsedRealtimeNanos();
-            player.reset();
+            motion.reset();
             latest=null;
             skeleton.clearPlayer();
             values[3].setText("—");
@@ -287,13 +305,54 @@ public final class MainActivity extends Activity implements Capture.Listener,
         return panel;
     }
 
-    private void playerEvent(PlayerTracker.State state,int id,String reason) {
+    private void chooseActions() {
+        boolean[] chosen=enabledActions.clone();
+        new android.app.AlertDialog.Builder(this).setTitle("打印哪些动作事件")
+                .setMultiChoiceItems(ACTION_NAMES,chosen,(d,i,on)->chosen[i]=on)
+                .setNegativeButton("取消",null)
+                .setPositiveButton("应用",(d,i)->{
+                    System.arraycopy(chosen,0,enabledActions,0,chosen.length);
+                    applyActions();
+                }).show();
+    }
+
+    private void applyActions() {
+        int count=0;
+        for(boolean enabled:enabledActions) if(enabled) count++;
+        actionFilter.setText("筛选动作  "+count+"/5  ›");
+        boolean touch=printActions && enabledActions[Motion.Action.HAND_TOUCH.ordinal()];
+        skeleton.targets=touch?TARGETS:new Motion.Target[0];
+        motion.targets(skeleton.targets);
+        motion.enable(printActions && count>0);
+        skeleton.invalidate();
+    }
+
+    private void actionEvent(Motion.Event e) {
+        if(!printActions || !enabledActions[e.action.ordinal()]) return;
+        String hand=e.hand==Motion.Hand.NONE?"":e.hand==Motion.Hand.LEFT?"左手":"右手";
+        String action=ACTION_NAMES[e.action.ordinal()];
+        String text=e.action==Motion.Action.HAND_RAISE?hand+"举起":
+                e.action==Motion.Action.HAND_TOUCH?hand+"触碰 "+e.targetId:action;
+        if(e.targetId!=null) skeleton.hit(e.targetId);
+        appendEvent(e.playerId,text,true);
+        Log.i("RomEvent",e.action+" player="+e.playerId+" hand="+e.hand+
+                " target="+(e.targetId==null?"-":e.targetId)+" score="+Math.round(e.confidence*100)+
+                " timeNs="+e.timeNs);
+    }
+
+    private void playerEvent(Motion.State state,int id,String reason) {
+        if(state!=Motion.State.READY) skeleton.hit(null);
+        appendEvent(id,reason,false);
+        nextPanelUpdate=0;
+        Log.i("RomPlayer",state+" "+reason+" #"+id);
+    }
+
+    private void appendEvent(int id,String reason,boolean action) {
         for(int i=events.length-1;i>0;i--) events[i].setText(events[i-1].getText());
         String text=android.text.format.DateFormat.format("HH:mm:ss",System.currentTimeMillis())+
                 "    "+reason+(id==0?"":"   #"+id);
         events[0].setText(text);
-        nextPanelUpdate=0;
-        Log.i("RomPlayer",state+" "+text);
+        events[0].setTextColor(action?MINT:INK);
     }
 
     private void updatePanel() {
@@ -317,6 +376,10 @@ public final class MainActivity extends Activity implements Capture.Listener,
         playerCounts.setText("主玩家  "+(fresh && player.id>0 && player.offset>=0?player.valid+"/17":"—")+
                 "    /    其他候选  "+(fresh?String.valueOf(others):"—"));
         PlayerTracker.Baseline b=player.baseline;
+        Motion.Frame f=motion.frame;
+        head.setText(!fresh || f==null || !Float.isFinite(f.headTurn)?"头向参考  —":
+                "头向参考  "+(Math.abs(f.headTurn)<.25f?"正面":f.headTurn>0?"偏左":"偏右")+
+                "    /    倾斜 "+Math.round(f.eyeTiltDegrees)+"°");
         baseSize.setText(b==null?"肩宽  —       躯干  —":"肩宽  "+num(b.width)+"       躯干  "+num(b.torso));
         baseLegs.setText(b==null?"髋高  —       膝角  —":"髋高  "+num(b.hipHeight)+"       膝角  "+num(b.knee)+"°");
     }
@@ -470,7 +533,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
             if(result!=null && result.received>=minReceived && now-result.received<PoseOverlay.MAX_NS)
                 pose(result);
             else if(latest!=null && now-latest.received>=PoseOverlay.MAX_NS)
-                player.expire(now);
+                motion.expire(now);
             if(now>=nextPanelUpdate) {
                 updatePanel();
                 nextPanelUpdate=now+150_000_000L;
@@ -481,7 +544,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
 
     private void pose(LivePose.Result result) {
         latest=result;
-        player.update(result.data,result.rows,result.received);
+        motion.update(result.data,result.rows,result.received);
         if(player.state==PlayerTracker.State.READY) {
             trackedFrames++;
             if(player.valid==17) completeFrames++;
@@ -498,7 +561,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         poseFailure=reason;
         latest=null;
         skeleton.show(null);
-        player.reset();
+        motion.reset();
         updatePanel();
         poseStatus.setTextColor(GOLD);
         poseStatus.setText("推理失败 · "+reason+" · 请重连");
@@ -514,7 +577,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         message.setVisibility(active?View.GONE:View.VISIBLE);
         if(!active) {
             latest=null;
-            player.reset();
+            motion.reset();
             trackedFrames=completeFrames=0;
             skeleton.show(null);
             poseFailure=null;
@@ -581,7 +644,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         main.removeCallbacks(tick);
         main.removeCallbacks(reopen);
         skeleton.show(null);
-        player.reset();
+        motion.reset();
         capture.close();
         super.onPause();
     }

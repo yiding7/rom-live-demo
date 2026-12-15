@@ -1,0 +1,2 @@
+# JNI exports in rompose and romprobe use the original fully qualified class names.
+-keepclasseswithmembernames,includedescriptorclasses class dev.romlive.debug.** { native <methods>; }

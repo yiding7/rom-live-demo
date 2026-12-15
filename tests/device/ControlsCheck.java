@@ -31,7 +31,7 @@ public final class ControlsCheck extends Instrumentation {
             main=(MainActivity)startActivitySync(open);
             exercise();
             status=Activity.RESULT_OK;
-            result.putString("summary","PASS sizes scores mirror YUV preview pause reconnect retries self-test");
+            result.putString("summary","PASS actions sizes scores mirror YUV preview pause reconnect retries self-test");
         } catch(Throwable e) {
             Log.e("ControlsCheck","failure",e);
             result.putString("error",e.toString());
@@ -87,8 +87,48 @@ public final class ControlsCheck extends Instrumentation {
                 && find(main,size)!=null);
         SystemClock.sleep(1500);
     }
+    private void checkEvents() throws Exception {
+        // Exercise the production UI listener while the camera is released.
+        FutureTask<Boolean> test=new FutureTask<>(()->{
+            MotionProcessor motion=main.motion;
+            long t=0;
+            float[] stand=PlayerTrackerTest.person(320);
+            for(int i=0;i<85;i++) motion.update(stand,360,t+=20_000_000L);
+            float[] left=stand.clone();
+            left[33]=170;
+            for(int i=0;i<20;i++) motion.update(left,360,t+=20_000_000L);
+            if(find(main,"左手举起")==null) return false;
+            find(main,"打印动作事件").performClick();
+            float[] right=stand.clone();
+            right[36]=170;
+            for(int i=0;i<20;i++) motion.update(right,360,t+=20_000_000L);
+            if(find(main,"右手举起")!=null) return false;
+            find(main,"打印动作事件").performClick();
+            for(int i=0;i<20;i++) motion.update(stand,360,t+=20_000_000L);
+            left[32]=435; left[33]=277;
+            motion.update(left,360,t+=20_000_000L);
+            if(find(main,"左手触碰 A")==null) return false;
+            for(int side:new int[]{1,-1}) {
+                for(int x=5;x<=50;x+=5) motion.update(PlayerTrackerTest.person(320+side*x),360,t+=20_000_000L);
+                for(int i=0;i<15;i++) motion.update(PlayerTrackerTest.person(320+side*50),360,t+=20_000_000L);
+                if(find(main,side>0?"左移":"右移")==null) return false;
+                for(int x=45;x>=0;x-=5) motion.update(PlayerTrackerTest.person(320+side*x),360,t+=20_000_000L);
+            }
+            float[] bent=stand.clone();
+            for(int i=0;i<13;i++) bent[6+3*i]+=36;
+            bent[44]+=44; bent[47]-=44;
+            for(int i=0;i<20;i++) motion.update(bent,360,t+=20_000_000L);
+            boolean ok=find(main,"下蹲")!=null;
+            motion.reset();
+            return ok;
+        });
+        runOnMainSync(test);
+        if(!test.get()) throw new AssertionError("Action output");
+    }
     private void exercise() throws Exception {
         live("1280 × 720");
+        click("打印动作事件"); click("打印动作事件");
+        await("actions",()->find(main,"筛选动作")!=null);
         click("骨骼平滑"); click("仅显示主玩家");
         click("重新选人并校准");
         live("1280 × 720");
@@ -110,10 +150,13 @@ public final class ControlsCheck extends Instrumentation {
         click("YUV 亮度分析"); live("1280 × 720");
         click("暂停采集");
         await("release",()->available && find(main,"相机已释放")!=null);
+        click("玩家跟踪");
+        checkEvents();
+        click("采集设置");
         click("继续采集"); live("1280 × 720");
         click("重连相机"); live("1280 × 720");
         click("玩家跟踪");
-        await("player panel",()->find(main,"跟踪事件")!=null);
+        await("player panel",()->find(main,"最近事件")!=null);
 
         // Exercise the UI callback and retry limit without provoking a physical USB failure.
         for(int n=1;n<=2;n++) {

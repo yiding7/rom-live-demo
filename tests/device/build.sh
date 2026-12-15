@@ -12,8 +12,8 @@ OUT="$(mktemp -d "$PWD/build/test.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 "$TOOLS/aapt2" link -I "$JAR" --manifest tests/device/AndroidManifest.xml -o "$OUT/test.apk"
 mkdir -p "$OUT/classes" "$OUT/target"
-javac --release 11 -encoding UTF-8 -classpath "$JAR" -d "$OUT/target" app/java/*.java
-javac --release 11 -encoding UTF-8 -classpath "$JAR:$OUT/target" -d "$OUT/classes" tests/device/*.java
+javac --release 11 -encoding UTF-8 -classpath "$JAR" -d "$OUT/target" app/java/*.java sdk/java/*.java
+javac --release 11 -encoding UTF-8 -classpath "$JAR:$OUT/target" -d "$OUT/classes" tests/device/*.java tests/PlayerTrackerTest.java
 jar cf "$OUT/test.jar" -C "$OUT/classes" .
 "$TOOLS/d8" --lib "$JAR" --classpath "$OUT/target" --min-api 29 --output "$OUT" "$OUT/test.jar"
 (cd "$OUT" && zip -q -0 test.apk classes.dex)

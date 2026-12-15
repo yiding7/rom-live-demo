@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
+import dev.romlive.motion.Motion;
 
 final class PoseOverlay extends View {
     static final long MAX_NS=PlayerTracker.STALE;
@@ -22,6 +23,14 @@ final class PoseOverlay extends View {
     private int rotation;
     private boolean mirror;
     PlayerTracker tracker;
+    Motion.Target[] targets=new Motion.Target[0];
+    private String lastHit;
+    private long hitUntil;
+    void hit(String target) {
+        lastHit=target;
+        hitUntil=SystemClock.elapsedRealtime()+280;
+        invalidate();
+    }
     boolean scores, onlyPlayer, smoothing=true;
     private final int[] ages=new int[502];
     private int count;
@@ -91,6 +100,25 @@ final class PoseOverlay extends View {
         if(age>MAX_NS) return;
         float[] data=frame.data;
         float w=getWidth(), h=getHeight();
+        if(tracker!=null && tracker.state==PlayerTracker.State.READY) {
+            for(Motion.Target target:targets) {
+                PoseMap.project(target.x*640,(640-frame.rows)/2+target.y*frame.rows,
+                        frame.rows,rotation,mirror,rect,0);
+                float x=rect[0]*w,y=rect[1]*h,r=Math.min(w,h)*target.radius;
+                boolean flash=target.id.equals(lastHit) && SystemClock.elapsedRealtime()<hitUntil;
+                pen.setStyle(Paint.Style.FILL);
+                pen.setColor(flash?PLAYER:0xb0091c28);
+                c.drawCircle(x,y,r,pen);
+                pen.setStyle(Paint.Style.STROKE);
+                pen.setStrokeWidth(2.5f*scale);
+                pen.setColor(flash?0xffffffff:CANDIDATE);
+                c.drawCircle(x,y,r,pen);
+                pen.setStyle(Paint.Style.FILL);
+                pen.setColor(flash?0xff0b1016:0xffffffff);
+                pen.setTextSize(18*scale);
+                c.drawText(target.id,x-pen.measureText(target.id)/2,y+6*scale,pen);
+            }
+        }
         for(int p=0;p<data.length;p+=PoseEngine.STRIDE) {
             boolean chosen=tracker!=null && p==tracker.offset;
             boolean player=chosen && tracker.id>0;

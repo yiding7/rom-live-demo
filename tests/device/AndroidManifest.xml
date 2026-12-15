@@ -6,4 +6,6 @@
         android:targetPackage="dev.romlive.debug"/>
     <instrumentation android:name="dev.romlive.debug.ControlsCheck"
         android:targetPackage="dev.romlive.debug"/>
+    <instrumentation android:name="demo.consumer.SdkCheck"
+        android:targetPackage="dev.romlive.debug"/>
 </manifest>
