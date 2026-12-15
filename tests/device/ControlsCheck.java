@@ -89,6 +89,11 @@ public final class ControlsCheck extends Instrumentation {
     }
     private void exercise() throws Exception {
         live("1280 × 720");
+        click("骨骼平滑"); click("仅显示主玩家");
+        click("重新选人并校准");
+        live("1280 × 720");
+        click("骨骼平滑"); click("仅显示主玩家");
+        click("采集设置");
         click("关节分数"); click("水平镜像");
         click("360p"); live("640 × 360");
         click("1080p"); live("1920 × 1080");
@@ -107,6 +112,8 @@ public final class ControlsCheck extends Instrumentation {
         await("release",()->available && find(main,"相机已释放")!=null);
         click("继续采集"); live("1280 × 720");
         click("重连相机"); live("1280 × 720");
+        click("玩家跟踪");
+        await("player panel",()->find(main,"跟踪事件")!=null);
 
         // Exercise the UI callback and retry limit without provoking a physical USB failure.
         for(int n=1;n<=2;n++) {

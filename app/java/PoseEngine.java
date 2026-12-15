@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 /** Single-worker ownership. One result is [box l,t,r,b,score, 17*(x,y,score)]. */
 final class PoseEngine implements AutoCloseable {
     static { System.loadLibrary("rompose"); }
-    static final int STRIDE=56;
+    static final int STRIDE=PlayerTracker.STRIDE;
     static final float MIN_SCORE=0.5f;
     private static native long open(ByteBuffer model);
     private static native String versions(long handle);

@@ -8,8 +8,8 @@ import android.os.SystemClock;
 import android.view.View;
 
 final class PoseOverlay extends View {
-    static final long MAX_NS=150_000_000L;
-    private static final int[] COLORS={0xff65efc0,0xff73caff,0xffffc47a,0xffee91ff};
+    static final long MAX_NS=PlayerTracker.STALE;
+    private static final int PLAYER=0xff65efc0, CANDIDATE=0xffffc47a, OTHER=0xb579b7e0;
     private static final int[] EDGES={0,1,0,2,1,3,2,4,5,6,5,7,7,9,6,8,8,10,5,11,6,12,11,12,
             11,13,13,15,12,14,14,16};
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -21,7 +21,8 @@ final class PoseOverlay extends View {
     private LivePose.Result frame;
     private int rotation;
     private boolean mirror;
-    boolean scores;
+    PlayerTracker tracker;
+    boolean scores, onlyPlayer, smoothing=true;
     private final int[] ages=new int[502];
     private int count;
     double ageMs;
@@ -55,6 +56,12 @@ final class PoseOverlay extends View {
         invalidate();
     }
 
+    void clearPlayer() {
+        frame=null;
+        removeCallbacks(expire);
+        invalidate();
+    }
+
     int drawn() { return count; }
     int percentile(double fraction) {
         if(count==0) return 0;
@@ -85,7 +92,10 @@ final class PoseOverlay extends View {
         float[] data=frame.data;
         float w=getWidth(), h=getHeight();
         for(int p=0;p<data.length;p+=PoseEngine.STRIDE) {
-            int color=COLORS[p/PoseEngine.STRIDE%COLORS.length];
+            boolean chosen=tracker!=null && p==tracker.offset;
+            boolean player=chosen && tracker.id>0;
+            if(onlyPlayer && !player) continue;
+            int color=player?PLAYER:chosen?CANDIDATE:OTHER;
             PoseMap.project(data[p],data[p+1],frame.rows,rotation,mirror,rect,0);
             PoseMap.project(data[p+2],data[p+3],frame.rows,rotation,mirror,rect,2);
             float l=Math.max(0,Math.min(rect[0],rect[2])*w);
@@ -98,15 +108,19 @@ final class PoseOverlay extends View {
             pen.setStrokeWidth(1.3f*scale);
             c.drawRect(l,t,r,b,pen);
             pen.setStyle(Paint.Style.FILL);
-            float x=Math.min(l,w-50*scale), y=Math.max(21*scale,t);
-            c.drawRoundRect(x,y-21*scale,x+50*scale,y,3*scale,3*scale,pen);
+            float labelWidth=(player?81:50)*scale;
+            float x=Math.min(l,w-labelWidth), y=Math.max(21*scale,t);
+            c.drawRoundRect(x,y-21*scale,x+labelWidth,y,3*scale,3*scale,pen);
             pen.setColor(0xff0b1016);
             pen.setTextSize(14*scale);
-            c.drawText(percents[Math.round(data[p+4]*100)],x+7*scale,y-5*scale,pen);
+            String percent=percents[Math.round(data[p+4]*100)];
+            c.drawText(player?"P1  "+percent:percent,x+7*scale,y-5*scale,pen);
+            float[] pointsData=player && smoothing?tracker.filtered:data;
+            int base=pointsData==data?p:0;
             for(int i=0;i<17;i++) {
-                int j=p+5+3*i;
-                PoseMap.project(data[j],data[j+1],frame.rows,rotation,mirror,points,2*i);
-                valid[i]=PoseMap.valid(data,j,frame.rows);
+                int j=base+5+3*i;
+                PoseMap.project(pointsData[j],pointsData[j+1],frame.rows,rotation,mirror,points,2*i);
+                valid[i]=PoseMap.valid(pointsData,j,frame.rows);
                 points[2*i]*=w; points[2*i+1]*=h;
             }
             for(int i=0;i<EDGES.length;i+=2) {

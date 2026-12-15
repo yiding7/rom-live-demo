@@ -83,6 +83,8 @@ public final class PoseCheck extends Instrumentation {
             });
             if(failure.get()!=null) throw new AssertionError(failure.get());
             String burst="completed="+live.completed.get()+" replaced="+live.replaced.get();
+            PlayerTracker tracker=new PlayerTracker((state,id,reason)->Log.i("PoseCheck",state+" "+reason));
+            int ready=0;
             Image repeated=writer.dequeueInputImage();
             fillInverted(sample,repeated);
             writer.queueInputImage(repeated);
@@ -102,20 +104,41 @@ public final class PoseCheck extends Instrumentation {
                         for(int j=0;j<17;j++)
                             if(PoseMap.valid(r.data,index+5+3*j,r.rows)) good++;
                         check(good>=10,"Missing joints during replay");
+                        // Move the left pedestrian to center and duplicate it at the edge.
+                        // Reverse detector order every frame to exercise rank-independent tracking.
+                        int target=(verified%2)*PoseEngine.STRIDE;
+                        float[] pair=pair(r.data,index,target);
+                        tracker.update(pair,r.rows,r.received);
+                        check(tracker.offset==target,"Lost central candidate: "+tracker.hint);
+                        if(tracker.state==PlayerTracker.State.READY) ready++;
                         verified++;
                     }
                     long remaining=start+(i+1)*1_000_000_000L/120-SystemClock.elapsedRealtimeNanos();
                     if(remaining>0) TimeUnit.NANOSECONDS.sleep(remaining);
                 }
                 double seconds=(SystemClock.elapsedRealtimeNanos()-start)/1e9;
+                check(tracker.id==1 && ready>100,"Tracking not stable: "+tracker.hint);
                 return "PASS people="+people+" valid="+valid+" "+burst+
-                        " mirror=ok scores=ok stale=ok replay="+verified+" fps="+(verified/seconds);
+                        " mirror=ok scores=ok stale=ok color=ok replay="+verified+" ready="+ready+" fps="+(verified/seconds);
             }
         } finally {
             executor.shutdown();
             executor.awaitTermination(5,TimeUnit.SECONDS);
             sample.recycle();
         }
+    }
+
+    private static float[] pair(float[] source,int index,int target) {
+        int stride=PoseEngine.STRIDE;
+        float[] pair=new float[stride*2];
+        for(int p=0;p<pair.length;p+=stride) {
+            System.arraycopy(source,index,pair,p,stride);
+            int shift=p==target?155:345;
+            pair[p]+=shift;
+            pair[p+2]+=shift;
+            for(int j=0;j<17;j++) pair[p+5+3*j]+=shift;
+        }
+        return pair;
     }
 
     private void checkDrawing(LivePose.Result pose,int joint) {
@@ -137,6 +160,24 @@ public final class PoseCheck extends Instrumentation {
         overlay.scores=true;
         overlay.draw(canvas);
         check(coverage(out,colors)>before,"Missing confidence labels");
+        overlay.scores=false;
+        overlay.transform(0,false);
+        overlay.tracker=new PlayerTracker((state,id,reason)->{});
+        float[] original=pose.data.clone();
+        java.util.Arrays.fill(pose.data,0);
+        for(int i=0;i<34;i++) {
+            int target=(i%2)*PoseEngine.STRIDE;
+            float[] pair=pair(original,joint-5-3*5,target);
+            System.arraycopy(pair,0,pose.data,0,pair.length);
+            overlay.tracker.update(pair,pose.rows,i*50_000_000L);
+            if(i<30) continue;
+            out.eraseColor(0);
+            overlay.onlyPlayer=i>=32;
+            overlay.draw(canvas);
+            check(out.getPixel(x+155,y)==0xff65efc0,"Primary color changed at "+i);
+            check((Color.alpha(out.getPixel(x+345,y))==0)==overlay.onlyPlayer,"Bystander visibility");
+        }
+        System.arraycopy(original,0,pose.data,0,original.length);
         SystemClock.sleep(155);
         out.eraseColor(0);
         overlay.draw(canvas);

@@ -28,7 +28,14 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private final TextView[] values = new TextView[5], sizes = new TextView[4], rates = new TextView[3];
     private final TextView[] captions=new TextView[5];
     private static final String[] CAMERA_NAMES={"预览 FPS","分析 FPS","帧间隔  ms","平均亮度  Y","采样重复 %"};
-    private static final String[] POSE_NAMES={"预览 FPS","推理 FPS","检测人数","有效关节","推理  ms"};
+    private static final String[] POSE_NAMES={"预览 FPS","推理 FPS","检测人数","主玩家关节","推理  ms"};
+    private final PlayerTracker player=new PlayerTracker(this::playerEvent);
+    private LinearLayout trackingPanel, cameraPanel;
+    private TextView trackingTab, cameraTab, playerName, playerHint, playerCounts, baseSize, baseLegs;
+    private final TextView[] events=new TextView[3];
+    private ProgressBar progress;
+    private long nextPanelUpdate, minReceived;
+    private int trackedFrames, completeFrames;
     private boolean poseEnabled=true;
     private PoseOverlay skeleton;
     private TextView poseStatus;
@@ -78,7 +85,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  0.5 ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.6 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);
@@ -111,6 +118,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         };
         viewport.addView(guides);
         skeleton=new PoseOverlay(this,unit);
+        skeleton.tracker=player;
         viewport.addView(skeleton);
         message = label("",20,MUTED,true);
         message.setBackgroundColor(0xff0e161f);
@@ -144,14 +152,20 @@ public final class MainActivity extends Activity implements Capture.Listener,
         body.addView(left,new LinearLayout.LayoutParams(0,-1,1));
         body.addView(new View(this),px(20),1);
 
-        LinearLayout panel = column();
-        panel.setBackground(box(PANEL,14));
-        panel.setPadding(px(20),px(17),px(20),px(18));
+        LinearLayout sidebar=column();
+        sidebar.setBackground(box(PANEL,14));
+        sidebar.setPadding(px(20),px(17),px(20),px(18));
         LinearLayout title=row();
-        title.addView(label("采集设置",22,INK,true));
-        spacer(title);
-        title.addView(label("CAMERA 2",13,MINT,true));
-        panel.addView(title,-1,px(34));
+        trackingTab=button("玩家跟踪",()->selectPanel(true));
+        cameraTab=button("采集设置",()->selectPanel(false));
+        addChoice(title,trackingTab,0);
+        addChoice(title,cameraTab,1);
+        sidebar.addView(title,-1,px(37));
+        trackingPanel=makeTrackingPanel();
+        sidebar.addView(trackingPanel,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout panel=cameraPanel=column();
+        sidebar.addView(panel,new LinearLayout.LayoutParams(-1,0,1));
+        selectPanel(true);
         spacer(panel);
         panel.addView(label("输入分辨率",15,MUTED,false));
         space(panel,8);
@@ -193,7 +207,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(panel);
         note=label("",14,MUTED,false);
         panel.addView(note,-1,px(30));
-        space(panel,10);
+        space(sidebar,10);
         LinearLayout actions=row();
         pauseBtn=button("",() -> { paused=!paused; restart(); });
         addChoice(actions,pauseBtn,0);
@@ -203,8 +217,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
             restart();
         });
         addChoice(actions,retry,1);
-        panel.addView(actions,-1,px(48));
-        body.addView(panel,px(350),-1);
+        sidebar.addView(actions,-1,px(48));
+        body.addView(sidebar,px(350),-1);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout footer=row();
@@ -225,6 +239,86 @@ public final class MainActivity extends Activity implements Capture.Listener,
 
     private void showPose() {
         startActivity(new android.content.Intent(this,PoseActivity.class));
+    }
+
+    private void selectPanel(boolean tracking) {
+        trackingPanel.setVisibility(tracking?View.VISIBLE:View.GONE);
+        cameraPanel.setVisibility(tracking?View.GONE:View.VISIBLE);
+        style(trackingTab,tracking);
+        style(cameraTab,!tracking);
+    }
+
+    private TextView info(LinearLayout panel,String text,int size,int color,int height) {
+        TextView v=label(text,size,color,true);
+        v.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        panel.addView(v,-1,px(height));
+        return v;
+    }
+
+    private LinearLayout makeTrackingPanel() {
+        LinearLayout panel=column();
+        spacer(panel);
+        playerName=info(panel,"",23,MINT,35);
+        playerHint=info(panel,"",15,INK,28);
+        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(MINT));
+        panel.addView(progress,-1,px(15));
+        playerCounts=info(panel,"",15,MUTED,29);
+        spacer(panel);
+        info(panel,"站立基线    /    模型像素",14,MUTED,26);
+        baseSize=info(panel,"",16,INK,27);
+        baseLegs=info(panel,"",16,INK,27);
+        spacer(panel);
+        toggle(panel,"骨骼平滑",true,(v,on)->{skeleton.smoothing=on; skeleton.invalidate();});
+        toggle(panel,"仅显示主玩家",false,(v,on)->{skeleton.onlyPlayer=on; skeleton.invalidate();});
+        spacer(panel);
+        info(panel,"跟踪事件    /    最近三条",14,MUTED,26);
+        for(int i=0;i<events.length;i++)
+            events[i]=info(panel,i==0?"等待跟踪事件":"",14,i==0?INK:MUTED,23);
+        spacer(panel);
+        panel.addView(button("重新选人并校准",()->{
+            minReceived=SystemClock.elapsedRealtimeNanos();
+            player.reset();
+            latest=null;
+            skeleton.clearPlayer();
+            values[3].setText("—");
+            updatePanel();
+        }),-1,px(40));
+        return panel;
+    }
+
+    private void playerEvent(PlayerTracker.State state,int id,String reason) {
+        for(int i=events.length-1;i>0;i--) events[i].setText(events[i-1].getText());
+        String text=android.text.format.DateFormat.format("HH:mm:ss",System.currentTimeMillis())+
+                "    "+reason+(id==0?"":"   #"+id);
+        events[0].setText(text);
+        nextPanelUpdate=0;
+        Log.i("RomPlayer",state+" "+text);
+    }
+
+    private void updatePanel() {
+        boolean on=live && poseEnabled && poseFailure==null;
+        String name;
+        switch(player.state) {
+            case CANDIDATE: name="确认候选人"; break;
+            case CALIBRATING: name="校准中"; break;
+            case READY: name="已锁定"; break;
+            case HOLD: name="暂停跟踪"; break;
+            default: name="寻找玩家";
+        }
+        String suffix=player.id==0?"":"    /    P1  #"+player.id;
+        playerName.setText(on?name+suffix:paused?"已暂停":!poseEnabled?"实时骨骼已关闭":"等待推理");
+        playerName.setTextColor(on && player.state==PlayerTracker.State.READY?MINT:GOLD);
+        playerHint.setText(on?player.hint:!poseEnabled?"请在采集设置中开启实时骨骼":
+                paused?"继续采集后自动选人":"等待相机和骨骼数据");
+        progress.setProgress(on?player.progress:0);
+        boolean fresh=on && latest!=null && SystemClock.elapsedRealtimeNanos()-latest.received<PoseOverlay.MAX_NS;
+        int others=fresh?latest.data.length/PoseEngine.STRIDE-(player.offset>=0 && player.id>0?1:0):0;
+        playerCounts.setText("主玩家  "+(fresh && player.id>0 && player.offset>=0?player.valid+"/17":"—")+
+                "    /    其他候选  "+(fresh?String.valueOf(others):"—"));
+        PlayerTracker.Baseline b=player.baseline;
+        baseSize.setText(b==null?"肩宽  —       躯干  —":"肩宽  "+num(b.width)+"       躯干  "+num(b.torso));
+        baseLegs.setText(b==null?"髋高  —       膝角  —":"髋高  "+num(b.hipHeight)+"       膝角  "+num(b.knee)+"°");
     }
 
     private int px(int n) { return Math.round(unit*n); }
@@ -372,13 +466,26 @@ public final class MainActivity extends Activity implements Capture.Listener,
             LivePose pipeline=capture.stats().pose;
             if(!foreground || !live || pipeline==null || poseFailure!=null) return;
             LivePose.Result result=pipeline.poll();
-            if(result!=null) pose(result);
+            long now=SystemClock.elapsedRealtimeNanos();
+            if(result!=null && result.received>=minReceived && now-result.received<PoseOverlay.MAX_NS)
+                pose(result);
+            else if(latest!=null && now-latest.received>=PoseOverlay.MAX_NS)
+                player.expire(now);
+            if(now>=nextPanelUpdate) {
+                updatePanel();
+                nextPanelUpdate=now+150_000_000L;
+            }
             skeleton.postOnAnimation(this);
         }
     };
 
     private void pose(LivePose.Result result) {
         latest=result;
+        player.update(result.data,result.rows,result.received);
+        if(player.state==PlayerTracker.State.READY) {
+            trackedFrames++;
+            if(player.valid==17) completeFrames++;
+        }
         validJoints=0;
         for(int p=0;p<result.data.length;p+=PoseEngine.STRIDE) {
             for(int i=p+5;i<p+PoseEngine.STRIDE;i+=3) {
@@ -391,6 +498,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
         poseFailure=reason;
         latest=null;
         skeleton.show(null);
+        player.reset();
+        updatePanel();
         poseStatus.setTextColor(GOLD);
         poseStatus.setText("推理失败 · "+reason+" · 请重连");
     }
@@ -405,6 +514,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
         message.setVisibility(active?View.GONE:View.VISIBLE);
         if(!active) {
             latest=null;
+            player.reset();
+            trackedFrames=completeFrames=0;
             skeleton.show(null);
             poseFailure=null;
             poseStatus.setTextColor(MINT);
@@ -412,6 +523,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
             for(TextView v:values) v.setText("—");
             stream.setText("USB   /   "+SIZES[resolution]);
         }
+        updatePanel();
         Log.i("RomLive",text);
     }
     @Override public void configured(String id,Size size,Range<Integer> range,int degrees) {
@@ -469,6 +581,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         main.removeCallbacks(tick);
         main.removeCallbacks(reopen);
         skeleton.show(null);
+        player.reset();
         capture.close();
         super.onPause();
     }
@@ -564,7 +677,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
         int people=fresh?latest.data.length/PoseEngine.STRIDE:0;
         values[1].setText(num((done-prevDone)/seconds));
         values[2].setText(fresh?String.valueOf(people):"—");
-        values[3].setText(fresh?validJoints+"/"+people*17:"—");
+        boolean primary=fresh && player.id>0 && player.offset>=0;
+        values[3].setText(primary?player.valid+"/17":"—");
         values[4].setText(fresh?num(latest.inferMs):"—");
         if(poseFailure==null) {
             poseStatus.setText(!fresh?"等待推理帧":(people==0?"等待入镜":"骨骼识别中")+
@@ -572,11 +686,13 @@ public final class MainActivity extends Activity implements Capture.Listener,
         }
         if(analyze) note.setText("YUV "+num((capture.stats().images.get()-previousImages)/seconds)+
                 " FPS   /   亮度 "+num(capture.stats().y));
-        String log=" pose="+values[1].getText()+" people="+people+" joints="+values[3].getText()+
+        String log=" pose="+values[1].getText()+" people="+people+" joints="+(fresh?validJoints+"/"+people*17:"—")+
                 " inferMs="+values[4].getText()+" submit="+num((submitted-prevSubmitted)/seconds)+
                 " humanFPS="+num((human-prevValid)/seconds)+" detected="+human+" total="+done+
                 " replaced="+(dropped-prevDropped)+" drawn="+skeleton.drawn()+
                 " drawP50="+skeleton.percentile(.50)+" drawP95="+skeleton.percentile(.95)+
+                " state="+player.state+" track="+player.id+" primaryJoints="+(primary?player.valid:0)+
+                " readyFrames="+trackedFrames+" completeFrames="+completeFrames+
                 (fresh?" prepMs="+num(latest.prepMs)+" waitMs="+num(latest.waitMs)+" drawMs="+num(skeleton.ageMs):"");
         prevDone=done;
         prevValid=human;
