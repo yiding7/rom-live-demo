@@ -14,3 +14,11 @@ done
 "$JAVA_HOME/bin/java" -cp build/tests dev.romlive.debug.FaceSignalsTest
 "$JAVA_HOME/bin/java" -cp build/tests dev.romlive.debug.InteractionTest
 "$JAVA_HOME/bin/java" -cp build/tests dev.romlive.debug.SportTest
+"$JAVA_HOME/bin/javac" --release 11 -d build/tests games/strike-club/java/TenPin.java tests/TenPinTest.java
+"$JAVA_HOME/bin/java" -cp build/tests com.xeo.TenPinTest
+if [ -f .local/xeo/bullet/src/btBulletDynamicsCommon.h ]; then
+  CMAKE="${ANDROID_HOME:-$HOME/Library/Android/sdk}/cmake/3.31.6/bin"
+  "$CMAKE/cmake" -S shared/physics -B build/host-physics -G Ninja -DCMAKE_MAKE_PROGRAM="$CMAKE/ninja" -DCMAKE_CXX_STANDARD=17 -DCMAKE_BUILD_TYPE=Release >build/host-physics.log 2>&1
+  "$CMAKE/cmake" --build build/host-physics -j8 >>build/host-physics.log 2>&1
+  ./build/host-physics/xeophysics
+fi
