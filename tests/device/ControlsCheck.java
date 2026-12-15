@@ -31,7 +31,7 @@ public final class ControlsCheck extends Instrumentation {
             main=(MainActivity)startActivitySync(open);
             exercise();
             status=Activity.RESULT_OK;
-            result.putString("summary","PASS actions sizes scores mirror YUV preview pause reconnect retries self-test");
+            result.putString("summary","PASS hand-area A+B face controls actions sizes scores mirror YUV preview pause reconnect retries self-test");
         } catch(Throwable e) {
             Log.e("ControlsCheck","failure",e);
             result.putString("error",e.toString());
@@ -94,6 +94,14 @@ public final class ControlsCheck extends Instrumentation {
             long t=0;
             float[] stand=PlayerTrackerTest.person(320);
             for(int i=0;i<85;i++) motion.update(stand,360,t+=20_000_000L);
+            main.mouthEvent(FaceSignals.Event.MOUTH_OPEN,motion.tracker.id,t,.8f);
+            if(find(main,"张嘴")==null) return false;
+            find(main,"打印动作事件").performClick();
+            main.mouthEvent(FaceSignals.Event.MOUTH_CLOSE,motion.tracker.id,t,.05f);
+            if(find(main,"闭嘴")!=null) return false;
+            find(main,"打印动作事件").performClick();
+            main.mouthEvent(FaceSignals.Event.MOUTH_CLOSE,motion.tracker.id,t,.05f);
+            if(find(main,"闭嘴")==null) return false;
             float[] left=stand.clone();
             left[33]=170;
             for(int i=0;i<20;i++) motion.update(left,360,t+=20_000_000L);
@@ -105,9 +113,11 @@ public final class ControlsCheck extends Instrumentation {
             if(find(main,"右手举起")!=null) return false;
             find(main,"打印动作事件").performClick();
             for(int i=0;i<20;i++) motion.update(stand,360,t+=20_000_000L);
-            left[32]=435; left[33]=277;
-            motion.update(left,360,t+=20_000_000L);
-            if(find(main,"左手触碰 A")==null) return false;
+            // Wrists stay 43 px from target centers (radius 27 px), hands reach the rims.
+            left[32]=392; left[33]=277;
+            left[35]=248; left[36]=277;
+            for(int i=0;i<8;i++) motion.update(left,360,t+=20_000_000L);
+            if(find(main,"左手触碰 A")==null || find(main,"右手触碰 B")==null) return false;
             for(int side:new int[]{1,-1}) {
                 for(int x=5;x<=50;x+=5) motion.update(PlayerTrackerTest.person(320+side*x),360,t+=20_000_000L);
                 for(int i=0;i<15;i++) motion.update(PlayerTrackerTest.person(320+side*50),360,t+=20_000_000L);
@@ -125,10 +135,40 @@ public final class ControlsCheck extends Instrumentation {
         runOnMainSync(test);
         if(!test.get()) throw new AssertionError("Action output");
     }
+    // Check the face input against the raw Y plane without saving an image.
+    private void checkTexture() throws Exception {
+        java.lang.reflect.Field cameraField=MainActivity.class.getDeclaredField("capture");
+        java.lang.reflect.Field textureField=MainActivity.class.getDeclaredField("texture");
+        cameraField.setAccessible(true);
+        textureField.setAccessible(true);
+        Capture capture=(Capture)cameraField.get(main);
+        TextureView texture=(TextureView)textureField.get(main);
+        Capture.Stats stats=capture.stats();
+        android.graphics.Bitmap raw=android.graphics.Bitmap.createBitmap(720,1280,android.graphics.Bitmap.Config.ARGB_8888);
+        runOnMainSync(()->{
+            stats.latestGrid=null;
+            stats.requestGrid=true;
+            texture.getBitmap(raw);
+        });
+        await("Y grid",()->stats.latestGrid!=null);
+        android.graphics.Bitmap small=android.graphics.Bitmap.createScaledBitmap(
+                android.graphics.Bitmap.createBitmap(raw,108,192,504,896),32,32,false);
+        java.lang.reflect.Method compare=Alignment.class.getDeclaredMethod("compare",int[].class,android.graphics.Bitmap.class);
+        compare.setAccessible(true);
+        compare.invoke(null,stats.latestGrid,small);
+        raw.recycle();
+        small.recycle();
+    }
     private void exercise() throws Exception {
         live("1280 × 720");
+        checkTexture();
+        click("面部");
+        click("面部识别");
+        await("face off",()->find(main,"面部识别已关闭")!=null);
+        click("面部识别");
+        click("玩家跟踪");
         click("打印动作事件"); click("打印动作事件");
-        await("actions",()->find(main,"筛选动作")!=null);
+        await("actions",()->find(main,"7/7")!=null);
         click("骨骼平滑"); click("仅显示主玩家");
         click("重新选人并校准");
         live("1280 × 720");

@@ -32,10 +32,19 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private static final String[] POSE_NAMES={"预览 FPS","推理 FPS","检测人数","主玩家关节","推理  ms"};
     private static final Motion.Target[] TARGETS={
             new Motion.Target("A",.68f,.38f,.075f),new Motion.Target("B",.32f,.38f,.075f)};
-    private static final String[] ACTION_NAMES={"举手","挥手触碰","下蹲","左移","右移"};
-    private final boolean[] enabledActions={true,true,true,true,true};
+    private static final String[] ACTION_NAMES={"举手","挥手触碰","下蹲","左移","右移","张嘴","闭嘴"};
+    private final boolean[] enabledActions={true,true,true,true,true,true,true};
+    private FaceStream face;
+    private LinearLayout facePanel;
+    private TextView faceTab,faceStatus,faceQuality,mouth,yaw,pitch,roll,faceEvent,zero;
+    private ProgressBar openness;
+    private int poseRows=360;
+    private final HandContact contact=new HandContact(this::actionEvent,TARGETS);
     final MotionProcessor motion=new MotionProcessor(new Motion.Listener() {
         public void onTracking(Motion.State state,int id,String reason) { playerEvent(state,id,reason); }
+        public void onFrame(Motion.Frame frame) {
+            if(skeleton.targets.length>0) contact.update(frame,poseRows,player.baseline.torso);
+        }
         public void onAction(Motion.Event e) { actionEvent(e); }
     });
     private final PlayerTracker player=motion.tracker;
@@ -96,7 +105,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  0.6.1 ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.7.1 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);
@@ -129,6 +138,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         };
         viewport.addView(guides);
         skeleton=new PoseOverlay(this,unit);
+        skeleton.contact=contact;
         skeleton.tracker=player;
         viewport.addView(skeleton);
         message = label("",20,MUTED,true);
@@ -167,16 +177,21 @@ public final class MainActivity extends Activity implements Capture.Listener,
         sidebar.setBackground(box(PANEL,14));
         sidebar.setPadding(px(20),px(17),px(20),px(18));
         LinearLayout title=row();
-        trackingTab=button("玩家跟踪",()->selectPanel(true));
-        cameraTab=button("采集设置",()->selectPanel(false));
+        face=new FaceStream(getAssets(),this::mouthEvent);
+        trackingTab=button("玩家跟踪",()->selectPanel(0));
+        faceTab=button("面部",()->selectPanel(1));
+        cameraTab=button("采集设置",()->selectPanel(2));
         addChoice(title,trackingTab,0);
-        addChoice(title,cameraTab,1);
+        addChoice(title,faceTab,1);
+        addChoice(title,cameraTab,2);
         sidebar.addView(title,-1,px(37));
         trackingPanel=makeTrackingPanel();
         sidebar.addView(trackingPanel,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout panel=cameraPanel=column();
         sidebar.addView(panel,new LinearLayout.LayoutParams(-1,0,1));
-        selectPanel(true);
+        facePanel=makeFacePanel();
+        sidebar.addView(facePanel,new LinearLayout.LayoutParams(-1,0,1));
+        selectPanel(0);
         spacer(panel);
         panel.addView(label("输入分辨率",15,MUTED,false));
         space(panel,8);
@@ -252,11 +267,76 @@ public final class MainActivity extends Activity implements Capture.Listener,
         startActivity(new android.content.Intent(this,PoseActivity.class));
     }
 
-    private void selectPanel(boolean tracking) {
-        trackingPanel.setVisibility(tracking?View.VISIBLE:View.GONE);
-        cameraPanel.setVisibility(tracking?View.GONE:View.VISIBLE);
-        style(trackingTab,tracking);
-        style(cameraTab,!tracking);
+    private void selectPanel(int tab) {
+        trackingPanel.setVisibility(tab==0?View.VISIBLE:View.GONE);
+        facePanel.setVisibility(tab==1?View.VISIBLE:View.GONE);
+        cameraPanel.setVisibility(tab==2?View.VISIBLE:View.GONE);
+        style(trackingTab,tab==0);
+        style(faceTab,tab==1);
+        style(cameraTab,tab==2);
+    }
+
+    private LinearLayout makeFacePanel() {
+        LinearLayout panel=column();
+        spacer(panel);
+        toggle(panel,"面部识别",face.enabled,(v,on)->{
+            face.enable(on);
+            updateFace();
+        });
+        faceStatus=info(panel,"",18,MINT,32);
+        faceQuality=info(panel,"",14,MUTED,26);
+        spacer(panel);
+        info(panel,"嘴部开合   /   mouthOpenness",14,MUTED,24);
+        mouth=info(panel,"",25,INK,39);
+        openness=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        openness.setProgressTintList(android.content.res.ColorStateList.valueOf(MINT));
+        panel.addView(openness,-1,px(16));
+        faceEvent=info(panel,"等待嘴部事件",14,MINT,27);
+        spacer(panel);
+        info(panel,"头姿估算   /   角度",14,MUTED,24);
+        yaw=info(panel,"",17,INK,30);
+        pitch=info(panel,"",17,INK,30);
+        roll=info(panel,"",17,INK,30);
+        info(panel,"正值为向左转、抬头、向左歪",14,MUTED,26);
+        spacer(panel);
+        zero=button("正视镜头并闭嘴 · 设为零点",()->{
+            face.expire(SystemClock.elapsedRealtimeNanos());
+            if(!face.calibrate())
+                Toast.makeText(this,"请正视镜头，闭嘴保持片刻",Toast.LENGTH_SHORT).show();
+            updateFace();
+        });
+        panel.addView(zero,-1,px(40));
+        return panel;
+    }
+
+    private void updateFace() {
+        FaceSignals s=face.signals;
+        boolean valid=Float.isFinite(s.mouthOpenness);
+        faceStatus.setText(!face.enabled?"面部识别已关闭":paused?"已暂停":!poseEnabled?"请开启实时骨骼":
+                !live || poseFailure!=null?"等待骨骼数据":face.hint);
+        faceStatus.setTextColor(valid?MINT:GOLD);
+        faceQuality.setText(valid?"人脸分数 "+Math.round(100*face.score)+"%    /    "+face.latency+" ms    /    "+
+                (s.calibrated()?"已校零":"默认零点"):face.assisted?"鼻尖与双耳估算，嘴部事件暂停":"全身入镜，锁定 P1 后开始识别");
+        String state=s.mouth==FaceSignals.Mouth.OPEN?"张嘴":s.mouth==FaceSignals.Mouth.CLOSED?"闭嘴":"确认中";
+        mouth.setText(valid?String.format(Locale.US,"%.2f     %s",s.mouthOpenness,state):"—");
+        openness.setProgress(valid?Math.round(100*s.mouthOpenness):0);
+        yaw.setText("转头   headYaw      "+angle(s.headYaw));
+        pitch.setText("俯仰   headPitch     "+(face.assisted?"≈ ":"")+angle(s.headPitch));
+        roll.setText("歪头   headRoll       "+angle(s.headRoll));
+        zero.setEnabled(valid);
+        zero.setAlpha(valid?1f:.45f);
+    }
+
+    private static String angle(float v) {
+        return Float.isFinite(v)?String.format(Locale.US,"%+.1f°",v):"—";
+    }
+
+    void mouthEvent(FaceSignals.Event event,int id,long time,float value) {
+        int index=Motion.Action.values().length+event.ordinal();
+        if(!printActions || !enabledActions[index] || id!=player.id || player.state!=PlayerTracker.State.READY) return;
+        appendEvent(id,ACTION_NAMES[index],true);
+        faceEvent.setText("最近  "+event+"   #"+id);
+        Log.i("RomEvent",event+" player="+id+" mouthOpenness="+value+" timeNs="+time);
     }
 
     private TextView info(LinearLayout panel,String text,int size,int color,int height) {
@@ -319,10 +399,12 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private void applyActions() {
         int count=0;
         for(boolean enabled:enabledActions) if(enabled) count++;
-        actionFilter.setText("筛选动作  "+count+"/5  ›");
+        actionFilter.setText("筛选动作  "+count+"/"+enabledActions.length+"  ›");
         boolean touch=printActions && enabledActions[Motion.Action.HAND_TOUCH.ordinal()];
         skeleton.targets=touch?TARGETS:new Motion.Target[0];
-        motion.targets(skeleton.targets);
+        // No SDK wrist targets. Only the visible Debug hand area dispatches HAND_TOUCH.
+        contact.reset();
+        skeleton.hit(null);
         motion.enable(printActions && count>0);
         skeleton.invalidate();
     }
@@ -341,7 +423,11 @@ public final class MainActivity extends Activity implements Capture.Listener,
     }
 
     private void playerEvent(Motion.State state,int id,String reason) {
-        if(state!=Motion.State.READY) skeleton.hit(null);
+        if(state!=Motion.State.READY) {
+            skeleton.hit(null);
+            contact.reset();
+            face.reset();
+        }
         appendEvent(id,reason,false);
         nextPanelUpdate=0;
         Log.i("RomPlayer",state+" "+reason+" #"+id);
@@ -356,6 +442,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
     }
 
     private void updatePanel() {
+        updateFace();
         boolean on=live && poseEnabled && poseFailure==null;
         String name;
         switch(player.state) {
@@ -534,6 +621,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
                 pose(result);
             else if(latest!=null && now-latest.received>=PoseOverlay.MAX_NS)
                 motion.expire(now);
+            face.expire(now);
             if(now>=nextPanelUpdate) {
                 updatePanel();
                 nextPanelUpdate=now+150_000_000L;
@@ -544,7 +632,9 @@ public final class MainActivity extends Activity implements Capture.Listener,
 
     private void pose(LivePose.Result result) {
         latest=result;
+        poseRows=result.rows;
         motion.update(result.data,result.rows,result.received);
+        face.offer(texture,SIZES[resolution],(invertedMount?180:0)-sensorDegrees,player,result.rows);
         if(player.state==PlayerTracker.State.READY) {
             trackedFrames++;
             if(player.valid==17) completeFrames++;
@@ -576,6 +666,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         message.setText(text);
         message.setVisibility(active?View.GONE:View.VISIBLE);
         if(!active) {
+            face.reset();
             latest=null;
             motion.reset();
             trackedFrames=completeFrames=0;
@@ -649,6 +740,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         super.onPause();
     }
     @Override protected void onDestroy() {
+        face.close();
         capture.destroy();
         sensors.quitSafely();
         super.onDestroy();

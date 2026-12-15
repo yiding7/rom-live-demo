@@ -23,12 +23,12 @@ final class PoseOverlay extends View {
     private int rotation;
     private boolean mirror;
     PlayerTracker tracker;
+    HandContact contact;
     Motion.Target[] targets=new Motion.Target[0];
-    private String lastHit;
-    private long hitUntil;
+    private final java.util.Map<String,Long> flashes=new java.util.HashMap<>();
     void hit(String target) {
-        lastHit=target;
-        hitUntil=SystemClock.elapsedRealtime()+280;
+        if(target==null) flashes.clear();
+        else flashes.put(target,SystemClock.elapsedRealtime()+280);
         invalidate();
     }
     boolean scores, onlyPlayer, smoothing=true;
@@ -101,11 +101,28 @@ final class PoseOverlay extends View {
         float[] data=frame.data;
         float w=getWidth(), h=getHeight();
         if(tracker!=null && tracker.state==PlayerTracker.State.READY) {
+            if(contact!=null && targets.length>0) {
+                for(HandContact.Hand hand:contact.hands) if(hand.visible()) {
+                    float pad=(640-frame.rows)/2;
+                    PoseMap.project(hand.x,hand.y+pad,frame.rows,rotation,mirror,rect,0);
+                    PoseMap.project(hand.endX,hand.endY+pad,frame.rows,rotation,mirror,rect,2);
+                    float diameter=2*hand.radius*Math.min(w,h)/frame.rows;
+                    pen.setStrokeCap(Paint.Cap.ROUND);
+                    pen.setStrokeWidth(diameter);
+                    pen.setColor(0x7065efc0);
+                    if(hand.endX==hand.x && hand.endY==hand.y)
+                        c.drawCircle(rect[0]*w,rect[1]*h,diameter/2,pen);
+                    else c.drawLine(rect[0]*w,rect[1]*h,rect[2]*w,rect[3]*h,pen);
+                    pen.setStrokeCap(Paint.Cap.BUTT);
+                    pen.setColor(PLAYER);
+                    c.drawCircle(rect[2]*w,rect[3]*h,2.5f*scale,pen);
+                }
+            }
             for(Motion.Target target:targets) {
                 PoseMap.project(target.x*640,(640-frame.rows)/2+target.y*frame.rows,
                         frame.rows,rotation,mirror,rect,0);
                 float x=rect[0]*w,y=rect[1]*h,r=Math.min(w,h)*target.radius;
-                boolean flash=target.id.equals(lastHit) && SystemClock.elapsedRealtime()<hitUntil;
+                boolean flash=SystemClock.elapsedRealtime()<flashes.getOrDefault(target.id,0L);
                 pen.setStyle(Paint.Style.FILL);
                 pen.setColor(flash?PLAYER:0xb0091c28);
                 c.drawCircle(x,y,r,pen);
