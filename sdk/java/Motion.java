@@ -4,13 +4,32 @@ package dev.romlive.motion;
 public final class Motion {
     private Motion() {}
     public enum State { SEARCH, CANDIDATE, CALIBRATING, READY, HOLD }
-    public enum Action { HAND_RAISE, HAND_TOUCH, SQUAT, MOVE_LEFT, MOVE_RIGHT }
+    public enum Action { HAND_RAISE, HAND_TOUCH, SQUAT, MOVE_LEFT, MOVE_RIGHT, MOUTH_OPEN, MOUTH_CLOSE, JUMP, BOWL_RELEASE, SHOT_RELEASE }
     public enum Hand { NONE, LEFT, RIGHT }
     public interface Listener {
         default void onTracking(State state,int playerId,String reason) {}
         default void onFrame(Frame frame) {}
+        default void onFace(Face face) {}
         void onAction(Event event);
         default void onError(String reason) {}
+    }
+
+    /** Features are opt-in. The original create overload retains 0.1 wrist semantics. */
+    public static final class Options {
+        public final boolean face,handArea,sports;
+        public Options(boolean face,boolean handArea,boolean sports){
+            this.face=face;this.handArea=handArea;this.sports=sports;
+        }
+    }
+    public static final class Face {
+        public final int playerId;
+        public final long timeNs;
+        public final float mouthOpenness,headYaw,headPitch,headRoll,score;
+        public final boolean assisted;
+        public Face(int id,long t,float mouth,float yaw,float pitch,float roll,float score,boolean assisted){
+            playerId=id;timeNs=t;mouthOpenness=mouth;headYaw=yaw;headPitch=pitch;
+            headRoll=roll;this.score=score;this.assisted=assisted;
+        }
     }
 
     /** Upright unmirrored coordinates, radius in fractions of image height. */
@@ -32,7 +51,14 @@ public final class Motion {
         public final int playerId;
         public final long timeNs;
         public final float confidence;
+        /** For releases only. Coordinates are camera-relative. Direction is positive to player's right. */
+        public final float x,y,direction,strength;
         public Event(Action action,Hand hand,String targetId,int playerId,long timeNs,float confidence) {
+            this(action,hand,targetId,playerId,timeNs,confidence,Float.NaN,Float.NaN,Float.NaN,Float.NaN);
+        }
+        public Event(Action action,Hand hand,String targetId,int playerId,long timeNs,float confidence,
+                     float x,float y,float direction,float strength) {
+            this.x=x;this.y=y;this.direction=direction;this.strength=strength;
             this.action=action; this.hand=hand; this.targetId=targetId;
             this.playerId=playerId; this.timeNs=timeNs; this.confidence=confidence;
         }
@@ -43,9 +69,15 @@ public final class Motion {
         public final int playerId;
         public final long timeNs;
         public final float headTurn, eyeTiltDegrees;
+        /** Body offset in shoulder widths and hip drop in torso lengths, relative to READY. */
+        public final float lateral,drop;
         private final float[] xyz=new float[51];
 
         public Frame(int id,long time,int rows,float[] filtered) {
+            this(id,time,rows,filtered,Float.NaN,Float.NaN);
+        }
+        public Frame(int id,long time,int rows,float[] filtered,float lateral,float drop) {
+            this.lateral=lateral;this.drop=drop;
             playerId=id;
             timeNs=time;
             for(int i=0;i<51;i+=3) {

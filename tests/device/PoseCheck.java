@@ -90,6 +90,17 @@ public final class PoseCheck extends Instrumentation {
             writer.queueInputImage(repeated);
             try(Image frame=reader.acquireLatestImage()) {
                 check(frame!=null,"Missing repeated frame");
+                try(FaceEngine face=new FaceEngine(getTargetContext().getAssets())){
+                    int[] rgb=new int[192*192];
+                    int faces=0;
+                    for(int p=0;p<pose.data.length;p+=PoseEngine.STRIDE){
+                        FaceEngine.Crop crop=FaceEngine.Crop.from(pose.data,p,360);
+                        if(crop==null)continue;
+                        FaceStream.sample(frame,crop,true,rgb);
+                        if(face.infer(rgb)!=null)faces++;
+                    }
+                    check(faces>0,"No face from YUV crop");
+                }
                 long start=SystemClock.elapsedRealtimeNanos();
                 int verified=0;
                 // Approximate a 120 Hz source. Only count unique results read from poll().

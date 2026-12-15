@@ -23,7 +23,7 @@ public final class SdkCheck extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("paused",true);
             startActivitySync(open);
             runOnMainSync(()->{
-                camera=MotionCamera.create(getTargetContext(),true,new Motion.Listener() {
+                camera=MotionCamera.create(getTargetContext(),true,new Motion.Options(true,true,true),new Motion.Listener() {
                     public void onAction(Motion.Event event) {}
                     public void onError(String message) { error.set(message); }
                 });

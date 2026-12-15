@@ -63,6 +63,8 @@ final class Capture {
         volatile float gapMs;
         volatile boolean requestGrid;
         volatile int[] latestGrid;
+        final java.util.concurrent.atomic.AtomicReference<java.util.function.Consumer<Image>> face=
+                new java.util.concurrent.atomic.AtomicReference<>();
     }
 
     Capture(Context context, TextureView view, Listener listener) {
@@ -213,6 +215,8 @@ final class Capture {
         try (Image image = source.acquireLatestImage()) {
             if (image == null) return;
             if(s.pose!=null) s.pose.offer(image,received);
+            java.util.function.Consumer<Image> request=s.face.getAndSet(null);
+            if(request!=null)request.accept(image);
             if(!s.sampleLuma) {
                 s.images.incrementAndGet();
                 return;

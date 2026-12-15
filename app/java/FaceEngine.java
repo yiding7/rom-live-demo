@@ -89,6 +89,9 @@ final class FaceEngine implements AutoCloseable {
         canvas.drawColor(Color.BLACK);
         canvas.drawBitmap(frame,region.transform(frame.getWidth(),frame.getHeight(),rotation),paint);
         crop.getPixels(pixels,0,SIZE,0,0,SIZE,SIZE);
+        return infer(pixels);
+    }
+    FaceSignals.Sample infer(int[] pixels) {
         rgb.clear();
         for(int c:pixels) {
             rgb.putFloat(((c>>16)&255)/255f);

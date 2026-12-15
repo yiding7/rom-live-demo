@@ -20,6 +20,9 @@ final class MotionProcessor {
     private int direction;
     private boolean enabled=true;
     Frame frame;
+    boolean areaEnabled,sportsEnabled;
+    private HandContact area;
+    private final SportSignals sports=new SportSignals(pending::add);
 
     MotionProcessor(Listener listener) {
         this.listener=listener;
@@ -35,6 +38,7 @@ final class MotionProcessor {
                 throw new IllegalArgumentException("Duplicate target ID");
         }
         targets=values.clone();
+        area=areaEnabled?new HandContact(pending::add,values):null;
         armed=new boolean[2][values.length];
         lastTime[0]=lastTime[1]=-1;
     }
@@ -57,6 +61,8 @@ final class MotionProcessor {
     private void interrupt(boolean keepLatch) {
         frame=null;
         pending.clear();
+        sports.reset();
+        if(area!=null)area.reset();
         // A short loss must break hold times without scoring an already held action twice.
         squat.since=move.since=-1;
         if(!keepLatch) squat.latched=move.latched=false;
@@ -91,9 +97,13 @@ final class MotionProcessor {
         notifyChanges();
         if(tracker.state!=PlayerTracker.State.READY) return;
         float[] d=tracker.filtered;
-        frame=new Frame(tracker.id,now,rows,d);
+        PlayerTracker.Baseline b=tracker.baseline;
+        frame=new Frame(tracker.id,now,rows,d,(b.center-(d[38]+d[41])/2)/b.width,
+                (b.hipHeight-(d[51]+d[54]-d[39]-d[42])/2)/b.torso);
         listener.onFrame(frame);
         if(!enabled || frame==null) return;
+        if(area!=null)area.update(frame,rows,b.torso);
+        if(sportsEnabled)sports.update(frame,d,b.torso);
         detect(d,rows,now);
         // Games can replace the targets or close the camera from an action callback.
         while(!pending.isEmpty()) listener.onAction(pending.remove());
@@ -112,7 +122,7 @@ final class MotionProcessor {
             float height=d[shoulder+1]-d[wrist+1];
             if(hands[i].trigger(height>=.25f*b.torso,height<=0,now,250))
                 emit(Action.HAND_RAISE,hand,null,now,score);
-            touch(i,hand,d[wrist],d[wrist+1],d[wrist+2],rows,now);
+            if(area==null)touch(i,hand,d[wrist],d[wrist+1],d[wrist+2],rows,now);
         }
         float hx=(d[38]+d[41])*.5f, sx=(d[20]+d[23])*.5f;
         float shift=(hx-b.center)/b.width;

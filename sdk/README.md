@@ -1,4 +1,18 @@
-# ROM Motion Android SDK 0.1.0
+# ROM Motion Android SDK 0.2.0
+
+XEO 三款运动游戏共用 `build/rom-motion-0.2.0.aar`。使用 `./sdk/verify-game.sh` 核对本机联调文件哈希。SDK 源码修改后单独构建、验证和更新锁定文件。人脸模型和 TensorFlow Lite 已打包进 AAR，外部集成时避免重复打包。原 create 重载维持旧版五种动作及腕点触碰。
+
+```java
+Motion.Options options = new Motion.Options(false, true, true); // face, handArea, sports
+MotionCamera camera = MotionCamera.create(context, true, options, listener);
+```
+
+- 面部开启时 `onFace` 返回当前主玩家开合度、三轴角度、人脸分数和 assisted 标志。相机分析线程从 YUV 拷贝当前玩家的面部区域，不需要预览。调用 `calibrateFace()` 闭嘴校零。无效值用 NaN 表示，最后的读数超过 250 ms 或离开 READY 就应清空。张嘴和闭嘴事件通过 `onAction` 发送。
+- handArea 打开时，`setTargets` 使用 Debug 0.7.1 的手部区域和扫过轨迹。轨迹间隔 100 ms 断开。运动动作按需开启。JUMP 要求脚踝与髋同步上升并落地复位。BOWL_RELEASE 捕捉腕从髋附近向上挥出，SHOT_RELEASE 捕捉肩部附近持球、抬腕出手。只估计画面内运动，无法从单目角度还原真实球速与深度。
+- 出手事件的 x、y 为未镜像画面内归一化腕点，direction 在 −1 到 1 之间，正值朝玩家右侧，strength 为 0～1。Frame.lateral 为相对站立基准的横向肩宽数，正值向玩家右侧。drop 为下蹲幅度，单位为躯干长度。
+- 2026-12-15 验证了模拟动作、无预览两次启停（102、101 帧）、YUV 样图裁剪、300 帧回放、面部及控件回归。以下正文保留 0.1.0 的历史行为和基础接入方法，游戏使用上述新文件名。真人运动精度尚待验收。
+
+## ROM Motion Android SDK 0.1.0
 
 内部验证版，目标 Orange Pi 5B、RK3588S、Android API 29+、arm64-v8a、外接 Camera2 摄像头。默认采集 1280×720，单主玩家。支持没有相机预览的游戏画面。SDK 自带 Java 代码、JNI、RKNN Runtime、模型和许可文件。[Android AAR 格式](https://developer.android.com/studio/projects/android-library)允许这些组件随应用交付。模型和运行库沿用 [v0.4 来源](../docs/pose-v04.md)，分发前仍需核实授权。
 

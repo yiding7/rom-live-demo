@@ -168,7 +168,7 @@ public final class ControlsCheck extends Instrumentation {
         click("面部识别");
         click("玩家跟踪");
         click("打印动作事件"); click("打印动作事件");
-        await("actions",()->find(main,"7/7")!=null);
+        await("actions",()->find(main,"10/10")!=null);
         click("骨骼平滑"); click("仅显示主玩家");
         click("重新选人并校准");
         live("1280 × 720");

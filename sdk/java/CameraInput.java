@@ -16,16 +16,30 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
     private final MotionProcessor processor;
     private final Motion.Listener listener;
     private final boolean inverted;
+    private final FaceStream face;
     private boolean running,closed;
     private long minTime,processed;
 
     public CameraInput(Context context,boolean inverted,Motion.Listener listener) {
+        this(context,inverted,listener,new Motion.Options(false,false,false));
+    }
+    public CameraInput(Context context,boolean inverted,Motion.Listener listener,Motion.Options options) {
         mainThread();
         this.listener=Objects.requireNonNull(listener);
         this.inverted=inverted;
         processor=new MotionProcessor(listener);
+        processor.areaEnabled=options.handArea;
+        processor.sportsEnabled=options.sports;
+        face=options.face?new FaceStream(context.getAssets(),this::mouth):null;
+        if(face!=null)face.observer=listener;
         capture=new Capture(context.getApplicationContext(),null,this);
     }
+    private void mouth(FaceSignals.Event event,int id,long time,float value){
+        if(running && processor.tracker.id==id && processor.tracker.state==PlayerTracker.State.READY)
+            listener.onAction(new Motion.Event(Motion.Action.valueOf(event.name()),Motion.Hand.NONE,null,
+                    id,time,face.score));
+    }
+    @Override public boolean calibrateFace(){mainThread();return face!=null && face.calibrate();}
     private static void mainThread() {
         if(Looper.myLooper()!=Looper.getMainLooper()) throw new IllegalStateException("Main thread required");
     }
@@ -44,6 +58,7 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         running=false;
         Choreographer.getInstance().removeFrameCallback(this);
         capture.close();
+        if(face!=null)face.reset();
         processor.reset();
     }
     @Override public void close() {
@@ -51,11 +66,13 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         if(closed) return;
         closed=true;
         stop();
+        if(face!=null)face.close();
         capture.destroy();
     }
     @Override public void resetPlayer() {
         mainThread();
         minTime=SystemClock.elapsedRealtimeNanos();
+        if(face!=null)face.reset();
         processor.reset();
     }
     @Override public void setTargets(Motion.Target... targets) {
@@ -72,7 +89,12 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         if(result!=null && result.received>=minTime && now-result.received<PlayerTracker.STALE) {
             if(processed++==0) capture.onFrame();
             processor.update(result.data,result.rows,result.received);
+            if(running && face!=null)face.request(capture.stats(),inverted,processor.tracker,result.rows);
         } else processor.expire(now);
+        if(face!=null) {
+            if(processor.tracker.state!=PlayerTracker.State.READY)face.reset();
+            else face.expire(now);
+        }
     }
     @Override public void connecting() {}
     @Override public void configured(String id,Size size,Range<Integer> range,int degrees) {}

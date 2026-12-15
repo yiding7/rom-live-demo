@@ -32,8 +32,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private static final String[] POSE_NAMES={"预览 FPS","推理 FPS","检测人数","主玩家关节","推理  ms"};
     private static final Motion.Target[] TARGETS={
             new Motion.Target("A",.68f,.38f,.075f),new Motion.Target("B",.32f,.38f,.075f)};
-    private static final String[] ACTION_NAMES={"举手","挥手触碰","下蹲","左移","右移","张嘴","闭嘴"};
-    private final boolean[] enabledActions={true,true,true,true,true,true,true};
+    private static final String[] ACTION_NAMES={"举手","挥手触碰","下蹲","左移","右移","张嘴","闭嘴","跳跃","保龄出手","投篮出手"};
+    private final boolean[] enabledActions={true,true,true,true,true,true,true,true,true,true};
     private FaceStream face;
     private LinearLayout facePanel;
     private TextView faceTab,faceStatus,faceQuality,mouth,yaw,pitch,roll,faceEvent,zero;
@@ -105,7 +105,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  0.7.1 ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.8.0 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);
@@ -177,6 +177,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         sidebar.setBackground(box(PANEL,14));
         sidebar.setPadding(px(20),px(17),px(20),px(18));
         LinearLayout title=row();
+        motion.sportsEnabled=true;
         face=new FaceStream(getAssets(),this::mouthEvent);
         trackingTab=button("玩家跟踪",()->selectPanel(0));
         faceTab=button("面部",()->selectPanel(1));
@@ -332,7 +333,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
     }
 
     void mouthEvent(FaceSignals.Event event,int id,long time,float value) {
-        int index=Motion.Action.values().length+event.ordinal();
+        int index=Motion.Action.MOUTH_OPEN.ordinal()+event.ordinal();
         if(!printActions || !enabledActions[index] || id!=player.id || player.state!=PlayerTracker.State.READY) return;
         appendEvent(id,ACTION_NAMES[index],true);
         faceEvent.setText("最近  "+event+"   #"+id);
@@ -634,7 +635,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         latest=result;
         poseRows=result.rows;
         motion.update(result.data,result.rows,result.received);
-        face.offer(texture,SIZES[resolution],(invertedMount?180:0)-sensorDegrees,player,result.rows);
+        face.request(capture.stats(),invertedMount,player,result.rows);
         if(player.state==PlayerTracker.State.READY) {
             trackedFrames++;
             if(player.valid==17) completeFrames++;
