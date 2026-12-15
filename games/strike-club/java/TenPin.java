@@ -5,12 +5,15 @@ import java.util.Arrays;
 /** Record each player's rolls independently. Incomplete bonuses stay open until earned. */
 final class TenPin {
     final int[] rolls=new int[21],marks=new int[10];
+    final String[] notation=new String[10];
+    TenPin(){Arrays.fill(notation,"");}
     int count,frame,attempt,remaining=10;
     boolean strike,spare;
     int add(int pins) {
         if(frame>=10 || pins<0 || pins>remaining)throw new IllegalArgumentException();
         strike=pins==10;
         spare=!strike && pins==remaining;
+        notation[frame]+=(attempt==0?"":" ")+(strike?"X":spare?"/":pins==0?"-":String.valueOf(pins));
         rolls[count++]=pins;
         remaining-=pins;attempt++;
         if(frame<9){

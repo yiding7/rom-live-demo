@@ -14,6 +14,9 @@ public final class Hoops extends Sport {
         options=new String[]{"1 Player","2 Players","3 Players"};
         instruction="Hold your hands near your chest. Reach up to shoot!";
     }
+    @Override String playerStats(int i){
+        return "P"+(i+1)+"  "+scores[i]+" pts   "+made[i]+"/"+shots[i]+"   Best "+longest[i];
+    }
     void newGame(){
         java.util.Arrays.fill(made,0);java.util.Arrays.fill(longest,0);java.util.Arrays.fill(shots,0);
         round();
@@ -57,13 +60,7 @@ public final class Hoops extends Sport {
         }
         if(left<=0 && !inAir){
             if(player+1<players){nextPlayer();round();}
-            else{
-                standings();
-                String s="";
-                for(int i=0;i<players;i++)
-                    s+=(i>0?"      ":"")+"P"+(i+1)+"  "+scores[i]+" pts   "+made[i]+"/"+shots[i]+"   Best "+longest[i];
-                detail=s;
-            }
+            else standings();
         }
     }
     void overlay(Canvas c){

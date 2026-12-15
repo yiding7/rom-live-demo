@@ -12,6 +12,7 @@
 
 | 任务 | 入口与约定 |
 | --- | --- |
+| XEO 游戏演示 | 见 [XEO 指南](docs/xeo.md)。Launcher 在 `launcher/`，游戏在 `games/`，通用启动、输入、渲染与物理在 `shared/`。保留板端原桌面，默认关闭 Desktop 别名 |
 | 游戏接入 | 从 [PlayerInput.java](sdk/example/PlayerInput.java) 开始。公开入口是 `dev.romlive.motion.MotionCamera` 和 `Motion`。通过回调消费状态、帧和事件，游戏自行负责场景、计分和音效 |
 | 调试界面 | `app/java/MainActivity.java`、`PoseOverlay.java`、`PoseActivity.java`。保留「玩家跟踪」与「采集设置」的分工，界面筛选和日志显示放在调试层 |
 | 调试端面部识别 | 见 [v0.7 说明](docs/face-v07.md)。SDK 0.2.0 已包含面部信号和可选手部区域。游戏使用公开接口，Debug 通过同一 AAR 绘制和验证 |
@@ -34,8 +35,8 @@
 ```sh
 ./tests/run.sh          # 主机 C++ 和 Java 回归
 ./sdk/build.sh          # 只生成 SDK AAR
-./shared/build.sh       # XEO 五个独立 APK。运动游戏校验 sdk/rom-motion-0.2.0.sha256
 ./build.sh              # 复用已有 AAR，缺失时构建。共享源码改动需先运行上一行
+./shared/build.sh       # XEO 五个独立 APK。运动游戏校验 sdk/rom-motion-0.2.0.sha256
 adb devices -l
 ./check-board.sh        # 只读检查，连接多台设备时传入目标 USB 序列号
 ```

@@ -10,20 +10,20 @@ MotionCamera camera = MotionCamera.create(context, true, options, listener);
 - 面部开启时 `onFace` 返回当前主玩家开合度、三轴角度、人脸分数和 assisted 标志。相机分析线程从 YUV 拷贝当前玩家的面部区域，不需要预览。调用 `calibrateFace()` 闭嘴校零。无效值用 NaN 表示，最后的读数超过 250 ms 或离开 READY 就应清空。张嘴和闭嘴事件通过 `onAction` 发送。
 - handArea 打开时，`setTargets` 使用 Debug 0.7.1 的手部区域和扫过轨迹。轨迹间隔 100 ms 断开。运动动作按需开启。JUMP 要求脚踝与髋同步上升并落地复位。BOWL_RELEASE 捕捉腕从髋附近向上挥出，SHOT_RELEASE 捕捉肩部附近持球、抬腕出手。只估计画面内运动，无法从单目角度还原真实球速与深度。
 - 出手事件的 x、y 为未镜像画面内归一化腕点，direction 在 −1 到 1 之间，正值朝玩家右侧，strength 为 0～1。Frame.lateral 为相对站立基准的横向肩宽数，正值向玩家右侧。drop 为下蹲幅度，单位为躯干长度。
-- 2026-12-15 验证了模拟动作、无预览两次启停（102、101 帧）、YUV 样图裁剪、300 帧回放、面部及控件回归。以下正文保留 0.1.0 的历史行为和基础接入方法，游戏使用上述新文件名。真人运动精度尚待验收。
+- 2026-12-15 验证了模拟动作、无预览两次启停（102、101 帧）、YUV 样图裁剪、300 帧回放、面部及控件回归。以下介绍当前接入方法和旧版重载的默认行为。真人运动精度尚待验收。
 
-## ROM Motion Android SDK 0.1.0
+## 运行环境
 
 内部验证版，目标 Orange Pi 5B、RK3588S、Android API 29+、arm64-v8a、外接 Camera2 摄像头。默认采集 1280×720，单主玩家。支持没有相机预览的游戏画面。SDK 自带 Java 代码、JNI、RKNN Runtime、模型和许可文件。[Android AAR 格式](https://developer.android.com/studio/projects/android-library)允许这些组件随应用交付。模型和运行库沿用 [v0.4 来源](../docs/pose-v04.md)，分发前仍需核实授权。
 
 ## 游戏如何接入
 
-1. 在仓库根目录运行 `./sdk/build.sh`，将 `build/rom-motion-0.1.0.aar` 复制到游戏模块的 `libs/`，在该模块的 Gradle Kotlin DSL 中使用 `implementation(files("libs/rom-motion-0.1.0.aar"))`。游戏仓库只保留选定版本的依赖和校验值。不要同时打包其他版本的同名 RKNN 库或同名模型资源。
+1. 在仓库根目录运行 `./sdk/build.sh`，将 `build/rom-motion-0.2.0.aar` 复制到游戏模块的 `libs/`，在该模块的 Gradle Kotlin DSL 中使用 `implementation(files("libs/rom-motion-0.2.0.aar"))`。游戏仓库只保留选定版本的依赖和校验值。不要同时打包其他版本的同名 RKNN 库或同名模型资源。
 2. 参考[独立接入示例](example/PlayerInput.java)。前台 Activity 负责获取 CAMERA 运行时权限。主线程创建 `MotionCamera.create(context, true, listener)`，第二个参数对应本机 180° 倒装。授权后在前台启动 `start()`，暂停时 `stop()`，销毁时 `close()`。同一时刻只允许一个相机拥有者。调试应用和游戏切换前先暂停采集。
 3. 订阅 `onTracking` 处理 SEARCH、CANDIDATE、CALIBRATING、READY 和 HOLD。只有 READY 可以驱动游戏输入，其他状态清空当前输入并暂停计分。`resetPlayer()` 可重新选人。ID 仅在当前实例中标识一次锁定，不能跨实例识别真人。
 4. `onAction` 发出一次性事件。接收者只处理关卡逻辑、音效、动画和计分。不要匹配中文日志、颜色或检测框排名。需要连续控制时读 `onFrame`。所有回调在主线程上，耗时任务需移出回调。相机或推理失败时通过 `onError` 通知，排除原因后可重新启动。
 
-游戏只需引用 `dev.romlive.motion` 下的 [MotionCamera](java/MotionCamera.java) 和 [Motion](java/Motion.java)。其余类为实现细节。调试台为展示原始预览、采集指标和调参，额外访问包内接口。两条路径共用同一份采集、模型、跟踪与动作处理代码。调试 APK 的构建脚本先产出 AAR，再从中读取 classes.jar、资产和原生库。SDK 修改后，另行发布新版本并运行回归，游戏主动升级版本后再验收。0.1.0 暂未承诺跨版本二进制兼容。
+游戏只需引用 `dev.romlive.motion` 下的 [MotionCamera](java/MotionCamera.java) 和 [Motion](java/Motion.java)。其余类为实现细节。调试台为展示原始预览、采集指标和调参，额外访问包内接口。两条路径共用同一份采集、模型、跟踪与动作处理代码。调试 APK 的构建脚本先产出 AAR，再从中读取 classes.jar、资产和原生库。SDK 修改后，另行发布新版本并运行回归，游戏主动升级版本后再验收。内部联调版本暂未承诺跨版本二进制兼容。
 
 ## 输入和动作
 
@@ -45,7 +45,7 @@ MotionCamera camera = MotionCamera.create(context, true, options, listener);
 
 `headTurn` 是鼻尖相对双眼中点在眼线上的偏移，按半眼距归一化并限幅到 [−1,1]，正值代表玩家自身左侧。调试台以 ±0.25 为参考分界。`eyeTiltDegrees` 是未镜像画面中眼线的倾斜角，顺时针为正。双眼无效、次序异常或模型眼距不足 8 像素时两者为 NaN，鼻点缺失时头向也为 NaN。两者仅供粗略控制试验，不能推断视线或精确三维头姿。
 
-现有骨骼没有唇部点。后续可以只在锁定后从原始相机帧裁出主玩家脸部，异步评估 [MediaPipe Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker) 等面部模型。先在实际全身站位测量脸部尺寸、可用率和额外延迟。结合上下唇间距与 [jawOpen 等表情系数](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/python/vision/face_landmarker.py)，经开闭双阈值和时间确认后，才发布 MOUTH_OPEN、MOUTH_CLOSE。人脸不可用时应返回未知，避免误发闭嘴事件。精确转头、抬低头可进一步评估面部变换矩阵。此版没有接入人脸模型。
+0.2.0 通过可选的人脸关键点模型补足 17 点骨骼缺少的唇部信息。`Options` 的第一项启用后，在 `onFace` 读取 `mouthOpenness`、`headYaw`、`headPitch`、`headRoll`。开闭判定使用双阈值和持续时间，首次确认状态、失去人脸均不发送闭嘴事件。见[面部信号说明](../docs/face-v07.md)。
 
 ## 验证
 
@@ -59,7 +59,7 @@ adb -d shell am instrument -w dev.romlive.debug.posecheck/dev.romlive.debug.Cont
 
 `SdkCheck` 只使用公开 SDK，验证无预览相机生命周期。`PoseCheck` 验证样图、NPU、跟踪和绘制。`ControlsCheck` 验证控件与相机，并在暂停采集时注入合成关节检查事件输出。以上测试无法替代真人动作正反例和游戏集成验收。
 
-### 2026-12-15 板端记录
+### 2026-12-15 板端记录（0.1.0 历史基线）
 
 在 Orange Pi 5B、Android 12、USB Camera 0 上，最终包通过两次无预览启停，分别读取 100、101 个推理结果。样图回放 300 次，233 帧达到 READY。控件测试在暂停摄像头时注入合成关节，屏幕和 RomEvent 均收到五类事件，关闭打印后未记录测试右手举起。独立示例已只用 Android 平台库和 AAR 内的 classes.jar 编译，尚未用外部游戏项目做完整构建。
 

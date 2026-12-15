@@ -23,7 +23,7 @@ public final class Check extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             SystemClock.sleep(2500);
             runOnMainSync(()->{
-                game.selection=0;
+                game.selection=game.options.length-1;
                 game.screen=Game.LIVE;
                 game.begin();
                 game.onTracking(Motion.State.READY,1,"test");
@@ -36,15 +36,22 @@ public final class Check extends Instrumentation {
                     boolean bowling=type.equals("Bowling"),dash=type.equals("Dash");
                     int shots=0;
                     if(dash){
+                        android.content.SharedPreferences prefs=game.getPreferences(0);
+                        boolean hasBest=prefs.contains("best");
+                        int saved=prefs.getInt("best",0);
                         game.offset=-1;game.inputs(event(Motion.Action.JUMP));
                         for(int i=0;i<18000 && game.screen==Game.LIVE;i++)game.advance(1f/60);
+                        if(hasBest)prefs.edit().putInt("best",saved).apply();
+                        else prefs.edit().remove("best").apply();
                     }else{
-                        for(;shots<70 && game.screen==Game.LIVE;shots++){
+                        for(;shots<100 && game.screen==Game.LIVE;shots++){
+                            game.liveKey(Shell.OK);
                             game.inputs(event(bowling?Motion.Action.BOWL_RELEASE:Motion.Action.SHOT_RELEASE));
                             for(int i=0;i<(bowling?315:170) && game.screen==Game.LIVE;i++)game.advance(1f/60);
                         }
-                        check(game.scores[0]>0,"no scoring "+type);
-                        if(bowling)check(shots>=10 && shots<=21 && game.scores[0]<=300,"rolls "+shots);
+                        for(int i=0;i<game.players;i++)check(game.scores[i]>0,"no scoring "+type+" "+i);
+                        check(game.summary.contains("Tie"),"expected equal scores");
+                        if(bowling)check(shots>=40 && shots<=84 && game.scores[0]<=300,"rolls "+shots);
                     }
                     check(game.screen==Game.RESULT,"did not finish "+type);
                     return "PASS "+type+" releases="+shots+" "+game.summary+" "+game.detail;

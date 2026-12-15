@@ -26,7 +26,7 @@ public final class Home extends Shell {
     private final ArrayList<Card> gallery=new ArrayList<>(),apps=new ArrayList<>();
     private final Card[] games=new Card[4];
     private SharedPreferences prefs;
-    private int tab,index,choice,hoverSide;
+    private int tab,index,choice,listStart,hoverSide;
     private boolean manage,gear,opening;
     private long transition,hoverTime;
     private float hx,hy,travel;
@@ -71,6 +71,7 @@ public final class Home extends Shell {
         }
         apps.sort(Comparator.comparing(a->a.title));
         choice=Math.min(choice,apps.size()+1);
+        reveal();
         list();
     }
     private boolean included(Card c){return prefs.getBoolean(c.component,false);}
@@ -106,7 +107,7 @@ public final class Home extends Shell {
             opening=false;refresh();Toast.makeText(this,"App unavailable",Toast.LENGTH_SHORT).show();
         }
     }
-    private void menu(){manage=true;choice=0;gear=false;hoverSide=0;sound("ok");}
+    private void menu(){manage=true;choice=listStart=0;gear=false;hoverSide=0;sound("ok");}
     private void toggle() {
         if(choice==0){manage=false;sound("back");}
         else if(choice==1){silent=!silent;prefs.edit().putBoolean("mute",silent).apply();sound("ok");}
@@ -120,7 +121,7 @@ public final class Home extends Shell {
         if(manage){
             if(k==MENU)back();
             else if(k==OK)toggle();
-            else {choice=Math.floorMod(choice+((k==UP || k==LEFT)?-1:1),apps.size()+2);sound("move");}
+            else {choice=Math.floorMod(choice+((k==UP || k==LEFT)?-1:1),apps.size()+2);reveal();sound("move");}
         } else if(k==MENU || (k==OK && gear))menu();
         else if(k==OK)go();
         else if(k==UP && tab==0 && !gear){gear=true;sound("row");}
@@ -128,12 +129,17 @@ public final class Home extends Shell {
         else if(k==UP || k==DOWN)select(Math.floorMod(tab+(k==UP?-1:1),tabs()),0);
         else select(tab,k==LEFT?-1:1);
     }
-    private int first(){return Math.min(Math.max(0,choice-5),Math.max(0,apps.size()-7));}
+    private int first(){return listStart;}
+    private void reveal(){
+        int item=choice-2;
+        listStart=Math.max(0,Math.min(Math.max(item-6,Math.min(listStart,item)),apps.size()-7));
+    }
     private int entry(float x,float y) {
         if(x<355 || x>1085 || y<132)return 0;
         if(y>694 && y<768 && x>963)return -2;
         if(y>694 && y<768 && x<476)return -3;
-        if(y<215)return 1;
+        if(y>=147 && y<=207)return 1;
+        if(y<225 || y>694)return -1;
         int i=(int)((y-225)/68);
         return i>=0 && i<7 && first()+i<apps.size()?first()+i+2:-1;
     }
@@ -147,7 +153,15 @@ public final class Home extends Shell {
         if(dir!=hoverSide){hoverSide=dir;hoverTime=now;}
     }
     @Override void tap(float x,float y){
-        if(manage){int n=entry(x,y); if(n>=0){choice=n;toggle();}else if(n<=-2)choice=Math.max(2,Math.min(apps.size()+1,choice+(n==-2?7:-7)));return;}
+        if(manage){
+            int n=entry(x,y);
+            if(n>=0){choice=n;toggle();}
+            else if(n<=-2 && apps.size()>7){
+                listStart=Math.max(0,Math.min(apps.size()-7,listStart+(n==-2?7:-7)));
+                choice=listStart+2;
+            }
+            return;
+        }
         if(y<122){
             if(x>1290)menu();
             else for(int i=0;i<tabs();i++)if(Math.abs(x-TX[i])<(i==0?82:65))select(i,0);

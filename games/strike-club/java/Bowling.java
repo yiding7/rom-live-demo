@@ -62,8 +62,17 @@ public final class Bowling extends Sport {
             float x=381+i*75;
             rect(c,x-34,116,68,64,10,t.frame==i?MINT:0xde21183f);
             int ink=t.frame==i?DARK:WHITE;
-            text(c,""+(i+1),x,131,14,ink);
+            text(c,t.notation[i].isEmpty()?""+(i+1):t.notation[i],x,132,16,ink);
             text(c,t.marks[i]<0?"–":String.valueOf(t.marks[i]),x,158,22,ink);
+        }
+        if(messageTime>0 && (message.startsWith("STRIKE") || message.startsWith("SPARE"))){
+            float age=1.15f-messageTime;
+            for(int j=0;j<42;j++){
+                float angle=j*2.4f;
+                float spread=age*(190+70*(j%5));
+                dot(c,720+(float)Math.cos(angle)*(190+spread),238+(float)Math.sin(angle)*spread+210*age*age,
+                        3+j%6,j%3==0?PINK:j%3==1?CYAN:MINT);
+            }
         }
         if(!rolling && delay<=0){
             rect(c,506,678,428,10,5,0xaa12082e);
@@ -98,6 +107,8 @@ public final class Bowling extends Sport {
         }
         int ball=rolling || delay>0?0:-1;
         float x=ball==0?0:aim*.38f,y=ball==0?0:.11f;
+        float bx=ball==0?a.poses[12]:x,bz=ball==0?a.poses[14]:0;
+        if(Math.abs(bx)<.55f && bz>-19.5f)a.draw(BALL,-1,bx,.003f,bz,.125f,.004f,.14f,0xffa75c32,0,0);
         a.draw(BALL,ball,x,y,0,.109f,.109f,.109f,BLUE,0,0);
         for(int j=0;j<3;j++)a.draw(BALL,ball,x+(j-1)*.028f,y+(j==1?.066f:.03f),j==1?.085f:.098f,.012f,.012f,.012f,INK,0,0);
         if(!rolling && delay<=0)for(int i=1;i<=8;i++)a.ball(aim*(.38f+i*.006f),.022f,-i*.47f,.021f,CYAN);

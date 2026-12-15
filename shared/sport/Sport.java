@@ -65,20 +65,24 @@ abstract class Sport extends Game implements Motion.Listener {
         player=(player+1)%players;
         if(players>1){handoff=true;countdown=2.5f;}
     }
+    String playerStats(int i){return "P"+(i+1)+"    "+scores[i];}
     void standings(){
         int high=0;
         for(int s:scores)high=Math.max(high,s);
         String winners="",line="";
-        for(int i=0;i<players;i++){
+        Integer[] order={0,1,2,3};
+        Arrays.sort(order,0,players,(a,b)->Integer.compare(scores[b],scores[a]));
+        for(int rank=0;rank<players;rank++){
+            int i=order[rank];
             String who="P"+(i+1);
             if(scores[i]==high)winners+=(winners.isEmpty()?"":" + ")+who;
-            line+=(i>0?"     /     ":"")+who+"    "+scores[i];
+            line+=(rank>0?"      ":"")+playerStats(i);
         }
         results(players==1?"Score   "+high:winners.contains("+")?"Tie    "+winners:winners+" wins!",line);
     }
     @Override void liveKey(int k){
         if(k==OK && handoff){
-            handoff=false;camera.resetPlayer();sound("ok");
+            handoff=false;messageTime=0;camera.resetPlayer();sound("ok");
         }
     }
     @Override void liveTap(float x,float y){if(handoff)liveKey(OK);}
@@ -96,6 +100,7 @@ abstract class Sport extends Game implements Motion.Listener {
                     tracked?"Ready   "+Math.max(1,(int)Math.ceil(countdown)):
                     tracking==Motion.State.CALIBRATING?"Stand still":
                     tracking==Motion.State.HOLD?"Tracking paused":"Step into the center";
+            if(handoff && messageTime>0)pill(c,message,720,238,360,true);
             text(c,prompt,720,368,42,WHITE);
             text(c,tracked || handoff?instruction:"Keep your head and both feet in view",720,437,23,MINT);
         }else if(messageTime>0){
