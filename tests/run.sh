@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
+mkdir -p build/tests
+for name in pose_decode pose_yuv; do
+  "${CXX:-clang++}" -std=c++17 -O2 -Wall -Wextra -Werror "tests/${name}_test.cpp" -o "build/tests/$name"
+  "build/tests/$name"
+done
+"$JAVA_HOME/bin/javac" --release 11 -encoding UTF-8 -d build/tests app/java/PoseMap.java tests/PoseMapTest.java
+"$JAVA_HOME/bin/java" -cp build/tests dev.romlive.debug.PoseMapTest

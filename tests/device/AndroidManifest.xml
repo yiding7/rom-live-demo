@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.romlive.debug.posecheck">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
+    <application android:testOnly="true" android:allowBackup="false" android:label="ROM Live test"/>
+    <instrumentation android:name="dev.romlive.debug.PoseCheck"
+        android:targetPackage="dev.romlive.debug"/>
+    <instrumentation android:name="dev.romlive.debug.ControlsCheck"
+        android:targetPackage="dev.romlive.debug"/>
+</manifest>

@@ -74,6 +74,10 @@ v0.2 默认设置为两项都开，短测预览约 60 FPS，YUV 采样约 120 FP
 
 在已检查的 `/vendor/etc/public.libraries.txt`、`/system/etc/public.libraries*.txt` 中，RKNN 和 RGA 相关条目仅见 `librknnhal_bridge.rockchip.so nopreload`。磁盘上有 `/vendor/lib64/librknnrt.so`、`/vendor/lib64/librga.so` 和 `/system/lib64/librga.so`。v0.4 从 APK 自带的 2.5.0 运行库执行推理，未依赖直接加载上述系统库。
 
+## ROM Live Debug 0.5.0 实时骨骼
+
+默认 1280×720，预览与 YUV 双路输出。使用 APK 自带 RKNN Runtime 在板端完成实时识别。见[回归记录与复测命令](pose-v05.md)。曾出现相机仍在设备列表中但 HAL 等待 V4L2 视频帧超时，随后 Camera2 报错 4。排查时先对照 `RomLive`、`ExtCamDevSsn@3.4` 和内核 USB 日志的时间，再检查重连后是否恢复出帧。单凭该错误码不能定位线材、供电或驱动问题。
+
 ## 开发机
 
 macOS 27.0 arm64，M5 Pro，24 GB。Android Studio 内置 JBR 21.0.10，SDK Platform 36.1、Build Tools 36.1.0 和 37.0.0。USB 调试使用 Homebrew ADB 37.0.1，SDK 中另有 Platform Tools 37.0.3。

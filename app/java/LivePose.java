@@ -1,0 +1,131 @@
+package dev.romlive.debug;
+
+import android.content.res.AssetManager;
+import android.media.Image;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** One camera generation. The camera owns Images, the worker exclusively owns its RKNN context. */
+final class LivePose implements AutoCloseable {
+    interface Listener {
+        void poseError(String reason);
+    }
+    static final class Result {
+        final long received, ready, timestamp;
+        final int rows;
+        final float[] data;
+        final double prepMs, waitMs, inferMs;
+        Result(Input input, long start, float[] output) {
+            ready=SystemClock.elapsedRealtimeNanos();
+            received=input.received;
+            timestamp=input.timestamp;
+            rows=input.rows;
+            data=output;
+            prepMs=(input.packed-received)/1e6;
+            waitMs=(start-input.packed)/1e6;
+            inferMs=(ready-start)/1e6;
+        }
+    }
+    private static final class Input {
+        final ByteBuffer pixels=ByteBuffer.allocateDirect(640*640*3);
+        long timestamp, received, packed;
+        int rows;
+    }
+    final AtomicInteger submitted=new AtomicInteger(), replaced=new AtomicInteger();
+    final AtomicInteger completed=new AtomicInteger(), withPeople=new AtomicInteger();
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private final Listener listener;
+    private final ExecutorService worker;
+    private final boolean inverted;
+    private final ArrayDeque<Input> pool=new ArrayDeque<>();
+    private final AtomicReference<Result> newest=new AtomicReference<>();
+    private volatile boolean stopped, failed, ready;
+    private Input pending;
+    private boolean running;
+    private PoseEngine engine;
+
+    // Consume at vsync so results delivered during the last UI frame aren't queued.
+    Result poll() { return stopped || failed ? null : newest.getAndSet(null); }
+
+    LivePose(AssetManager assets, ExecutorService worker, Listener listener, boolean inverted) {
+        this.worker=worker;
+        this.listener=listener;
+        this.inverted=inverted;
+        worker.execute(()->{
+            if(stopped) return;
+            try {
+                engine=new PoseEngine(assets);
+                for(int i=0;i<3;i++) pool.add(new Input());
+                Log.i("RomLive","RKNN "+engine.versions()+" inverted="+inverted);
+                ready=true;
+            } catch(Exception | LinkageError e) { fail(e); }
+        });
+    }
+
+    // Camera thread: at most one pending input, overwritten by the next complete RGB frame.
+    void offer(Image image, long received) {
+        if(!ready || stopped || failed) return;
+        Input input;
+        synchronized(this) { input=pool.poll(); }
+        if(input==null) return;
+        try {
+            Image.Plane[] p=image.getPlanes();
+            input.timestamp=image.getTimestamp();
+            input.received=received;
+            input.rows=PoseEngine.pack(p[0].getBuffer(),p[0].getRowStride(),p[0].getPixelStride(),
+                    p[1].getBuffer(),p[1].getRowStride(),p[1].getPixelStride(),
+                    p[2].getBuffer(),p[2].getRowStride(),p[2].getPixelStride(),
+                    image.getWidth(),image.getHeight(),inverted,input.pixels);
+            if(input.rows<=0) throw new IllegalArgumentException("YUV layout");
+            input.packed=SystemClock.elapsedRealtimeNanos();
+            synchronized(this) {
+                if(stopped || failed) return;
+                if(pending!=null) {pool.add(pending); replaced.incrementAndGet();}
+                pending=input;
+                if(!running) {
+                    running=true;
+                    worker.execute(this::drain);
+                }
+            }
+        } catch(RuntimeException | LinkageError e) { fail(e); }
+    }
+
+    private void drain() {
+        while(true) {
+            Input input;
+            synchronized(this) {
+                if(stopped || failed || pending==null) {running=false; return;}
+                input=pending;
+                pending=null;
+            }
+            try {
+                long start=SystemClock.elapsedRealtimeNanos();
+                submitted.incrementAndGet();
+                Result result=new Result(input,start,engine.run(input.pixels));
+                completed.incrementAndGet();
+                if(result.data.length>0) withPeople.incrementAndGet();
+                newest.set(result);
+            } catch(RuntimeException | LinkageError e) { fail(e); }
+            finally { synchronized(this) {pool.add(input);} }
+        }
+    }
+
+    private void fail(Throwable error) {
+        failed=true;
+        Log.e("RomLive","Pose failed",error);
+        ui.post(()->{ if(!stopped) listener.poseError(error.getClass().getSimpleName()); });
+    }
+
+    public synchronized void close() {
+        stopped=true;
+        pending=null;
+        worker.execute(()->{if(engine!=null) engine.close();});
+    }
+}

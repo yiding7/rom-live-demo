@@ -29,5 +29,22 @@ int main() {
     assert(result[0].box.x1==76 && result[0].box.x2==124);
     assert(result[0].points[0]==100 && result[1].points[50]==350 && result[2].points[50]==450);
     assert(result[2].box.anchor==8337);
+    std::array<std::vector<int8_t>,3> quantized;
+    std::vector<_Float16> joints(buffers[3].begin(),buffers[3].end());
+    pose::MixedHeads raw{};
+    raw.keypoints=joints.data();
+    for(int i=0;i<3;i++) {
+        raw.scales[i]=1.f;
+        raw.zeros[i]=i-2;
+        for(float v:buffers[i]) quantized[i].push_back(static_cast<int8_t>(v+raw.zeros[i]));
+        raw.logits[i]=quantized[i].data();
+    }
+    auto mixed=pose::decodeHeads(raw);
+    assert(mixed.size()==result.size());
+    for(size_t i=0;i<result.size();++i) {
+        assert(mixed[i].points==result[i].points);
+        assert(mixed[i].box.score==result[i].box.score);
+        assert(mixed[i].box.anchor==result[i].box.anchor);
+    }
     std::cout<<"PASS: empty, DFL, NMS, keypoint indices across 3 heads\n";
 }

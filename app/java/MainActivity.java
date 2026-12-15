@@ -26,8 +26,18 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private static final int[] FPS = {0,30,60};
     private final Handler main = new Handler(Looper.getMainLooper());
     private final TextView[] values = new TextView[5], sizes = new TextView[4], rates = new TextView[3];
+    private final TextView[] captions=new TextView[5];
+    private static final String[] CAMERA_NAMES={"预览 FPS","分析 FPS","帧间隔  ms","平均亮度  Y","采样重复 %"};
+    private static final String[] POSE_NAMES={"预览 FPS","推理 FPS","检测人数","有效关节","推理  ms"};
+    private boolean poseEnabled=true;
+    private PoseOverlay skeleton;
+    private TextView poseStatus;
+    private Switch scoreSwitch;
+    private LivePose.Result latest;
+    private int prevDone,prevValid,prevSubmitted,prevDropped,validJoints;
+    private String poseFailure;
     private float unit;
-    private int resolution = 1, rate;
+    private int resolution = 1, rate, retries;
     private boolean mirror=true, grid, correct=true, invertedMount=true, analyze=true;
     private boolean paused, foreground, requested, live;
     private int sensorDegrees;
@@ -44,7 +54,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private Capture.Stats previous;
     private final Runnable reopen = this::connect;
     private final Runnable verify = () -> {
-        if(foreground && live && analyze && !grid)
+        if(foreground && live && analyze && !grid && !poseEnabled)
             Alignment.check(getWindow(),guides,capture.stats(),main);
     };
 
@@ -68,7 +78,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  0.4 ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.5 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);
@@ -100,6 +110,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
             }
         };
         viewport.addView(guides);
+        skeleton=new PoseOverlay(this,unit);
+        viewport.addView(skeleton);
         message = label("",20,MUTED,true);
         message.setBackgroundColor(0xff0e161f);
         viewport.addView(message);
@@ -112,7 +124,6 @@ public final class MainActivity extends Activity implements Capture.Listener,
         left.addView(viewport,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout metrics = row();
         metrics.setBackground(box(PANEL,10));
-        String[] names={"预览 FPS","分析 FPS","帧间隔  ms","平均亮度  Y","采样重复 %"};
         for(int i=0;i<values.length;i++){
             if (i>0) {
                 View separator=new View(this);
@@ -121,7 +132,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
             }
             LinearLayout field=column();
             field.setGravity(Gravity.CENTER);
-            field.addView(label(names[i],15,MUTED,false));
+            captions[i]=label("",15,MUTED,false);
+            field.addView(captions[i]);
             values[i]=label("—",30,i<2?MINT:INK,true);
             values[i].setTypeface(Typeface.MONOSPACE,Typeface.BOLD);
             field.addView(values[i]);
@@ -168,9 +180,14 @@ public final class MainActivity extends Activity implements Capture.Listener,
         }
         panel.addView(fpsRow,-1,px(42));
         spacer(panel);
+        toggle(panel,"实时骨骼",poseEnabled,(v,on) -> { poseEnabled=on; restart(); });
+        scoreSwitch=toggle(panel,"关节分数",false,(v,on) -> { skeleton.scores=on; skeleton.invalidate(); });
         toggle(panel,"YUV 亮度分析",analyze,(v,on) -> { analyze=on; restart(); });
         correction=toggle(panel,"抵消相机旋转",correct,(v,on) -> { correct=on; render(); });
-        toggle(panel,"倒装补偿  ·  180°",invertedMount,(v,on) -> { invertedMount=on; render(); });
+        toggle(panel,"倒装补偿  ·  180°",invertedMount,(v,on) -> {
+            invertedMount=on;
+            if(poseEnabled) restart(); else render();
+        });
         toggle(panel,"水平镜像",mirror,(v,on) -> { mirror=on; render(); });
         toggle(panel,"构图辅助线",grid,(v,on) -> { grid=on; render(); });
         spacer(panel);
@@ -194,7 +211,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
         telemetry=label("",14,MUTED,false);
         footer.addView(telemetry);
         spacer(footer);
-        footer.addView(label("相机模式   /   无实时推理",14,MUTED,false));
+        poseStatus=label("",14,MINT,false);
+        footer.addView(poseStatus);
         root.addView(footer,-1,px(47));
         capture=new Capture(this,texture,this);
         texture.setSurfaceTextureListener(this);
@@ -300,7 +318,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         v.setPadding(px(6),0,px(6),0);
         v.setChecked(initial);
         v.setOnCheckedChangeListener(listener);
-        parent.addView(v,-1,px(44));
+        parent.addView(v,-1,px(40));
         return v;
     }
 
@@ -312,13 +330,16 @@ public final class MainActivity extends Activity implements Capture.Listener,
         pauseBtn.setText(paused?"继续采集":"暂停采集");
         style(pauseBtn,true);
         guides.setVisibility(grid?View.VISIBLE:View.INVISIBLE);
-        note.setText(analyze?"YUV 420   /   JNI 亮度采样":"仅预览   /   分析已关闭");
+        note.setText(poseEnabled?"RKNN    /    640 × 640    /    17 点":analyze?"YUV 420   /   JNI 亮度采样":"仅预览   /   分析已关闭");
+        scoreSwitch.setEnabled(poseEnabled);
+        scoreSwitch.setAlpha(poseEnabled?1:.4f);
+        for(int i=0;i<5;i++) captions[i].setText((poseEnabled?POSE_NAMES:CAMERA_NAMES)[i]);
         fit();
         scheduleCheck();
     }
     private void scheduleCheck() {
         main.removeCallbacks(verify);
-        if(live && analyze && !grid) main.postDelayed(verify,1000);
+        if(live && analyze && !grid && !poseEnabled) main.postDelayed(verify,1000);
     }
 
     private void fit() {
@@ -338,20 +359,56 @@ public final class MainActivity extends Activity implements Capture.Listener,
         texture.setScaleY(mirror && swap?-1:1);
         center(texture,swap?th:tw,swap?tw:th);
         center(guides,tw,th);
+        center(skeleton,tw,th);
+        skeleton.transform(correct?0:sensorDegrees,mirror);
     }
     private void center(View child,int width,int height) {
         if(child.getLayoutParams().width!=width || child.getLayoutParams().height!=height)
             child.setLayoutParams(new FrameLayout.LayoutParams(width,height,Gravity.CENTER));
     }
 
+    private final Runnable displayFrame=new Runnable() {
+        public void run() {
+            LivePose pipeline=capture.stats().pose;
+            if(!foreground || !live || pipeline==null || poseFailure!=null) return;
+            LivePose.Result result=pipeline.poll();
+            if(result!=null) pose(result);
+            skeleton.postOnAnimation(this);
+        }
+    };
+
+    private void pose(LivePose.Result result) {
+        latest=result;
+        validJoints=0;
+        for(int p=0;p<result.data.length;p+=PoseEngine.STRIDE) {
+            for(int i=p+5;i<p+PoseEngine.STRIDE;i+=3) {
+                if(PoseMap.valid(result.data,i,result.rows)) validJoints++;
+            }
+        }
+        skeleton.show(result);
+    }
+    @Override public void poseError(String reason) {
+        poseFailure=reason;
+        latest=null;
+        skeleton.show(null);
+        poseStatus.setTextColor(GOLD);
+        poseStatus.setText("推理失败 · "+reason+" · 请重连");
+    }
     @Override public void state(String text,boolean active) {
         live=active;
+        skeleton.removeCallbacks(displayFrame);
+        if(active && poseEnabled) skeleton.postOnAnimation(displayFrame);
         scheduleCheck();
         badge.setText(active?"●  LIVE":paused?"Ⅱ  PAUSED":"●  CAMERA");
         badge.setTextColor(active?MINT:GOLD);
         message.setText(text);
         message.setVisibility(active?View.GONE:View.VISIBLE);
         if(!active) {
+            latest=null;
+            skeleton.show(null);
+            poseFailure=null;
+            poseStatus.setTextColor(MINT);
+            poseStatus.setText(paused?"采集已暂停":poseEnabled?"等待实时推理":"相机模式");
             for(TextView v:values) v.setText("—");
             stream.setText("USB   /   "+SIZES[resolution]);
         }
@@ -366,7 +423,17 @@ public final class MainActivity extends Activity implements Capture.Listener,
                 " sensor="+degrees+" display="+getWindowManager().getDefaultDisplay().getRotation()*90);
     }
 
+    @Override public void deviceError() {
+        // External Camera HAL can time out while the UVC device remains connected.
+        // Only explicit restart/resume replenishes this budget.
+        if(!foreground || paused || retries>=2) return;
+        retries++;
+        state("相机设备异常  ·  正在重连 "+retries+"/2",false);
+        main.removeCallbacks(reopen);
+        main.postDelayed(reopen,1000L*retries);
+    }
     private void restart() {
+        retries=0;
         main.removeCallbacks(reopen);
         capture.close();
         render();
@@ -383,7 +450,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
             }
             return;
         }
-        capture.open(SIZES[resolution],FPS[rate],analyze);
+        capture.open(SIZES[resolution],FPS[rate],analyze,poseEnabled,invertedMount);
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results) {
         super.onRequestPermissionsResult(code,names,results);
@@ -397,9 +464,11 @@ public final class MainActivity extends Activity implements Capture.Listener,
     }
     @Override protected void onPause() {
         foreground=false;
+        skeleton.removeCallbacks(displayFrame);
         main.removeCallbacks(verify);
         main.removeCallbacks(tick);
         main.removeCallbacks(reopen);
+        skeleton.show(null);
         capture.close();
         super.onPause();
     }
@@ -460,15 +529,23 @@ public final class MainActivity extends Activity implements Capture.Listener,
                 boolean fresh=images>previousImages;
                 values[0].setText(num((stats.preview-previousPreview)/seconds));
                 values[1].setText(analyze?num((images-previousImages)/seconds):"—");
-                values[2].setText(fresh && stats.gapMs>0?num(stats.gapMs):"—");
-                values[3].setText(fresh && stats.y>=0?num(stats.y):"—");
-                values[4].setText(fresh?num(100.0*(repeats-previousRepeats)/(images-previousImages)):"—");
-                boolean stalled=stats.preview==previousPreview || (analyze && !fresh);
+                values[2].setText(analyze && fresh && stats.gapMs>0?num(stats.gapMs):"—");
+                values[3].setText(analyze && fresh && stats.y>=0?num(stats.y):"—");
+                values[4].setText(analyze && fresh?num(100.0*(repeats-previousRepeats)/(images-previousImages)):"—");
+                boolean stalled=stats.preview==previousPreview || ((analyze || poseEnabled) && !fresh);
                 badge.setText(stalled?"●  等待帧":"●  LIVE");
                 badge.setTextColor(stalled?GOLD:MINT);
-                Log.i("RomLive","preview="+values[0].getText()+" yuv="+values[1].getText()+
+                String camera="preview="+values[0].getText()+" yuv="+num((images-previousImages)/seconds)+
                         " gapMs="+values[2].getText()+" meanY="+values[3].getText()+
-                        " repeatPct="+values[4].getText());
+                        " repeatPct="+values[4].getText();
+                if(poseEnabled && stats.pose!=null) camera+=poseStats(stats.pose,seconds);
+                Log.i("RomLive",camera);
+            }
+            if(stats.pose!=null && (!live || stats!=previous)) {
+                prevDone=stats.pose.completed.get();
+                prevValid=stats.pose.withPeople.get();
+                prevSubmitted=stats.pose.submitted.get();
+                prevDropped=stats.pose.replaced.get();
             }
             previous=stats;
             previousPreview=stats.preview;
@@ -479,4 +556,32 @@ public final class MainActivity extends Activity implements Capture.Listener,
             main.postDelayed(this,1000);
         }
     };
+
+    private String poseStats(LivePose network,double seconds) {
+        int done=network.completed.get(), human=network.withPeople.get();
+        int submitted=network.submitted.get(), dropped=network.replaced.get();
+        boolean fresh=latest!=null && SystemClock.elapsedRealtimeNanos()-latest.received<PoseOverlay.MAX_NS;
+        int people=fresh?latest.data.length/PoseEngine.STRIDE:0;
+        values[1].setText(num((done-prevDone)/seconds));
+        values[2].setText(fresh?String.valueOf(people):"—");
+        values[3].setText(fresh?validJoints+"/"+people*17:"—");
+        values[4].setText(fresh?num(latest.inferMs):"—");
+        if(poseFailure==null) {
+            poseStatus.setText(!fresh?"等待推理帧":(people==0?"等待入镜":"骨骼识别中")+
+                    "   /   预处理 "+num(latest.prepMs)+" ms   /   绘制前 P95 "+skeleton.percentile(.95)+" ms");
+        }
+        if(analyze) note.setText("YUV "+num((capture.stats().images.get()-previousImages)/seconds)+
+                " FPS   /   亮度 "+num(capture.stats().y));
+        String log=" pose="+values[1].getText()+" people="+people+" joints="+values[3].getText()+
+                " inferMs="+values[4].getText()+" submit="+num((submitted-prevSubmitted)/seconds)+
+                " humanFPS="+num((human-prevValid)/seconds)+" detected="+human+" total="+done+
+                " replaced="+(dropped-prevDropped)+" drawn="+skeleton.drawn()+
+                " drawP50="+skeleton.percentile(.50)+" drawP95="+skeleton.percentile(.95)+
+                (fresh?" prepMs="+num(latest.prepMs)+" waitMs="+num(latest.waitMs)+" drawMs="+num(skeleton.ageMs):"");
+        prevDone=done;
+        prevValid=human;
+        prevSubmitted=submitted;
+        prevDropped=dropped;
+        return log;
+    }
 }

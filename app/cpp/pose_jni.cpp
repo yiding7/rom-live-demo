@@ -1,4 +1,5 @@
 #include "pose_decode.h"
+#include "pose_yuv.h"
 #include <jni.h>
 #include <rknn_api.h>
 #include <android/log.h>
@@ -47,20 +48,28 @@ struct Engine {
         check(rknn_inputs_set(ctx,1,&in),"inputs_set");
         check(rknn_run(ctx,nullptr),"run");
         rknn_output out[4]{};
-        for(int i=0;i<4;i++) { out[i].index=i; out[i].want_float=1; }
+        for(int i=0;i<4;i++) out[i].index=i;
         check(rknn_outputs_get(ctx,4,out,nullptr),"outputs_get");
         struct Release {
             rknn_context ctx;
             rknn_output* out;
             ~Release(){ rknn_outputs_release(ctx,4,out); }
         } release{ctx,out};
-        std::array<const float*,4> data;
+        pose::MixedHeads data{};
         for(int i=0;i<4;++i) {
-            if(!out[i].buf || out[i].size!=attrs[i].n_elems*sizeof(float))
+            if(!out[i].buf || out[i].size!=attrs[i].n_elems*(i==3?2:1))
                 throw std::runtime_error("Truncated output "+std::to_string(i));
-            data[i]=static_cast<const float*>(out[i].buf);
+            if(i==3) {
+                data.keypoints=static_cast<const _Float16*>(out[i].buf);
+            } else {
+                if(!(attrs[i].scale>0) || attrs[i].qnt_type!=RKNN_TENSOR_QNT_AFFINE_ASYMMETRIC)
+                    throw std::runtime_error("Unexpected quantization");
+                data.logits[i]=static_cast<const int8_t*>(out[i].buf);
+                data.scales[i]=attrs[i].scale;
+                data.zeros[i]=attrs[i].zp;
+            }
         }
-        return pose::decode(data);
+        return pose::decodeHeads(data);
     }
 };
 void fail(JNIEnv* env,const char* what) {
@@ -105,4 +114,15 @@ Java_dev_romlive_debug_PoseEngine_infer(JNIEnv* env,jclass,jlong handle,jobject 
 extern "C" JNIEXPORT void JNICALL
 Java_dev_romlive_debug_PoseEngine_release(JNIEnv*,jclass,jlong handle) {
     delete reinterpret_cast<Engine*>(handle);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_dev_romlive_debug_PoseEngine_pack(JNIEnv* env,jclass,jobject y,jint yr,jint yp,
+    jobject u,jint ur,jint up,jobject v,jint vr,jint vp,jint w,jint h,jboolean inverted,jobject dst) {
+    auto plane=[&](jobject buffer,int row,int pixel) {
+        return pose::Plane{static_cast<const uint8_t*>(env->GetDirectBufferAddress(buffer)),
+                           env->GetDirectBufferCapacity(buffer),row,pixel};
+    };
+    return pose::packRGB(plane(y,yr,yp),plane(u,ur,up),plane(v,vr,vp),w,h,inverted,
+        static_cast<uint8_t*>(env->GetDirectBufferAddress(dst)),env->GetDirectBufferCapacity(dst));
 }

@@ -21,16 +21,22 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import android.os.SystemClock;
 
 final class Capture {
     static { System.loadLibrary("romprobe"); }
     private static native long sample(ByteBuffer y, int w, int h, int row, int pixel);
-    interface Listener {
+    interface Listener extends LivePose.Listener {
         void state(String text, boolean active);
+        void deviceError();
         void configured(String id, Size size, Range<Integer> range, int sensorDegrees);
     }
 
     private final CameraManager manager;
+    private final android.content.res.AssetManager assets;
+    private final ExecutorService inference=Executors.newSingleThreadExecutor(r -> new Thread(r,"RKNN"));
     private final TextureView view;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -45,6 +51,8 @@ final class Capture {
     private Stats stats = new Stats();
 
     static final class Stats {
+        LivePose pose;
+        boolean sampleLuma;
         int preview;
         final AtomicInteger images = new AtomicInteger();
         final AtomicInteger repeats = new AtomicInteger();
@@ -57,6 +65,7 @@ final class Capture {
     }
 
     Capture(Context context, TextureView view, Listener listener) {
+        assets=context.getAssets();
         manager = context.getSystemService(CameraManager.class);
         this.view = view;
         this.listener = listener;
@@ -78,6 +87,7 @@ final class Capture {
     void close() {
         ++generation;
         receiving = false;
+        if(stats.pose!=null) stats.pose.close();
         if (session != null) { session.close(); session = null; }
         if (camera != null) { camera.close(); camera = null; }
         if (preview != null) { preview.release(); preview = null; }
@@ -90,7 +100,7 @@ final class Capture {
         stats = new Stats();
     }
 
-    void destroy() { close(); worker.quitSafely(); }
+    void destroy() { close(); worker.quitSafely(); inference.shutdown(); }
 
     private void error(int token, String message, Exception cause) {
         if (token != generation) return;
@@ -100,7 +110,7 @@ final class Capture {
     }
 
     // Camera2 lifecycle is confined to the main thread. Ignore late callbacks on restart.
-    void open(Size size, int fps, boolean analyze) {
+    void open(Size size, int fps, boolean analyze, boolean pose, boolean inverted) {
         close();
         final int token = generation;
         listener.state("连接中", false);
@@ -117,7 +127,7 @@ final class Capture {
             CameraCharacteristics c = manager.getCameraCharacteristics(selected);
             StreamConfigurationMap map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             if (map == null || !supports(map.getOutputSizes(SurfaceTexture.class), size)
-                    || (analyze && !supports(map.getOutputSizes(ImageFormat.YUV_420_888), size))) {
+                    || ((analyze || pose) && !supports(map.getOutputSizes(ImageFormat.YUV_420_888), size))) {
                 error(token, "不支持此分辨率，请切换", null);
                 return;
             }
@@ -134,7 +144,9 @@ final class Capture {
                 public void onOpened(CameraDevice d) {
                     if (generation != token) { d.close(); return; }
                     camera = d;
-                    configure(token, size, range, analyze);
+                    stats.sampleLuma=analyze;
+                    if(pose) stats.pose=new LivePose(assets,inference,listener,inverted);
+                    configure(token, size, range, analyze || pose);
                 }
                 public void onDisconnected(CameraDevice d) {
                     d.close();
@@ -142,7 +154,9 @@ final class Capture {
                 }
                 public void onError(CameraDevice d, int code) {
                     d.close();
+                    if(token!=generation) return;
                     error(token, "相机错误 " + code + "，请重试", null);
+                    if(code==ERROR_CAMERA_DEVICE) listener.deviceError();
                 }
             }, main);
             main.postDelayed(() -> {
@@ -192,8 +206,14 @@ final class Capture {
     }
 
     private static void sampleY(ImageReader source, Stats s) {
+        long received=SystemClock.elapsedRealtimeNanos();
         try (Image image = source.acquireLatestImage()) {
             if (image == null) return;
+            if(s.pose!=null) s.pose.offer(image,received);
+            if(!s.sampleLuma) {
+                s.images.incrementAndGet();
+                return;
+            }
             Image.Plane p = image.getPlanes()[0];
             if (s.requestGrid) {
                 s.requestGrid=false;
