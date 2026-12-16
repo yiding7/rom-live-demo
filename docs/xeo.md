@@ -116,7 +116,7 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 
 [Actions 构建](https://github.com/xeolab/juggle-pop/actions/runs/49752781383/artifacts/16976982135) 的签名与板上原版不同。[对应提交](https://github.com/xeolab/juggle-pop/commit/9e4b87d90741b65eb2683725f216ae5a935ddaee) 的自动恢复仅覆盖手机前摄。LIVE 版复用已核对相同的原包资源，按[源码表](../shared/tracked/juggle-sources.tsv)逐文件验证 Git 对象哈希，应用[板端补丁](../shared/tracked/juggle.patch)后编译。首次执行 `./shared/build.sh juggle-pop --tracked` 需要有该私有仓库读取权限的 GitHub CLI。源码仅缓存在 `.local/xeo/juggle-9e4b87d/`。运行 `bash tests/console/juggle.sh` 可对比原有及修正后的 USB 行为。
 
-两种模式都要先举右手到肩高保持 1 秒。已加入的玩家进入 HOLD 时冻结回合，清空待接球和手部轨迹。同一 ID 在 800 毫秒内恢复时，首帧只恢复手的位置。超时或换人后，站回中央并重新举手 1 秒或按 OK 确认一次。
+两种模式都要先举右手到肩高保持 1 秒。已加入的玩家进入 HOLD 时冻结回合，清空待接球和手部轨迹。同一 ID 在 800 毫秒前恢复时，首帧只恢复手的位置。超时或换人后，站回中央并重新举手 1 秒或按 OK 确认一次。
 
 ### Float Friends
 
@@ -138,7 +138,7 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 
 [Coast Rally 0.2.0 原包](../games/coast-rally/xeo-coast-rally.apk) 版权归 Camilla Xue 所有，入口为 `com.xeo.CoastRallyGame`。运行 `./shared/build.sh coast-rally` 校验并复制原包，追加 `--tracked` 构建带镜像取景和头像的本地版本。两个版本分别申请相机权限。
 
-原游戏的 `Match.pause()` 会清除加入状态和待处理的挥拍。LIVE 版沿用这段逻辑，短时遮挡后可能需要重新举手。Juggle Pop! 的恢复补丁只用于其自身的 LIVE 版。
+原游戏的 `Match.pause()` 会清除加入状态和待处理的挥拍。Coast Rally 和 Fruit Rush 的 LIVE 版通过 [GuestRound](../shared/sport/GuestRound.java) 适配已校验的原包。原游戏仍会清除旧手势。SDK 0.3.0 的 [PlayerRecovery](../sdk/README.md#短时遮挡与回合恢复) 判定同一玩家恢复后，首帧只重建输入，再恢复本局的加入标记。升级任一原包时需复核游戏字段并重跑 `tests/console/tracked.py`。
 
 ### Radio Fit
 
@@ -150,7 +150,7 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 
 - 左下角显示本回合的 P1～P4、镜像小窗和位置条。小圆点跟随髋中心左右移动，竖线表示画面中央。头像暂不可用时显示图标。每次只跟踪一人。
 - 上半身小窗以肩膀和髋部为中心，显示头部、躯干与手臂。通过同一帧的关节位置扩大取景，收手后平滑缩回。手臂遮脸时继续显示动作。另一人的头部关键点进入窗口时暂停输出该帧。取景范围受相机边缘限制。
-- 同一主玩家短暂缺图或在头图模式下遮脸时，保留最近 600 ms 内的清晰图像。进入 HOLD 立即暂停输入和计分，头像最多再保留 220 ms，且总图龄不超过 600 ms。短暂恢复不重复倒计时，长时间中断会重新倒计时。换人、关闭头像、暂停应用或释放锁定时清空。超过约 0.8 秒未匹配会释放锁定。原玩家回到中央站稳后，举右手齐肩保持 1 秒，或按 OK 继续。此操作只确认参与意愿，无法验证是否为原玩家。
+- 同一主玩家短暂缺图或在头图模式下遮脸时，保留最近 600 ms 内的清晰图像。进入 HOLD 立即暂停输入和计分，头像最多再保留 220 ms，且总图龄不超过 600 ms。短暂恢复不重复倒计时，长时间中断会重新倒计时。换人、关闭头像、暂停应用或释放锁定时清空。达到 0.8 秒未匹配会释放锁定。原玩家回到中央站稳后，举右手齐肩保持 1 秒，或按 OK 继续。此操作只确认参与意愿，无法验证是否为原玩家。
 - 多人轮流时由下一位站到中央并确认，SDK 重新选人。画面仅在板端内存使用。
 
 | 游戏 | 操作与规则 |
@@ -185,7 +185,7 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 
 - 运行 `./shared/package.sh` 可将已有签名安装包、操作说明和 SHA-256 清单打包到 `build/xeo-demo.zip`。开发用 AAR 单独保留在 build 目录。
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
-- [派对相机](../games/prism-party/java/Mirror.java)处理 Camera2 和 OpenGL ES 3。[预览适配器](../sdk/preview/PreviewTracking.java) 在镜像流关闭 Image 前提交同帧像素，由 AAR 的 LivePose 与 MotionProcessor 处理。该适配器依赖固定版本的内部接口，仅随 Prism Party 编译。未改动公共 AAR。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.3.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
+- [派对相机](../games/prism-party/java/Mirror.java)处理 Camera2 和 OpenGL ES 3。[预览适配器](../sdk/preview/PreviewTracking.java) 在镜像流关闭 Image 前提交同帧像素，由 AAR 的 LivePose 与 MotionProcessor 处理。该适配器依赖固定版本的内部接口，仅随 Prism Party 编译。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.3.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
 - [AAR 锁定文件](../sdk/rom-motion-0.3.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
 - 测试前确保十一款游戏在大厅可用，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。
 - cycles.sh 加 `--menus` 时逐项检查启动入口、Back 返回和相机空闲状态。默认模式还会进入玩法并检查相机归属和释放，需要先在板上授权。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。

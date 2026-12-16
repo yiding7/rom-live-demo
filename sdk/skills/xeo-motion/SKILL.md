@@ -24,6 +24,7 @@ python3 -B sdk/skills/xeo-motion/scripts/create_game.py echo-beat --name "Echo B
 - `shared/sport/Sport.java` 管理相机、倒计时、READY、暂停和回合。只使用 `dev.romlive.motion` 公开接口。通过 `Motion.Frame` 读取位置，通过 `Motion.Event` 处理一次性动作。让每次得分都能通过音效或场景变化被看见。
 - 模板用右腕到肩高保持一秒确认参与。按玩家自身左右，用单调时间，候选人变化、离开 READY、缺点或帧间隔过长时取消保持。不要把 SDK 内部站立基线当成主动加入。镜像只在坐标映射做一次。完整一局尽量只需体感，保留 Back 退出。
 - 当前版本只有一名主玩家。多人轮流必须重置跟踪再确认，不能把后一个人的动作或头像记到前一个人名下。可以做不区分身份的同屏协作，参考 Prism Party 独立的运动区域方案。需要头像和离场提醒时，在 configure() 中设置 playerBadge=true，保留图标选项。Frame.portrait 只对应当前 READY 主玩家。不能承诺同时独立骨架或识别人脸身份。不要把现场影像发给外部服务。
+- **短时遮挡。** `Sport` 使用 SDK 0.3.0 的 `PlayerRecovery`。重写 `onTracking` 和 `onFrame` 时先调用父类，只有 `inputActive()` 为真才处理连续输入。HOLD 暂停计时和计分，只清空未完成的加入进度和待处理动作。同一 ID 在 800 ms 前恢复时保留已加入状态。在 `onRecovery(Motion.Frame baseline, boolean confirmed)` 中重建手部轨迹，不在该帧得分。`confirmed` 为真表示已完成重新确认，无需再次举手。新局另行清空加入状态。
 - 改项目时保留用户其他文件、系统桌面和固定 SDK。游戏缺少必要能力时，说明具体缺口和能运行的范围，单独规划 SDK 升级。
 
 ## 验收和交付

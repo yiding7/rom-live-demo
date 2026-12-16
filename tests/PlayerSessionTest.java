@@ -33,22 +33,23 @@ public final class PlayerSessionTest implements Motion.Listener,PlayerSession.Di
         frame(1,200,true);input.onTracking(HOLD,1,"");frame(1,250,true);hit(1,250);
         check(images==0 && hits==1 && frames==3 && !input.ready(),"HOLD");
         input.onTracking(READY,1,"");frame(1,300,true);
-        check(images==1 && frames==4,"short interruption");
+        hit(1,300);check(images==1 && frames==4 && hits==1,"short interruption");
         input.onPlayerLost(1);input.onTracking(SEARCH,1,"");
         check(!input.confirm() && images==0 && lost==1,"timeout");
         input.onTracking(READY,2,"");frame(1,1200,true);hit(1,1200);
         check(forwarded==HOLD && images==0 && frames==4,"no inherited input");
         for(int t=1300;t<=2300;t+=50)frame(2,t,true);
         hit(2,2300);
-        check(forwarded==READY && frames==4 && hits==1,"confirmation does not score");
+        check(forwarded==READY && frames==5 && hits==1,"confirmation does not score");
         frame(2,2350,true);hit(2,2350);hit(1,2350);
-        check(images==2 && frames==5 && hits==2,"resumed");
+        check(images==2 && frames==6 && hits==2,"resumed");
         input.reset(true);
         check(images==0 && !input.ready(),"pause");
         input.onTracking(READY,3,"");
-        check(input.confirm() && input.ready() && forwarded==READY,"manual confirmation");
+        check(input.confirm() && !input.ready(),"wait for baseline");
+        frame(3,2400,true);check(input.ready() && forwarded==READY,"manual confirmation");
         input.reset(false);input.onTracking(READY,4,"");
-        check(input.ready() && !input.confirm(),"new round");
+        frame(4,2500,true);check(input.ready() && !input.confirm(),"new round");
         System.out.println("PASS shared preview and guest tracking, crop, HOLD, timeout, confirmation and restart");
     }
     public static void main(String[] args){new PlayerSessionTest().test();}

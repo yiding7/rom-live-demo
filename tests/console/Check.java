@@ -129,6 +129,7 @@ public final class Check extends Instrumentation {
                 game.gl.setRenderMode(android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY);
                 game.begin();
                 game.onTracking(Motion.State.READY,1,"test");
+                game.onFrame(new Motion.Frame(1,SystemClock.elapsedRealtimeNanos(),360,new float[56]));
             });
             SystemClock.sleep(3700);
             Log.i("XeoCheck","ready "+type);

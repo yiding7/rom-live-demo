@@ -59,6 +59,7 @@ for item in json.loads(Path("games/catalog.json").read_text()):
                 assert initial.read(name)==live.read(name),name
         runtime=tool("dexdump",live.extract("classes.dex",tmp))
         assert "Lcom/xeo/FramingView;" in runtime
+        assert "Ldev/romlive/motion/PlayerRecovery;" in runtime
         if gid=="juggle-pop":
             assert "versionName='0.8.0'" in info and "classes2.dex" not in live.namelist()
             linked=classes(runtime)
@@ -66,5 +67,12 @@ for item in json.loads(Path("games/catalog.json").read_text()):
         else:
             guest=tool("dexdump","-d",live.extract("classes2.dex",tmp))
             linked=check_linkage(runtime,guest)
+            # These two guest fields are accessed by the LIVE compatibility adapter.
+            if gid in ("fruit-rush","coast-rally"):
+                field,model=("r","Rush") if gid=="fruit-rush" else ("m","Match")
+                desc="Lcom/xeo/"+model+";"
+                assert (field,desc) in linked["Lcom/xeo/"+item["activity"]+";"][1]
+                assert ("joined","Z") in linked[desc][1]
+                assert "Lcom/xeo/GuestRound;" in runtime
         assert "Lcom/xeo/"+item["activity"]+";" in linked
         print("PASS",gid,len(linked),"game classes, SDK linkage, assets, package, signature, alignment")

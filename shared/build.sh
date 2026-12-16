@@ -70,7 +70,7 @@ else
   cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
   deps+=("$out/motion/classes.jar")
   if [ "$app" = prism-party ]; then
-    extra+=(shared/sport/{PlayerBadge,PlayerSeat,PlayerSession,PortraitState}.java sdk/preview/PreviewTracking.java)
+    extra+=(shared/sport/{PlayerBadge,GuestRound,PlayerSession,PortraitState}.java sdk/preview/PreviewTracking.java)
   else
     extra+=(shared/sport/*.java)
     cp shared/sport/*.{vert,frag} "$out/assets/"

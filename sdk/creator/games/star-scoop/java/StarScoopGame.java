@@ -28,12 +28,20 @@ public final class StarScoopGame extends Sport {
     }
     @Override public void onTracking(Motion.State state,int id,String reason){
         super.onTracking(state,id,reason);
-        if(state!=Motion.State.READY || owner!=id)resetHold();
+        if(state!=Motion.State.READY || owner!=id)startHold=last=0;
         owner=id;
+    }
+    @Override void onRecovery(Motion.Frame baseline,boolean confirmed){
+        startHold=last=0;
+        if(confirmed)join();
+    }
+    private void join(){
+        playing=true;
+        instruction="Step left or right to catch the stars!";
     }
     @Override public void onFrame(Motion.Frame f){
         super.onFrame(f);
-        if(f.playerId!=owner || (last!=0 && (f.timeNs-last>=150000000L || f.timeNs<=last)))resetHold();
+        if(!inputActive() || f.playerId!=owner)return;
         owner=f.playerId;
         last=f.timeNs;
         if(playing)return;
@@ -43,7 +51,7 @@ public final class StarScoopGame extends Sport {
         }
         if(startHold==0)startHold=f.timeNs;
         if(f.timeNs-startHold>=1000000000L){
-            playing=true;instruction="Step left or right to catch the stars!";
+            join();
         }
     }
     void inputs(Motion.Event event){}

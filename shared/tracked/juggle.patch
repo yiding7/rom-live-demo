@@ -24,26 +24,33 @@
      // The render clock can stall separately from the camera clock.
      void idle(long millis) {
 -        if (millis>=PHONE_RECOVERY_MS) reset();
-+        if (millis >= (show.phone ? PHONE_RECOVERY_MS : 800)) reset();
++        if (millis >= (show.phone ? PHONE_RECOVERY_MS : dev.romlive.motion.PlayerRecovery.TIMEOUT_NS/1_000_000L)) reset();
          else if (millis>=150) missingSample();
      }
 @@ -120,5 +128,5 @@
          }
          long t = f.timeNs;
 -        if (last >= 0 && (t <= last || t-last >= PHONE_RECOVERY_MS*1_000_000L)) reset();
-+        if (last >= 0 && (t <= last || t-last >= (show.phone ? PHONE_RECOVERY_MS : 800)*1_000_000L)) reset();
++        if (last >= 0 && (t <= last || t-last >= (show.phone ? PHONE_RECOVERY_MS : dev.romlive.motion.PlayerRecovery.TIMEOUT_NS/1_000_000L)*1_000_000L)) reset();
          else if (last >= 0 && t-last >= GAP) missingSample();
          float dt = last < 0 ? 0 : (t - last) / (float) SECOND;
 --- a/JugglePopGame.java
 +++ b/JugglePopGame.java
-@@ -96,4 +96,10 @@
-         trackingState = state;
+@@ -12,4 +12,4 @@
+ /** One input at a time, sharing the kit's permission, lifecycle and replay paths. */
+-public final class JugglePopGame extends Sport implements PhoneTracking.Listener {
++public final class JugglePopGame extends Sport implements PhoneTracking.Listener, PlayerSession.Reentry {
+     Performer playerPose;
+     boolean frontCamera, fullView;
+@@ -97,3 +97,11 @@
          playerPose.tracking(state, id);
-+        // PlayerSession already required a fresh gesture or OK for a lost seat.
-+        if (!frontCamera && state == Motion.State.READY && "confirmed".equals(reason)) {
+         if (!playerPose.joined) audio.music(false);
++    }
++
++    @Override public void onConfirmed() {
++        if (!frontCamera && running && active) {
 +            received = 0;
 +            playerPose.joined = playerPose.hasJoined = playerPose.frozen = true;
 +            audio.music(true);
 +        }
-         if (!playerPose.joined) audio.music(false);
      }

@@ -244,7 +244,7 @@ int[] pixels = new int[Motion.UpperBody.WIDTH * Motion.UpperBody.HEIGHT];
 - `Motion.Portrait.SIZE` 为 64。以 `portrait.copyArgb(int[] dst)` 复制 4096 个按行排列的 ARGB 像素，可用 `bitmap.setPixels(dst, 0, 64, 0, 0, 64, 64)` 更新小图。来源为转正后 640×360 的有效区域，远距离清晰度受限。
 - `portrait.x`、`portrait.y` 是未镜像的裁剪中心，范围 0～1。所属帧的 `playerId` 和 `timeNs` 同时标识图像和骨骼。位置条可用双髋 11、12 的平均 x，镜像时取 `1 - x`，头像也仅水平翻转一次。
 - 进入 HOLD 立即暂停输入与回合。XEO 游戏在同一锁定内遇到短暂缺图或头图模式下手臂遮脸时，只显示最近 600 ms 内的清晰头像。进入 HOLD 后最多延续 220 ms，换人、锁定释放、暂停或关闭时立即清空。显示缓冲不改变 SDK 回调或计分资格。锁定超时可能来自离场、遮挡、多人靠近或采集停顿，不能据此断言玩家已离开。收到 `onPlayerLost` 后等待重新校准和主动确认。不要将新 ID 自动归给原席位。
-- 游戏应提供图标选项。头像仅在板端内存中使用，禁用、暂停、换人或结束时丢弃帧并清空图像，不写盘、不上传。[Sport](../shared/sport/Sport.java) 和 [PlayerSeat](../shared/sport/PlayerSeat.java) 展示了选项、回合绑定和重新确认。
+- 游戏应提供图标选项。头像仅在板端内存中使用，禁用、暂停、换人或结束时丢弃帧并清空图像，不写盘、不上传。[Sport](../shared/sport/Sport.java) 和 [PlayerRecovery](java/PlayerRecovery.java) 展示了选项、回合绑定和重新确认。
 
 ## 骨骼与连续输入
 
