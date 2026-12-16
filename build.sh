@@ -19,7 +19,7 @@ unzip -q build/rom-motion-0.3.0.aar -d "$OUT/sdk"
 "$TOOLS/aapt2" link -I "$JAR" --manifest app/AndroidManifest.xml -o "$OUT/app.apk" "$OUT/res.zip"
 mkdir -p "$OUT/classes"
 javac --release 11 -encoding UTF-8 -classpath "$JAR:$OUT/sdk/classes.jar" -d "$OUT/classes" \
-  app/java/{MainActivity,PoseActivity,PoseOverlay}.java
+  app/java/{MainActivity,PoseActivity,PoseOverlay,RecoveryStats}.java
 jar cf "$OUT/classes.jar" -C "$OUT/classes" .
 "$TOOLS/d8" --lib "$JAR" --min-api 29 --output "$OUT" "$OUT/classes.jar" "$OUT/sdk/classes.jar"
 mv "$OUT/sdk/jni" "$OUT/lib"

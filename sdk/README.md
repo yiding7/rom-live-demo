@@ -433,7 +433,7 @@ targetRadius = radiusPx / H
 
 ### 构建与版本
 
-当前联调组合为 ROM Motion SDK 0.3.0、ROM Live Debug 0.8.0、XEO Launcher 0.2.0，独立编号。Strike Club、Hoop Rush 和 X Dash 使用同一份 AAR。Debug 额外使用内部接口显示预览和诊断数据，游戏只依赖公开的 `MotionCamera`、`Motion`、`PlayerRecovery` 及其嵌套类型。内部验证版尚未承诺跨版本二进制兼容。
+当前联调组合为 ROM Motion SDK 0.3.0、ROM Live Debug 0.9.0、XEO Launcher 0.2.0，独立编号。Strike Club、Hoop Rush 和 X Dash 使用同一份 AAR。Debug 额外使用内部接口显示预览和诊断数据，游戏只依赖公开的 `MotionCamera`、`Motion`、`PlayerRecovery` 及其嵌套类型。内部验证版尚未承诺跨版本二进制兼容。
 
 在 ROM Live 仓库根目录执行以下命令。已有验收包时直接校验。[构建脚本](build.sh)需要 Android SDK、NDK 和 CMake，详见[仓库构建说明](../README.md#构建和安装)。仅在维护 SDK 或缺少产物时重建，修改共享源码后需显式重建。
 
@@ -443,6 +443,10 @@ targetRadius = radiusPx / H
 ```
 
 当前 [SHA-256 锁定值](rom-motion-0.3.0.sha256) 为 `4374ca14323f5860fb16c01ed40bd0448c9895f47e22c7ffd30f3de81d7cbba7`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
+
+### 在 Debug 0.9.0 复查恢复
+
+打开「恢复」，先用找人取景确认头脚入画，再切换上半身或头图。短时遮挡后查看自动恢复、首帧标记与拦截动作。超时后检查换锁编号，举右手 1 秒或按「确认返回」。自动恢复率只计算已经结束的中断，平均时间只计算自动恢复。日志标签为 `RomRecovery`。换锁只说明跟踪 ID 发生变化。
 
 ### 排查常见问题
 

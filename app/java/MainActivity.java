@@ -43,8 +43,9 @@ public final class MainActivity extends Activity implements Capture.Listener,
     final MotionProcessor motion=new MotionProcessor(new Motion.Listener() {
         public void onTracking(Motion.State state,int id,String reason) { playerEvent(state,id,reason); }
         public void onFrame(Motion.Frame frame) {
-            if(skeleton.targets.length>0) contact.update(frame,poseRows,player.baseline.torso);
+            frameInput(frame);
         }
+        public void onPlayerLost(int id){recovery.lost(id);}
         public void onAction(Motion.Event e) { actionEvent(e); }
     });
     private final PlayerTracker player=motion.tracker;
@@ -105,7 +106,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  0.8.0 ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.9.0 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);
@@ -185,6 +186,10 @@ public final class MainActivity extends Activity implements Capture.Listener,
         addChoice(title,trackingTab,0);
         addChoice(title,faceTab,1);
         addChoice(title,cameraTab,2);
+        recoveryTab=button("恢复",()->selectPanel(3));
+        addChoice(title,recoveryTab,3);
+        for(TextView tab:new TextView[]{trackingTab,faceTab,cameraTab,recoveryTab})
+            tab.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(14));
         sidebar.addView(title,-1,px(37));
         trackingPanel=makeTrackingPanel();
         sidebar.addView(trackingPanel,new LinearLayout.LayoutParams(-1,0,1));
@@ -192,7 +197,9 @@ public final class MainActivity extends Activity implements Capture.Listener,
         sidebar.addView(panel,new LinearLayout.LayoutParams(-1,0,1));
         facePanel=makeFacePanel();
         sidebar.addView(facePanel,new LinearLayout.LayoutParams(-1,0,1));
-        selectPanel(0);
+        recoveryPanel=makeRecoveryPanel();
+        sidebar.addView(recoveryPanel,new LinearLayout.LayoutParams(-1,0,1));
+        selectPanel(getIntent().getBooleanExtra("recovery",false)?3:0);
         spacer(panel);
         panel.addView(label("输入分辨率",15,MUTED,false));
         space(panel,8);
@@ -268,7 +275,124 @@ public final class MainActivity extends Activity implements Capture.Listener,
         startActivity(new android.content.Intent(this,PoseActivity.class));
     }
 
+    final RecoveryStats recovery=new RecoveryStats();
+    private LinearLayout recoveryPanel;
+    private TextView recoveryTab,recoveryStatus,gapLabel,counts,mean,firstFrame,blocked,confirm,previewHint;
+    private final TextView[] modes=new TextView[3];
+    private int mode;
+    private ImageView thumb;
+    private Bitmap bitmap;
+    private long shown=-1;
+    private final int[] crop=new int[Motion.UpperBody.WIDTH*Motion.UpperBody.HEIGHT];
+    private final FramingSampler scene=new FramingSampler(new Motion.FramingPreview(){
+        public boolean needed(){
+            return recoveryPanel.getVisibility()==View.VISIBLE && (mode==0 || !recovery.turn.active());
+        }
+        public void onPreview(int[] argb,int width,int height,long t){showImage(argb,width,height,t);}
+    });
+    private void clearImage(){
+        if(bitmap!=null)bitmap.eraseColor(0);
+        if(thumb!=null)thumb.setImageDrawable(null);
+        bitmap=null;
+        shown=-1;
+        scene.reset();
+    }
+    private void showImage(int[] argb,int w,int h,long t){
+        if(bitmap==null || bitmap.getWidth()!=w || bitmap.getHeight()!=h)
+            bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        bitmap.setPixels(argb,0,w,0,0,w,h);
+        thumb.setImageBitmap(bitmap);
+        thumb.invalidate();
+        shown=t;
+    }
+    private void frameInput(Motion.Frame f){
+        recovery.frame(f);
+        if(recovery.step!=dev.romlive.motion.PlayerRecovery.Step.ACTIVE){
+            contact.reset();
+            if(recovery.boundary==f.timeNs){
+                appendEvent(f.playerId,recovery.outcome+" · 首帧",false);
+                Log.i("RomRecovery","step="+recovery.step+" id="+f.playerId+" gapMs="+recovery.duration/1000000);
+            }
+        }
+        if(skeleton.targets.length>0 && recovery.turn.active())contact.update(f,poseRows,player.baseline.torso);
+        if(mode==0 || recoveryPanel.getVisibility()!=View.VISIBLE || !recovery.turn.active())return;
+        if(mode==1 && f.upperBody!=null){
+            f.upperBody.copyArgb(crop);
+            showImage(crop,Motion.UpperBody.WIDTH,Motion.UpperBody.HEIGHT,f.timeNs);
+        }else if(mode==2 && f.portrait!=null){
+            f.portrait.copyArgb(crop);
+            showImage(crop,Motion.Portrait.SIZE,Motion.Portrait.SIZE,f.timeNs);
+        }else clearImage();
+        java.util.Arrays.fill(crop,0);
+    }
+    private void choosePreview(int choice){
+        clearImage();
+        mode=choice;
+        for(int i=0;i<modes.length;i++)style(modes[i],mode==i);
+        motion.playerView=recoveryPanel.getVisibility()!=View.VISIBLE || mode==0 ? Motion.PlayerView.OFF :
+                mode==1?Motion.PlayerView.UPPER_BODY:Motion.PlayerView.HEAD;
+    }
+    private LinearLayout makeRecoveryPanel(){
+        LinearLayout p=column(),choices=row(),actions=row();
+        space(p,10);
+        for(int i=0;i<3;i++){
+            int j=i;
+            modes[i]=button(new String[]{"找人取景","上半身","头图"}[i],()->choosePreview(j));
+            addChoice(choices,modes[i],i);
+        }
+        p.addView(choices,-1,px(34));
+        space(p,6);
+        thumb=new ImageView(this);
+        thumb.setBackground(box(0xff060a0f,8));
+        thumb.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        p.addView(thumb,new LinearLayout.LayoutParams(-1,0,1));
+        previewHint=info(p,"",13,MUTED,23);
+        recoveryStatus=info(p,"",19,MINT,31);
+        gapLabel=info(p,"",15,INK,25);
+        counts=info(p,"",15,INK,25);
+        mean=info(p,"",15,MINT,25);
+        firstFrame=info(p,"",14,GOLD,24);
+        blocked=info(p,"",14,MUTED,24);
+        space(p,6);
+        confirm=button("确认返回",()->{recovery.turn.confirm();updatePanel();});
+        addChoice(actions,confirm,0);
+        addChoice(actions,button("清空统计",()->{recovery.clear();updatePanel();}),1);
+        p.addView(actions,-1,px(37));
+        return p;
+    }
+    private void updateRecovery(boolean on){
+        if(recoveryPanel.getVisibility()!=View.VISIBLE)return;
+        long now=SystemClock.elapsedRealtimeNanos();
+        boolean waiting=recovery.turn.needsConfirmation(), gap=recovery.from>=0;
+        boolean canConfirm=waiting && player.state==PlayerTracker.State.READY;
+        String state=!on?"等待采集":gap?"短时中断":waiting?canConfirm?"举右手 1 秒或确认返回":"重新寻找玩家":
+                recovery.turn.active()?"正常输入":"等待锁定";
+        recoveryStatus.setText(state);
+        recoveryStatus.setTextColor(on && recovery.turn.active()?MINT:GOLD);
+        previewHint.setText(!on?"预览已停止":!recovery.turn.active()?"找人取景 · 头脚完整入画":
+                shown<0?"当前帧无有效图像":modes[mode].getText()+(mirror?" · 镜像":" · 未镜像"));
+        gapLabel.setText(gap?"中断  "+Math.max(0,(now-recovery.from)/1000000)+" / 800 ms":
+                recovery.outcome+(recovery.duration>0?"    "+recovery.duration/1000000+" ms":""));
+        counts.setText("中断 "+(recovery.completed()+(gap?1:0))+"   恢复 "+recovery.recovered+
+                "   超时 "+recovery.timeouts+"   换锁 "+recovery.switches);
+        mean.setText("自动恢复率  "+recovery.rate()+"     平均  "+recovery.mean());
+        firstFrame.setText(recovery.boundary<0?"恢复首帧  —":"首帧仅定位 · "+recovery.boundary/1000000+" ms");
+        blocked.setText("拦截 "+recovery.blocked+"   "+recovery.filtered);
+        confirm.setEnabled(canConfirm);
+        confirm.setAlpha(canConfirm?1f:.45f);
+        confirm.setText(canConfirm?"确认返回  "+Math.round(recovery.turn.progress()*100)+"%":"确认返回");
+    }
+    private void resetInput(){
+        recovery.disconnect();
+        clearImage();
+        motion.reset();
+    }
+
     private void selectPanel(int tab) {
+        recoveryPanel.setVisibility(tab==3?View.VISIBLE:View.GONE);
+        style(recoveryTab,tab==3);
+        choosePreview(mode);
+        nextPanelUpdate=0;
         trackingPanel.setVisibility(tab==0?View.VISIBLE:View.GONE);
         facePanel.setVisibility(tab==1?View.VISIBLE:View.GONE);
         cameraPanel.setVisibility(tab==2?View.VISIBLE:View.GONE);
@@ -335,6 +459,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
     void mouthEvent(FaceSignals.Event event,int id,long time,float value) {
         int index=Motion.Action.MOUTH_OPEN.ordinal()+event.ordinal();
         if(!printActions || !enabledActions[index] || id!=player.id || player.state!=PlayerTracker.State.READY) return;
+        if(!recovery.allow(id,time,ACTION_NAMES[index]))return;
         appendEvent(id,ACTION_NAMES[index],true);
         faceEvent.setText("最近  "+event+"   #"+id);
         Log.i("RomEvent",event+" player="+id+" mouthOpenness="+value+" timeNs="+time);
@@ -377,7 +502,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(panel);
         panel.addView(button("重新选人并校准",()->{
             minReceived=SystemClock.elapsedRealtimeNanos();
-            motion.reset();
+            resetInput();
             latest=null;
             skeleton.clearPlayer();
             values[3].setText("—");
@@ -416,6 +541,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         String action=ACTION_NAMES[e.action.ordinal()];
         String text=e.action==Motion.Action.HAND_RAISE?hand+"举起":
                 e.action==Motion.Action.HAND_TOUCH?hand+"触碰 "+e.targetId:action;
+        if(!recovery.allow(e.playerId,e.timeNs,action))return;
         if(e.targetId!=null) skeleton.hit(e.targetId);
         appendEvent(e.playerId,text,true);
         Log.i("RomEvent",e.action+" player="+e.playerId+" hand="+e.hand+
@@ -424,7 +550,9 @@ public final class MainActivity extends Activity implements Capture.Listener,
     }
 
     private void playerEvent(Motion.State state,int id,String reason) {
+        recovery.tracking(state,id);
         if(state!=Motion.State.READY) {
+            clearImage();
             skeleton.hit(null);
             contact.reset();
             face.reset();
@@ -445,6 +573,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private void updatePanel() {
         updateFace();
         boolean on=live && poseEnabled && poseFailure==null;
+        updateRecovery(on);
         String name;
         switch(player.state) {
             case CANDIDATE: name="确认候选人"; break;
@@ -599,6 +728,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         boolean portrait=(sensorDegrees+rotation)%180!=0;
         float ratio=portrait?(float)s.getHeight()/s.getWidth():(float)s.getWidth()/s.getHeight();
         int tw=Math.min(w,Math.round(h*ratio)), th=Math.min(h,Math.round(w/ratio));
+        thumb.setScaleX(mirror?-1:1);
         texture.setRotation(rotation);
         texture.setScaleX(mirror && !swap?-1:1);
         texture.setScaleY(mirror && swap?-1:1);
@@ -618,10 +748,13 @@ public final class MainActivity extends Activity implements Capture.Listener,
             if(!foreground || !live || pipeline==null || poseFailure!=null) return;
             LivePose.Result result=pipeline.poll();
             long now=SystemClock.elapsedRealtimeNanos();
-            if(result!=null && result.received>=minReceived && now-result.received<PoseOverlay.MAX_NS)
-                pose(result);
-            else if(latest!=null && now-latest.received>=PoseOverlay.MAX_NS)
-                motion.expire(now);
+            try {
+                if(result!=null && result.received>=minReceived && now-result.received<PoseOverlay.MAX_NS)
+                    pose(result);
+                else if(latest!=null && now-latest.received>=PoseOverlay.MAX_NS)
+                    motion.expire(now);
+            }finally{pipeline.release(result);}
+            if(shown>=0 && now-shown>=250_000_000L)clearImage();
             face.expire(now);
             if(now>=nextPanelUpdate) {
                 updatePanel();
@@ -634,7 +767,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private void pose(LivePose.Result result) {
         latest=result;
         poseRows=result.rows;
-        motion.update(result.data,result.rows,result.received);
+        motion.update(result.data,result.rows,result.received,result.pixels());
+        scene.offer(result.pixels(),result.rows,result.received);
         face.request(capture.stats(),invertedMount,player,result.rows);
         if(player.state==PlayerTracker.State.READY) {
             trackedFrames++;
@@ -652,7 +786,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         poseFailure=reason;
         latest=null;
         skeleton.show(null);
-        motion.reset();
+        resetInput();
         updatePanel();
         poseStatus.setTextColor(GOLD);
         poseStatus.setText("推理失败 · "+reason+" · 请重连");
@@ -669,7 +803,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         if(!active) {
             face.reset();
             latest=null;
-            motion.reset();
+            resetInput();
             trackedFrames=completeFrames=0;
             skeleton.show(null);
             poseFailure=null;
@@ -717,7 +851,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
             }
             return;
         }
-        capture.open(SIZES[resolution],FPS[rate],analyze,poseEnabled,invertedMount);
+        capture.open(SIZES[resolution],FPS[rate],analyze,poseEnabled,invertedMount,true);
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results) {
         super.onRequestPermissionsResult(code,names,results);
@@ -736,7 +870,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         main.removeCallbacks(tick);
         main.removeCallbacks(reopen);
         skeleton.show(null);
-        motion.reset();
+        resetInput();
         capture.close();
         super.onPause();
     }
