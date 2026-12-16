@@ -1,4 +1,5 @@
-"""Build and stage only the versioned Launcher, games and development kits for upload."""
+"""Stage one local XEO release candidate. No tag creation or network publishing."""
+import argparse
 import hashlib
 import json
 import os
@@ -13,30 +14,72 @@ import zipfile
 from catalog import read_games
 
 
+def checksum(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def checksums(folder):
+    rows = [f"{checksum(p)}  {p.name}\n" for p in sorted(folder.iterdir()) if p.is_file()]
+    (folder / "SHA256SUMS").write_text("".join(rows), encoding="utf-8")
+    return len(rows)
+
+
+def stage_apk(tools, apk, package, destination):
+    subprocess.run([tools / "apksigner", "verify", apk], check=True)
+    subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
+    info = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
+    match = re.match(r"package: name='([^']+)'.*?versionName='(\d+\.\d+\.\d+)'", info)
+    if not match or match[1] != package:
+        raise ValueError(f"Unexpected package or version in {apk}")
+    shutil.copyfile(apk, destination / f"{apk.stem}-{match[2]}.apk")
+
+
+def source_zip(path, tag):
+    # Export only repository sources. Creator APKs are delivered separately.
+    names = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in sorted(filter(None,names)):
+            src = Path(name)
+            if src.suffix == ".apk" or src.is_symlink():
+                continue
+            if src.parts[0] in ("build",".local",".git") or src.suffix in (".keystore",".jks",".log",".env"):
+                raise ValueError(f"Unexpected file in source list: {name}")
+            archive.write(src, f"xeo-{tag}/{name}")
+    with zipfile.ZipFile(path) as archive:
+        if archive.testzip() or f"xeo-{tag}/build.sh" not in archive.namelist():
+            raise ValueError("Incomplete source archive. Check git ls-files before packaging.")
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tag", default="v0.8.0-RC4")
+    tag = parser.parse_args().tag
+    if not re.fullmatch(r"v\d+\.\d+\.\d+-RC[1-9]\d*", tag):
+        parser.error("Expected vX.Y.Z-RCN")
     os.chdir(Path(__file__).resolve().parents[1])
     os.environ.setdefault("JAVA_HOME", "/Applications/Android Studio.app/Contents/jbr/Contents/Home")
     tools = Path(os.environ.get("ANDROID_HOME", Path.home() / "Library/Android/sdk")) / "build-tools/37.0.0"
     build = Path("build")
-    release = build / "release"
-    subprocess.run(["./sdk/verify-game.sh"], check=True)
-    subprocess.run(["./shared/build.sh"], check=True)
-    subprocess.run([sys.executable, "-B", "sdk/creator/package.py"], check=True)
+    release = build / tag
+    if release.exists():
+        parser.error(f"{release} already exists. Move the previous candidate or advance RC.")
+    for cmd in (["./sdk/verify-game.sh"], ["./build.sh"], ["./shared/build.sh"],
+                ["./shared/build.sh","all","--tracked"], [sys.executable,"-B","tests/console/tracked.py"],
+                [sys.executable,"-B","sdk/creator/package.py"], ["./firmware/xeo-eye/build.sh"]):
+        subprocess.run(cmd, check=True)
 
     with tempfile.TemporaryDirectory(dir=build) as work:
-        stage = Path(work) / "release"
-        stage.mkdir()
-        packages = {"launcher": "com.xeo.launcher"}
-        packages.update({g["id"]: "com.xeo.games." + g["package"] for g in read_games()})
-        for app, package in packages.items():
-            apk = build / f"xeo-{app}.apk"
-            subprocess.run([tools / "apksigner", "verify", apk], check=True)
-            subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
-            info = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
-            match = re.match(r"package: name='([^']+)'.*?versionName='(\d+\.\d+\.\d+)'", info)
-            if not match or match[1] != package:
-                raise ValueError(f"Unexpected package or version in {apk}")
-            shutil.copyfile(apk, stage / f"{apk.stem}-{match[2]}.apk")
+        stage = Path(work) / tag
+        extras = stage / "extras"
+        extras.mkdir(parents=True)
+        stage_apk(tools,build/"xeo-launcher.apk","com.xeo.launcher",stage)
+        stage_apk(tools,build/"rom-live-debug.apk","dev.romlive.debug",extras)
+        for game in read_games():
+            base = "xeo-" + game["id"]
+            package = "com.xeo.games." + game["package"]
+            stage_apk(tools,build/(base+".apk"),package,stage)
+            if game.get("trackedBuild"):
+                stage_apk(tools,build/"tracked"/(base+"-tracked.apk"),package+".tracked",extras)
 
         versions = json.loads(Path("sdk/creator/versions.json").read_text())
         for product in ("sdk", "creator-kit"):
@@ -46,17 +89,16 @@ def main():
                     raise ValueError(f"Corrupt archive: {name}")
             shutil.copyfile(build / name, stage / name)
 
-        checksums = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
-                     for p in sorted(stage.iterdir())]
-        (stage / "SHA256SUMS").write_text("".join(checksums))
-        if release.exists():
-            history = build / "previous-archives"
-            history.mkdir(exist_ok=True)
-            previous = Path(tempfile.mkdtemp(prefix="release-", dir=history))
-            release.rename(previous / "release")
-            print("Previous release saved in", previous)
+        eye = build / "xeo-eye"
+        firmware = eye / "xeo-eye-merged.bin"
+        version = (eye / "VERSION.txt").read_text().strip()
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version) or checksum(firmware) != (eye/"xeo-eye-merged.bin.sha256").read_text().split()[0]:
+            raise ValueError("Invalid XEO Eye firmware")
+        shutil.copyfile(firmware,stage/f"xeo-eye-{version}-merged.bin")
+        source_zip(stage/f"xeo-source-{tag}.zip",tag)
+        count, optional = checksums(stage), checksums(extras)
         stage.rename(release)
-    print(f"Ready: {release.resolve()} ({len(checksums)} files + SHA256SUMS)")
+    print(f"Ready: {release.resolve()} ({count} files, {optional} internal extras, separate SHA256SUMS)")
 
 
 if __name__ == "__main__":

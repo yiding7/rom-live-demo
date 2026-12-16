@@ -50,7 +50,7 @@ adb -d shell am start -W -n dev.romlive.debug/.MainActivity
 adb -d logcat -d -s RomLive RomPlayer RomEvent RomPose
 ```
 
-需要仪器测试时，先确认主应用已获相机权限。用 `./tests/device/build.sh` 和 `adb -d install -t build/pose-check.apk` 准备同签名测试包，再按 [SDK 验证](sdk/README.md#验证) 运行。测试会中断前台采集。核对 `summary=PASS`，结束后移除本次安装的临时包 `dev.romlive.debug.posecheck`，恢复测试前的主应用状态。
+需要仪器测试时，先确认主应用已获相机权限。用 `./tests/device/build.sh` 和 `adb -d install --no-incremental -t build/pose-check.apk` 准备同签名测试包，再按 [SDK 验证](sdk/README.md#验证) 运行。测试会中断前台采集。核对 `summary=PASS`，结束后移除本次安装的临时包 `dev.romlive.debug.posecheck`，恢复测试前的主应用状态。
 
 - `RomLive` 看帧率与耗时，`RomPlayer` 看跟踪状态，`RomEvent` 看动作，`RomPose` 看静态自检。连续采集记录可用 `python3 tests/live_report.py build/live.log` 汇总。不要将含无人帧的推理 FPS 当作有效骨骼 FPS，或把绘制前 P95 当作端到端延迟。
 - 合成关节、样图、板端实拍和真人反馈分别记录。控件测试也会打印合成事件。真人动作验收需记录正反例、漏判、误触和重复触发。

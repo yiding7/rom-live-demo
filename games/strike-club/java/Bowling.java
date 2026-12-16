@@ -8,7 +8,7 @@ public final class Bowling extends Sport {
     private final TenPin[] cards=new TenPin[4];
     private int missing;
     private float flight,aim,delay;
-    private boolean rolling,impacted;
+    private boolean rolling,impacted,tailPlayed;
     private int rumble;
     private float speed,settle;
     @Override String extraSounds(){return "wood roll pins clack gutter";}
@@ -32,7 +32,7 @@ public final class Bowling extends Sport {
         arena.scene=this::render;
     }
     private void resetLane(){
-        stopRoll();flight=settle=0;rolling=impacted=false;
+        stopRoll();flight=settle=0;rolling=impacted=tailPlayed=false;
         arena.reset(false,missing);
     }
     void inputs(Motion.Event event){
@@ -63,7 +63,12 @@ public final class Bowling extends Sport {
             cue(pins?"pins":"gutter",gain,.94f+speed*.012f,false);
             if(!silent)android.util.Log.i("XeoSport",(pins?"pins":"gutter")+" flight="+flight);
         }
-        if((result&Physics.CLATTER)!=0)cue("clack",gain*.58f,.87f+.045f*(Integer.bitCount(knocked)%6),false);
+        // The recording already contains the full initial rack collapse.
+        // Accent only one late pin instead of replaying a crash on every contact.
+        if((result&Physics.CLATTER)!=0 && settle>=.8f && !tailPlayed){
+            tailPlayed=true;
+            cue("clack",gain*.36f,.92f+.025f*(Integer.bitCount(knocked)%6),false);
+        }
         if(!impacted && flight>.08f && arena.poses[14]>-18.8f){
             if(rumble==0)rumble=cue("roll",.32f,speed/6.15f,true);
             volume(rumble,.31f+.17f*clamp(-arena.poses[14]/17));

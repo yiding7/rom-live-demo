@@ -6,7 +6,7 @@
 
 ## 版本与完成情况
 
-截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.9.0、ROM Motion SDK 0.3.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，Juggle Pop! 原版为 0.7.0、LIVE 版为 0.8.0，其余九款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+截至 2026-12-16，本地发布候选为 **v0.8.0-RC4**，当前使用 **Launcher 0.2.0、Debug 0.9.0、ROM Motion SDK 0.3.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，Juggle Pop! 原版为 0.7.0、LIVE 版为 0.8.0，其余九款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- |
@@ -43,6 +43,7 @@
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.3.0](sdk/README.md#短时遮挡与回合恢复) | **2026-12-16 同版本接入。** Sport、PlayerSession、Creator Kit 0.2.0 示例与模板共用恢复策略。Juggle Pop! 0.8.0、Coast Rally 和 Fruit Rush 0.2.0 的 LIVE 版保留已加入回合并切断旧轨迹。 | 主机合成测试、Juggle Pop! 两种玩法、两款原包的模拟回调、六款 LIVE 构建与引用检查、创作包独立构建及 14 个发布文件的校验通过。未连接板端，实际挥拍、切水果与接球待验。 |
 | [0.2.0](docs/xeo.md) | [0.9.0](#跟踪恢复调试) | [0.3.0](sdk/README.md) | **2026-12-16 调试台升级。** 恢复页显示中断时长、自动恢复、超时、换锁、首帧和拦截统计，可切换找人取景、上半身和头图。 | 主机计数回归通过。Orange Pi 暂停模式合成验证了三个选项、头图和上半身裁剪、500 ms 恢复、超时和清零。未采集真人画面。 |
 | [0.2.0](docs/xeo.md) | 0.9.0 | 0.3.0 | **2026-12-16 同版本更新。** [Hoop Rush 与 Strike Club 0.2.0 改用 11 个实录片段](docs/xeo.md#实录来源和音频排查)。大厅、游戏外壳、Creator Kit 0.2.0 共用预加载、持续混音和限幅。 | 主机 160 次密集触发、循环淡出和跳转尾音通过。板端更新两款游戏和大厅，快速导航复测欠载 0 次。系统 A2DP 线程曾阻塞 755 ms，球场实机听感待验。 |
+| 0.2.0 | 0.9.0 | 0.3.0 | **2026-12-16 [v0.8.0-RC4](#准备-github-release)。** 沿用 RC3 的发布主版本，分目录输出常规 APK、SDK、Creator Kit 0.2.0、XEO Eye 0.1.0 固件、仓库源码与内部测试包。 | 16 个标准文件和 7 个内部测试文件校验通过。SDK 重建哈希一致。板端 66 次投篮、80 次保龄球通过，倒瓶补音由 10 次减至 1 次。非增量安装已恢复[重启](docs/environment.md#2026-12-16-安装期间重启)后不可用的保龄球。板端发出 BROWSE 和 IDLE，未枚举小屏，无直连握手证据。 |
 
 ### 十一款游戏完成情况
 
@@ -191,14 +192,19 @@ Debug 0.9.0 的「恢复」页使用 SDK 0.3.0 的 PlayerRecovery。选择「上
 
 ### 准备 GitHub Release
 
-在已配置工具链的 macOS 仓库根目录运行以下命令。脚本校验锁定 AAR，构建 Launcher 和四款源码游戏，核对并复制七款原签名 APK，再打包 SDK 和 Creator Kit。仅生成本地文件，上传由发布者完成。
+发布系列按 Launcher 管理，标签格式为 `vX.Y.Z-RCN`。仅更新其他模块时保持主版本、递增 RC 序号。沿用 GitHub 上 `v0.8.0-RC3` 的主版本，本次输出 `v0.8.0-RC4`。RC3 已使用 Launcher 0.2.0 的 APK，发布标签与 APK 清单号分别记录，Debug、SDK 和游戏也按各自版本命名。
+
+在 macOS 上准备 Android 和 [XEO Eye 工具链](docs/xeo-eye.md#mac-准备)，先把需要归档的源码文件加入 Git。构建需要固定 SDK AAR，以及 Juggle Pop! LIVE 的固定源文件缓存或 GitHub 读取权限。
 
 ```sh
-python3 -B shared/release.py
-(cd build/release && shasum -a 256 -c SHA256SUMS)
+python3 -B shared/release.py --tag v0.8.0-RC4
+(cd build/v0.8.0-RC4 && shasum -a 256 -c SHA256SUMS)
+(cd build/v0.8.0-RC4/extras && shasum -a 256 -c SHA256SUMS)
 ```
 
-仅选择 `build/release/` 内的文件。十二个 APK 按各自清单的版本命名。六个本地头像版单独保存在 `build/tracked/`，不进入发布目录。`sdk-0.3.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部十四个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
+脚本在新目录构建完成后整体移入目标路径，不覆盖已有候选，不创建 Git 标签或上传。根目录含 Launcher、11 款游戏、SDK、Creator Kit、小屏合并镜像和源码 ZIP。源码包使用仓库当前受版本控制的文件，排除原签名 APK 和符号链接。恢复完整仓库构建时将七款原签名 APK 按 `games/catalog.json` 中的 id 放回 `games/<id>/xeo-<id>.apk`。原包创作者源码、密钥、模型缓存、板端备份和日志不随包提供。
+
+`extras/` 内为 Debug 和六款独立包名的 LIVE 版，仅供内部测试。各目录的 SHA256SUMS 只校验同层文件。固件刷写前按[小屏文档](docs/xeo-eye.md#更新-xeo-eye)核对设备和备份。合并镜像的起始地址为 0x0，不要用于其他型号。
 
 本地编译的 APK 沿用调试签名。内部试用包仅供获授权人员使用，公开发布前请核实模型、运行库、品牌素材和第三方 APK 的分发许可。
 

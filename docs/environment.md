@@ -104,3 +104,9 @@ macOS 27.0 arm64，M5 Pro，24 GB。Android Studio 内置 JBR 21.0.10，SDK Plat
 2. 重新上电或重启后的第一次检查显示运行约 141 秒，sys.boot_completed 为 1，启动原因 reboot，/sys/fs/pstore 为空。随后确认原 USB 序列号在线，DCXIN 摄像头 5000 Mb/s，Camera2 external/0，RKNPU v0.8.8。此后短测未再次观察到冻结。
 3. DropBox 中 17:22:38 的 SYSTEM_LAST_KMSG 有一次独立的 kernel panic。5.10.160 内核日志报空指针，线程 PackageInstalle，出错点 __fscrypt_inode_uses_inline_crypto，调用点 force_page_cache_ra。时间早于第 17 轮中断。17:56:31 的 Java 崩溃属于 com.android.gallery3d 后台服务。现有证据不足以把这两条记录归为本次冻结原因。
 4. 复现时先记板端时间、前台、USB 枚举和供电情况。ADB 仍可用时收集故障前后的内核日志、应用退出原因及温度，优先保留系统数值和错误堆栈。若整板冻结且 USB 调试同步失效，考虑板端串口记录，再对比仅待机、仅采集、仅 3D 和同时运行的情况。避免直接反复安装或拔插。系统和硬件更换检查见 [SDK 适配](../sdk/compatibility.md)。
+
+## 2026-12-16 安装期间重启
+
+17:37 左右，安装带有 .idsig 的临时篮球测试包时，ADB 输出 Performing Incremental Install，随后设备断开。17:38:19 的 SYSTEM_LAST_KMSG 显示 5.10.160 内核在 PackageInstalle 线程出现异常，调用链包含 `__fscrypt_inode_uses_inline_crypto`、`force_page_cache_ra` 和 `page_cache_sync_ra`。启动原因记录为 `kernel_panic,null`。这次异常发生在安装过程中，尚未确认具体内核根因。
+
+重启后 PackageManager 报告保龄球缺少可扫描的安装包。使用同签名 APK 和 `adb -d install --no-incremental --streaming -r` 覆盖恢复，用户数据目录编号及相机授权不变。后续仪器测试也使用非增量安装，未卸载主应用。板端验证优先按 [模拟回合脚本](../tests/console/run.sh) 的安装方式进行，安装中断时先核对 `pm path`、系统启动原因与异常日志。

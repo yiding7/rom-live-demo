@@ -24,5 +24,6 @@ cat > "$OUT/AndroidManifest.xml" <<EOF
 EOF
 "$TOOLS/aapt2" link -I "$JAR" --manifest "$OUT/AndroidManifest.xml" -o "$OUT/$game.apk"
 (cd "$OUT" && zip -q -0 "$game.apk" classes.dex)
-"$TOOLS/apksigner" sign --ks .local/debug.keystore --ks-pass pass:android --out "build/test-$game.apk" "$OUT/$game.apk"
+"$TOOLS/apksigner" sign --ks .local/debug.keystore --ks-pass pass:android --out "$OUT/signed-$game.apk" "$OUT/$game.apk"
+mv "$OUT/signed-$game.apk" "build/test-$game.apk"
 done

@@ -129,7 +129,8 @@ public final class Check extends Instrumentation {
                 game.gl.setRenderMode(android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY);
                 game.begin();
                 game.onTracking(Motion.State.READY,1,"test");
-                game.onFrame(new Motion.Frame(1,SystemClock.elapsedRealtimeNanos(),360,new float[56]));
+                // The short Frame constructor supplies NaN controls. Use a centered, standing player.
+                game.onFrame(new Motion.Frame(1,SystemClock.elapsedRealtimeNanos(),360,new float[56],0,0));
             });
             SystemClock.sleep(3700);
             Log.i("XeoCheck","ready "+type);
@@ -165,6 +166,7 @@ public final class Check extends Instrumentation {
                                 game.advance(1f/60);
                         }
                         for(int i=0;i<game.players;i++)check(game.scores[i]>0,"no scoring "+type+" "+i);
+                        if(!bowling)check(game.scores[0]==game.scores[1] && game.scores[1]==game.scores[2],"centered shots diverged");
                         check(game.summary.contains("Tie"),"expected equal scores after "+shots+" releases: "+game.summary+" "+game.detail);
                         if(bowling)check(shots>=40 && shots<=84 && game.scores[0]<=300,"rolls "+shots);
                     }

@@ -164,7 +164,7 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 ### 球类画面、物理与音效
 
 - Hoop Rush 使用独立的 80×48 球面网格，球缝凹陷、颗粒与高光跟随球体旋转。入网时菱形球网拉伸并回弹。出手声随力度变调，碰筐、打板、落地、普通入网和空心入网分别播放。只有球向下过筐且此前未碰筐或碰板才触发空心音效。
-- Strike Club 的出手速度为 5.15～7.25 m/s。前段滑行，10 米后摩擦增大。摆臂方向和左右手影响侧旋，球瓶碰撞后留出倒瓶时间。落球、持续滚动、入沟、首撞和后续倒瓶分别发声，暂停或撞瓶时停止滚动声。
+- Strike Club 的出手速度为 5.15～7.25 m/s。前段滑行，10 米后摩擦增大。摆臂方向和左右手影响侧旋，球瓶碰撞后留出倒瓶时间。落球、持续滚动、入沟、首撞和后续倒瓶分别发声，暂停或撞瓶时停止滚动声。首撞录音已包含整组球瓶倒下的声音，开始倒瓶 0.8 秒后至多补一次较轻的尾声。
 - [物理层](../shared/physics/world.cpp)按每个子步的接触冲量生成事件，限制持续接触重复发声。球场实录已经截取并保存在各游戏的 assets 目录，构建不需联网。可用 `adb -d logcat -s XeoSport XeoAudio XeoPortrait` 查看实际出手、播放请求及每五秒的头像统计。缺图数、使用上次图像的帧数和图像过期次数分别记录，日志不包含像素。
 
 #### 实录来源和音频排查
@@ -198,6 +198,12 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 - cycles.sh 加 `--menus` 时逐项检查启动入口、Back 返回和相机空闲状态。默认模式还会进入玩法并检查相机归属和释放，需要先在板上授权。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。
+
+## 2026-12-16 RC4 复测
+
+- 大厅、Hoop Rush、Strike Club 和 Debug 0.9.0 已上板。大厅快速导航时录得 PCM 峰值 11832，播放期间欠载 0 次，应用队列目标 100 ms。系统曾记录蓝牙 A2DP 输出线程阻塞 755 ms，当时尚未确认单个应用的路由。未改动系统音量、蓝牙连接或音频输出设置。
+- 合成测试用显式的站立与居中输入，避免将无效的横移量传给篮球。三人 66 次投篮、四人 80 次保龄球均通过并列结算。日志确认出手、空心入网、落地、滚动、撞瓶及倒瓶声音请求。扬声器听感、真人动作和长时间连续运行仍待验证。
+- 安装临时测试包时发生过一次[内核异常与重启](environment.md#2026-12-16-安装期间重启)，已用非增量安装恢复 Strike Club。小屏未枚举，见[直连测试](xeo-eye.md#从-orange-pi-验证直连)。
 
 ## 2026-12-16 同版本更新
 

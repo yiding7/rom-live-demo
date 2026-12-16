@@ -12,6 +12,12 @@
 - 脱机演示须主动运行 `python firmware/xeo-eye/eye.py showcase`。每轮 19.625 秒，按欢迎、待机、等待配网、配网中、浏览、感谢、游戏、庆祝的顺序播放。用 `python firmware/xeo-eye/eye.py send 'STATE IDLE'` 退出，或恢复正常转发。演示模式不写入 Flash。演示之外，失去有效指令约 3 秒后回到待机。
 - 手动控制或维护前先停止转发、关闭串口监视器。手动控制结束后重新启动转发。
 
+### 从 Orange Pi 验证直连
+
+在系统桌面或 XEO 大厅运行 `bash tests/console/eye.sh`，多板时在命令最后追加 USB 调试序列号。板端必须只枚举一个 `303a:1001`。如有 USB 权限提示，在板端确认。脚本只检查大厅进程本轮的 XeoEye 日志，收到两条设备时间不同且模式为 13 的 PONG 才通过。仅看到 XeoCube 的 BROWSE 表明应用生成了状态，不能证明小屏收到了指令。
+
+2026-12-16 RC4 复查时，Orange Pi 的 USB 总线只列出根控制器。大厅通过日志报告 BROWSE 和 IDLE，未收到设备握手。ADB 中断恢复后再次检查，仍只有根控制器，未能验证板端直连。本次重新构建固件，未刷写设备。
+
 ## Mac 准备
 
 在仓库根目录操作。首次使用需要 Apple Silicon Mac、Python 3、网络和约数 GB 的工具链空间。已实测 Python 3.14.4。脚本将工具和依赖安装到 Git 忽略的 `.local/`，无需全局 Arduino IDE。
