@@ -15,6 +15,8 @@ if home:
         for label,key in fields.items():
             values=','.join(json.dumps(game[key]) for game in games)
             print('static final String[] '+label+'={'+values+'};',file=java)
+        holders=','.join(json.dumps(g.get("rightsHolder","")) for g in games)
+        print('static final String[] HOLDERS={'+holders+'};',file=java)
         masks=[]
         tags=[]
         for game in games:

@@ -30,6 +30,9 @@ def validate(games, covers=Path("shared/covers")):
         cats = g["categories"]
         if not isinstance(cats,list) or not cats or len(set(cats)) != len(cats) or not set(cats).issubset(CATEGORIES):
             raise ValueError(f"Choose one or more of {CATEGORIES}, without duplicates")
+        if "rightsHolder" in g and (not isinstance(g["rightsHolder"],str) or
+                not re.fullmatch(r"[^\x00-\x1f]{1,48}",g["rightsHolder"]) or not g["rightsHolder"].strip()):
+            raise ValueError("Expected the game rights holder's name")
         if "prebuiltSha256" in g and not re.fullmatch("[a-f0-9]{64}",g["prebuiltSha256"]):
             raise ValueError("Invalid APK digest")
         if covers:

@@ -1,12 +1,12 @@
 # XEO 体感游戏演示与 ROM Live 调试台
 
-面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。[XEO 演示指南](docs/xeo.md)包含七个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums 和 Radio Fit 的原签名包。
+面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。[XEO 演示指南](docs/xeo.md)包含八个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums、Radio Fit 和 Fruit Rush 的原签名包。
 
 **XEO 0.2.0**　[Little X 与 X Dash](docs/x-dash.md) · [给游戏创作者的 SDK 指南](sdk/game-guide.md) · [AI 开发技能](sdk/skills/xeo-motion/SKILL.md) · [更换硬件和 Android 版本](sdk/compatibility.md)
 
 ## 版本与完成情况
 
-截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，其余五款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，其余六款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- |
@@ -27,8 +27,9 @@
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#windows-开发机) | **2026-12-16 同版本更新。** 收录 [Radio Fit 0.5.0](docs/xeo.md#radio-fit) 原签名 APK，在 All Games 和 Sports 提供单人入口。确认 Mac 与 Windows 共用同一份 SDK 和同一份 Creator Kit。 | 原包签名、对齐、封面、入口和演示包一致性校验通过。Radio Fit 未上板，联网行为与真人体验待验。 |
 | 0.2.0 | 0.8.0 | [0.2.0](sdk/README.md#mac-与-windows-共用发行包) | **2026-12-16 同版本更新。** SDK 和 Creator Kit 的发行包改为 `sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip`。解压目录同步带版本，`VERSION.txt` 记录版本和 AAR 校验值。 | macOS 验证两个发行包的目录、版本和 AAR 一致性，SDK 示例编译与创作包隔离打包通过。Windows 原生命令待实测。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 新增[发布文件构建](#准备-github-release)，按实际版本输出 Launcher、五款 0.2.0 游戏、Radio Fit 0.5.0、SDK 和 [Creator Kit 0.2.0](sdk/creator/README.md)。同步两份 README 和飞书接入指南。 | 主机回归、macOS 双包隔离测试、七个 APK 的签名和对齐、九个文件的 SHA-256 校验通过。Windows 原生命令与本批实机运行未复测。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 收录 [Fruit Rush 0.2.0](docs/xeo.md#fruit-rush) 原签名 APK，在 All Games 和 Action 提供单人入口，大厅标注 © Camilla Xue。 | 主机回归和 Launcher 构建通过。已核对原包 SHA-256、签名、16 KB 对齐、启动入口、人数、分类及封面。板端启动、返回和真人挥手待验。 |
 
-### 六款游戏完成情况
+### 七款游戏完成情况
 
 | 游戏 | 玩法 | 已验证与待验证 |
 | --- | --- | --- |
@@ -38,6 +39,7 @@
 | [X Dash](docs/x-dash.md) | 单人三跑道，侧移换道、跳矮栏、蹲避高门、收集金币，三颗心和本机最高分 | 已核对实机正面待机、背面跑动和模拟结算。真人跳蹲与避障时机待验 |
 | Everything Drums | 单人自由演奏，在 Party 分类选择游戏 | 已校验原签名、入口和封面，板端已从大厅启动并返回，真人演奏待验 |
 | [Radio Fit](docs/xeo.md#radio-fit) | Sports 分类的单人游戏 | 原签名 APK 已纳入演示包，实机待验 |
+| [Fruit Rush](docs/xeo.md#fruit-rush) · © Camilla Xue | Action 分类，单人限时 60 秒挥手切水果 | 已校验 0.2.0 原包和大厅资源，实机与真人体验待验 |
 
 **阶段结论**　三款运动游戏通过固定版本 AAR 的[公开接口](sdk/README.md)读取主玩家动作。Prism Party 单独读取镜像画面，用画面内的运动区域做多人共同互动。
 
@@ -160,14 +162,14 @@ adb -d shell am start -W -n dev.romlive.debug/.MainActivity --ez paused true
 
 ### 准备 GitHub Release
 
-在已配置工具链的 macOS 仓库根目录运行以下命令。脚本校验锁定 AAR，构建 Launcher 和四款源码游戏，核对并复制两款原签名 APK，再打包 SDK 和 Creator Kit。仅生成本地文件，上传由发布者完成。
+在已配置工具链的 macOS 仓库根目录运行以下命令。脚本校验锁定 AAR，构建 Launcher 和四款源码游戏，核对并复制三款原签名 APK，再打包 SDK 和 Creator Kit。仅生成本地文件，上传由发布者完成。
 
 ```sh
 python3 -B shared/release.py
 (cd build/release && shasum -a 256 -c SHA256SUMS)
 ```
 
-仅选择 `build/release/` 内的文件。七个 APK 按各自清单的版本命名。`sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部九个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
+仅选择 `build/release/` 内的文件。八个 APK 按各自清单的版本命名。`sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部十个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
 
 本地编译的 APK 沿用调试签名。内部试用包仅供获授权人员使用，公开发布前请核实模型、运行库、品牌素材和第三方 APK 的分发许可。
 

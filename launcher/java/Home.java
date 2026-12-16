@@ -17,7 +17,7 @@ public final class Home extends Shell {
     private static final int[] BOTTOM={0xff130d28,0xff200f2e,0xff171028,0xff100f2c,0xff110d24};
     private static final class Card {
         int theme;
-        String title,component,tag;
+        String title,component,tag,holder;
         Bitmap art;
         Intent launch;
     }
@@ -37,7 +37,7 @@ public final class Home extends Shell {
         prefs=getPreferences(0);
         for(int i=0;i<games.length;i++) {
             Card card=games[i]=new Card();
-            card.theme=i%4; card.title=GAMES[i]; card.tag=TAGS[i];
+            card.theme=i%4; card.title=GAMES[i]; card.tag=TAGS[i]; card.holder=HOLDERS[i];
             card.art=bitmap(ICONS[i]);
         }
         tab=prefs.getInt("tab",0);
@@ -276,6 +276,7 @@ public final class Home extends Shell {
         rect(c,585,687,270,70,20,play?WHITE:0xffeae2ff);
         text(c,play?"Play":"Coming Soon",play?734:720,722,30,DARK);
         if(play){Path tri=new Path();tri.moveTo(663,710);tri.lineTo(663,734);tri.lineTo(682,722);tri.close();p.setColor(DARK);c.drawPath(tri,p);}
+        if(item.holder!=null && !item.holder.isEmpty())text(c,"© "+item.holder,720,784,18,0xffe5dcff);
         if(manage)panel(c);
     }
     private void panel(Canvas c) {

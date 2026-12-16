@@ -13,6 +13,7 @@
 | xeo-x-dash.apk | com.xeo.games.skydash | Little X 单人追尾视角跑酷 |
 | xeo-everything-drums.apk | com.xeo.games.everythingdrums | Party 分类，单人自由演奏，保留创作者原签名 |
 | xeo-radio-fit.apk | com.xeo.games.radiofit | Sports 分类，单人，保留创作者原签名 |
+| xeo-fruit-rush.apk | com.xeo.games.fruitrush | Action 分类，单人限时切水果，保留创作者原签名 |
 
 在仓库的 build 目录或演示包解压目录执行。下列命令适用于仅连接一台 USB 板的环境，多台时把 `-d` 换成 `-s 序列号`。首次通过 Android 界面安装时，在进入玩法后允许使用摄像头。带 `-g` 的调试安装命令会授予相机权限。Radio Fit 首次使用时在板端确认授权。
 
@@ -25,10 +26,11 @@ adb -d install --no-incremental -r -g xeo-hoop-rush.apk
 adb -d install --no-incremental -r -g xeo-x-dash.apk
 adb -d install --no-incremental -r -g xeo-everything-drums.apk
 adb -d install --no-incremental -r xeo-radio-fit.apk
+adb -d install --no-incremental -r xeo-fruit-rush.apk
 adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ```
 
-每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。六款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
+每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。七款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
 
 ## 本版变化
 
@@ -43,7 +45,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 - 点右上角、按 Menu 或 Start，或在顶部选中 Manage Apps 再确认，打开 **Manage Apps**。Add 和 Remove 只控制 **My Apps** 的快捷入口，保留第三方应用与数据。增删操作静音，移动、分类切换、确认、启动和返回各有独立声音。Sound Effects 控制大厅音效。
 - 可选默认桌面入口为 `com.xeo.launcher/.Desktop`，出厂配置禁用。需要桌面模式时可单独执行 `adb -d shell pm enable com.xeo.launcher/.Desktop`，随后在 Android 默认应用设置中选 XEO。恢复时先在系统内选回 Launcher3，再执行 `adb -d shell pm disable com.xeo.launcher/.Desktop`。本轮没有切换默认桌面，也没有锁定系统导航。
 
-## 六款游戏
+## 七款游戏
 
 ### Prism Party
 
@@ -61,6 +63,12 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ### Everything Drums
 
 在 All Games 或 Party 选择 Everything Drums，进入后依照提示选音色、举右手加入。该作品独立安装，使用创作者提交时内置的 SDK 和游戏界面，本轮未重打包。
+
+### Fruit Rush
+
+在 All Games 或 Action 选择 Fruit Rush。单人举右手保持 1 秒或按 OK 开始，60 秒内用任一只手划过水果得分，切中香蕉可获得强化效果。游戏入口为 `com.xeo.FruitRushGame`。
+
+[原签名 APK 0.2.0](../games/fruit-rush/xeo-fruit-rush.apk) 的版权归 Camilla Xue 所有。运行 `./shared/build.sh fruit-rush` 校验并复制原包，再运行 `./shared/build.sh launcher` 更新大厅封面和署名。
 
 ### Radio Fit
 
@@ -101,7 +109,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
 - [派对相机](../games/prism-party/java/Mirror.java)单独处理 Camera2 和 OpenGL ES 3。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.2.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
 - [AAR 锁定文件](../sdk/rom-motion-0.2.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
-- 测试前先安装上述七个 APK，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。cycles.sh 会在 1080p 板端轮流打开游戏、检查相机归属、按 Back 并检查前台窗口和相机释放。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
+- 测试前先安装上述八个 APK，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。cycles.sh 会在 1080p 板端轮流打开游戏、检查相机归属、按 Back 并检查前台窗口和相机释放。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。
 

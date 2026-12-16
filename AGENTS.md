@@ -36,7 +36,7 @@
 ./tests/run.sh          # 主机 C++ 和 Java 回归
 ./sdk/build.sh          # 只生成 SDK AAR
 ./build.sh              # 复用已有 AAR，缺失时构建。共享源码改动需先运行上一行
-./shared/build.sh       # XEO 七个独立 APK。运动游戏校验 sdk/rom-motion-0.2.0.sha256
+./shared/build.sh       # XEO 八个独立 APK。运动游戏校验 sdk/rom-motion-0.2.0.sha256
 adb devices -l
 ./check-board.sh        # 只读检查，连接多台设备时传入目标 USB 序列号
 ```
