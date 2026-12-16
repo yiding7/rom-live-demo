@@ -36,7 +36,7 @@ def build(app, out):
     if (game/"assets").is_dir():
         shutil.copytree(game/"assets",assets,dirs_exist_ok=True)
     motion = out/"motion"
-    digest,aar = Path("sdk/rom-motion-0.2.0.sha256").read_text().split()
+    digest,aar = Path("sdk/rom-motion-0.3.0.sha256").read_text().split()
     if hashlib.sha256(Path(aar).read_bytes()).hexdigest()!=digest:
         sys.exit("Invalid ROM Motion AAR")
     with zipfile.ZipFile(aar) as library:

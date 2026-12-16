@@ -1,4 +1,4 @@
-# ROM Motion Android SDK 0.2.0 · Developer Documentation
+# ROM Motion Android SDK 0.3.0 · Developer Documentation
 
 ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个二维关节、连续控制量和 10 种动作事件**。Android 应用通过 `dev.romlive.motion` 包下的 [MotionCamera](java/MotionCamera.java) 管理采集，通过 [Motion.Listener](java/Motion.java) 接收结果。应用自行绘制场景、处理回合、计时、音效和计分，无需运行 Debug、Launcher 或显示相机预览。
 
@@ -7,6 +7,7 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 | 需要实现的交互 | 推荐接口 | 使用条件 |
 | --- | --- | --- |
 | 进入、暂停、换人 | `onTracking`、`resetPlayer()` | 仅在 `READY` 时使用输入。主动加入另做持续姿势确认 |
+| 寻找玩家、短暂遮挡和重新加入 | `Motion.FramingPreview`、`PlayerRecovery` | [回合恢复](#短时遮挡与回合恢复)按需接入，取景画面不能参与计分 |
 | 上半身、头图和离场提醒 | `Frame.upperBody`、`Frame.portrait`、`onPlayerLost` | [实时小窗](#实时头像和离场)按需开启，超时回调独立可用 |
 | 飞船跟随、按身体位置换道 | `onFrame` 的 `lateral`、`drop` 或各关节坐标 | 每次有效推理更新，适合连续量和回中判断 |
 | 举手、触碰、下蹲、左移、右移 | `onAction` | 默认启用。触碰需先注册目标，`handArea` 可扩展至估算的手部范围 |
@@ -25,21 +26,21 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 
 ### Mac 与 Windows 共用发行包
 
-从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取发行包。macOS 和 Windows x64 共用以下文件。已有 Android 工程用 `sdk-0.2.0.zip`，希望直接制作游戏用 `creator-kit-0.2.0.zip`，创作包已包含 SDK。两个包都使用同一份 Android AAR。本次同版本构建的 AAR 哈希前缀为 `5a7dd5e4`。旧包 `2dfba916` 已有上半身小窗，尚无找人预览。使用 `98285aab` 的项目可继续读取头图。接入上半身小窗时，Mac 和 Windows 都需同步更新 AAR 与校验文件。完整校验值见[锁定文件](rom-motion-0.2.0.sha256)。
+从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取发行包。macOS 和 Windows x64 共用以下文件。已有 Android 工程用 `sdk-0.3.0.zip`，希望直接制作游戏用 `creator-kit-0.2.0.zip`，创作包已包含 SDK。两个包都使用同一份 Android AAR。本次 0.3.0 构建的 AAR 哈希前缀为 `4374ca14`。旧版 `5a7dd5e4` 已支持找人预览，使用回合恢复需升级。旧包 `2dfba916` 已有上半身小窗，尚无找人预览。使用 `98285aab` 的项目可继续读取头图。接入上半身小窗时，Mac 和 Windows 都需同步更新 AAR 与校验文件。完整校验值见[锁定文件](rom-motion-0.3.0.sha256)。
 
 更新已有 Creator Kit 时，先在新目录解压，保留旧工程、自己的游戏代码、封面、目录条目和本地签名。两个发行包的文件名和解压目录均带版本号。根目录的 `VERSION.txt` 记录 SDK 版本和 AAR 的 SHA-256，创作包还会列出 Creator Kit 版本。
 
 ### macOS 开发机
 
-解压 `sdk-0.2.0.zip`，进入 `ROM-Motion-SDK-0.2.0`，运行 `bash sdk/verify-game.sh`。确认输出 `build/rom-motion-0.2.0.aar: OK` 后再将 AAR 复制到应用工程。
+解压 `sdk-0.3.0.zip`，进入 `ROM-Motion-SDK-0.3.0`，运行 `bash sdk/verify-game.sh`。确认输出 `build/rom-motion-0.3.0.aar: OK` 后再将 AAR 复制到应用工程。
 
 ### Windows 开发机
 
-解压 `sdk-0.2.0.zip` 后，在 ROM-Motion-SDK-0.2.0 目录运行 `.\sdk\verify-game.cmd` 校验 AAR。另可运行 `.\sdk\verify-game.cmd example`，使用 JDK 21 和 Android SDK Platform 36.1 编译 PlayerInput。示例会读取 JAVA_HOME 和 ANDROID_HOME，也可使用 Android Studio 默认安装目录。Mac 与 Windows 开发机共用同一份预编译 AAR，游戏仍在 Android 板端运行。使用 `creator-kit-0.2.0.zip` 自助制作游戏时已附带 AAR。
+解压 `sdk-0.3.0.zip` 后，在 ROM-Motion-SDK-0.3.0 目录运行 `.\sdk\verify-game.cmd` 校验 AAR。另可运行 `.\sdk\verify-game.cmd example`，使用 JDK 21 和 Android SDK Platform 36.1 编译 PlayerInput。示例会读取 JAVA_HOME 和 ANDROID_HOME，也可使用 Android Studio 默认安装目录。Mac 与 Windows 开发机共用同一份预编译 AAR，游戏仍在 Android 板端运行。使用 `creator-kit-0.2.0.zip` 自助制作游戏时已附带 AAR。
 
 ### 添加依赖
 
-将已验证的 `rom-motion-0.2.0.aar` 放入 Android 应用模块的 `libs/`。以下为该模块 `build.gradle.kts` 的相关配置。已采用更高 Java 版本的项目可保留现有设置。
+将已验证的 `rom-motion-0.3.0.aar` 放入 Android 应用模块的 `libs/`。以下为该模块 `build.gradle.kts` 的相关配置。已采用更高 Java 版本的项目可保留现有设置。
 
 ```kotlin
 android {
@@ -54,7 +55,7 @@ android {
 }
 
 dependencies {
-    implementation(files("libs/rom-motion-0.2.0.aar"))
+    implementation(files("libs/rom-motion-0.3.0.aar"))
 }
 ```
 
@@ -194,6 +195,32 @@ public final class MotionActivity extends Activity implements Motion.Listener {
 
 距上次可靠匹配达到 800 ms 会释放跟踪并回到 SEARCH。候选人还未分配 ID 时丢失可直接回到 SEARCH。状态可能跳转，别假设每次都会依次经过全部五种状态。**以状态决定是否可用**，释放时回调可能仍携带上一个 ID。`playerId` 只标识当前实例的一次锁定，不能跨重启识别人。轮流玩时将回合号和当前 ID 绑定，换人调用 `resetPlayer()` 并重新确认。
 
+### 短时遮挡与回合恢复
+
+0.3.0 新增可选的 [PlayerRecovery](java/PlayerRecovery.java)。每个回合用一个实例，在主线程按原顺序转交回调。原有监听器和相机重载仍可用。只替换 AAR 不会改变已有游戏自己的加入规则。完整示例见 [PlayerInput](example/PlayerInput.java)。
+
+| 场景 | 游戏处理 |
+| --- | --- |
+| 初次 READY | 从第一帧开始收到 `ACTIVE`。需要举手加入的游戏自行检查首次加入，不把站立校准算作加入。 |
+| HOLD | 立即暂停模拟、计时和得分，保留本局分数与已加入状态。清除待处理动作和未完成的加入进度。 |
+| 原 ID 在 800 ms 前恢复 | `RESUMED` 只出现一帧。重新记录手腕等位置，时间增量置零。下一帧再挥拍、接球或计分。即使没有 HOLD 回调，间隔达到 150 ms 也会切断旧轨迹。 |
+| 距上次可靠匹配达到 800 ms、换 ID 或保留本局暂停 | 停止输入并显示镜像取景。重新 READY 后，右腕 10 不低于右肩 6、两点分数均至少 0.5 持续 1 秒，或按 OK 调用 `confirm()`。确认帧为 `CONFIRMED`，与恢复帧一样只重建轨迹。 |
+| 新局或轮流交接 | 调用 `reset()` 并配合相机的 `resetPlayer()`，清掉旧玩家的动作、图像和本局加入标记。 |
+
+```java
+final PlayerRecovery turn = new PlayerRecovery();
+// onTracking(state, id, reason)
+turn.onTracking(state, id);
+// onPlayerLost(id)
+turn.onPlayerLost(id);
+// onFrame(frame)
+PlayerRecovery.Step step = turn.onFrame(frame);
+// onAction(event)
+if (turn.allows(event)) handleAction(event);
+```
+
+把上面各行放到对应回调。渲染时用 `active()` 判断是否有可用玩家。仅在 `ACTIVE` 处理连续动作，遇到 `BLOCKED` 丢弃该帧。用 `needsConfirmation()` 显示返回提示，`progress()` 绘制举手进度。在相机停止前调用 `suspend()` 保留回合。跟踪 ID 只用于本次锁定，重新确认无法证明是原来的自然人。
+
 ### 实时头像和离场
 
 找人预览独立于关节和动作。调用 `MotionCamera.create(context, inverted, options, listener, preview)` 可传入 `Motion.FramingPreview`，其他重载默认关闭。主线程在同帧动作处理完成后检查 `needed()`。仅在需要取景时返回 true，最多每秒 20 次通过 `onPreview(argb, width, height, timeNs)` 提供转正、去补边、未镜像的画面。720p 输入时为 320×180，未检测到人时也可显示。此回调不能用于加入、计时或得分。
@@ -212,7 +239,7 @@ int[] pixels = new int[Motion.UpperBody.WIDTH * Motion.UpperBody.HEIGHT];
 - 取景跟随双肩和髋部，手腕或肘部伸出时扩大，收手后平滑缩回。遮眼不会停止更新手臂画面。另一人的有效头部关键点进入窗口时该帧不返回图像。游戏应处理空值。初次锁定和校准仍需头脚入镜。
 - 选择 `HEAD` 等同于旧版第四个参数传 `true`。选择 `OFF` 时两项图像字段均为空。切换模式时先释放上一会话，清空缓存并重新创建相机。主玩家跟踪、动作和离场事件独立于图像模式。
 
-使用 [锁定文件](rom-motion-0.2.0.sha256) 对应的 AAR。2026-12-15 的同版本包未包含这组接口。SDK 复用推理输入缓冲，不再申请相机或运行面部模型。只有 READY 才可能收到头像。按当前锁定的原始检测和同帧双眼位置裁剪，双眼无效、越界或裁剪框中出现其他检测的头部关键点时，`frame.portrait` 为 `null`，可回退到图标。关闭功能也返回 `null`。
+使用 [锁定文件](rom-motion-0.3.0.sha256) 对应的 AAR。2026-12-15 的 0.2.0 包未包含这组接口。SDK 复用推理输入缓冲，不再申请相机或运行面部模型。只有 READY 才可能收到头像。按当前锁定的原始检测和同帧双眼位置裁剪，双眼无效、越界或裁剪框中出现其他检测的头部关键点时，`frame.portrait` 为 `null`，可回退到图标。关闭功能也返回 `null`。
 
 - `Motion.Portrait.SIZE` 为 64。以 `portrait.copyArgb(int[] dst)` 复制 4096 个按行排列的 ARGB 像素，可用 `bitmap.setPixels(dst, 0, 64, 0, 0, 64, 64)` 更新小图。来源为转正后 640×360 的有效区域，远距离清晰度受限。
 - `portrait.x`、`portrait.y` 是未镜像的裁剪中心，范围 0～1。所属帧的 `playerId` 和 `timeNs` 同时标识图像和骨骼。位置条可用双髋 11、12 的平均 x，镜像时取 `1 - x`，头像也仅水平翻转一次。
@@ -254,7 +281,7 @@ int[] pixels = new int[Motion.UpperBody.WIDTH * Motion.UpperBody.HEIGHT];
 
 ### 示例 · 右手齐肩保持一秒加入
 
-`HAND_RAISE` 对高度和时长的要求与加入动作不同。下面的类可直接作为 `Motion.Listener` 验证加入，或把相同逻辑合入已有监听器。每次进入 READY 后，右腕连续不低于右肩满一秒才调用一次 `joined.run()`。在主线程中传入开始倒计时的函数。若需要同一位玩家重新确认，可在新回合主动调用 `reset()`。
+`HAND_RAISE` 对高度和时长的要求与加入动作不同。这个示例仅用于首次加入。局内恢复交给 `PlayerRecovery`，避免重复要求举手。下面的类可直接作为 `Motion.Listener` 验证加入，或把相同逻辑合入已有监听器。每次进入 READY 后，右腕连续不低于右肩满一秒才调用一次 `joined.run()`。在主线程中传入开始倒计时的函数。若需要同一位玩家重新确认，可在新回合主动调用 `reset()`。
 
 ```java
 package demo.consumer;
@@ -358,7 +385,7 @@ targetRadius = radiusPx / H
 
 ### 触发与复位
 
-下列数值对应 0.2.0 实现，供调试和交互设计参考。公开 API 不提供修改这些阈值的开关。肩宽和躯干长度取自站立基线。
+下列数值对应 0.3.0 实现，供调试和交互设计参考。公开 API 不提供修改这些阈值的开关。肩宽和躯干长度取自站立基线。
 
 | Motion.Action | 触发条件 | 如何再次触发 |
 | --- | --- | --- |
@@ -406,16 +433,16 @@ targetRadius = radiusPx / H
 
 ### 构建与版本
 
-当前联调组合为 ROM Motion SDK 0.2.0、ROM Live Debug 0.8.0、XEO Launcher 0.2.0，独立编号。Strike Club、Hoop Rush 和 X Dash 使用同一份 AAR。Debug 额外使用内部接口显示预览和诊断数据，游戏只依赖公开的 `MotionCamera`、`Motion` 及其嵌套类型。内部验证版尚未承诺跨版本二进制兼容。
+当前联调组合为 ROM Motion SDK 0.3.0、ROM Live Debug 0.8.0、XEO Launcher 0.2.0，独立编号。Strike Club、Hoop Rush 和 X Dash 使用同一份 AAR。Debug 额外使用内部接口显示预览和诊断数据，游戏只依赖公开的 `MotionCamera`、`Motion`、`PlayerRecovery` 及其嵌套类型。内部验证版尚未承诺跨版本二进制兼容。
 
 在 ROM Live 仓库根目录执行以下命令。已有验收包时直接校验。[构建脚本](build.sh)需要 Android SDK、NDK 和 CMake，详见[仓库构建说明](../README.md#构建和安装)。仅在维护 SDK 或缺少产物时重建，修改共享源码后需显式重建。
 
 ```sh
-./sdk/verify-game.sh    # 校验 build/rom-motion-0.2.0.aar，缺少时会先构建
+./sdk/verify-game.sh    # 校验 build/rom-motion-0.3.0.aar，缺少时会先构建
 ./tests/run.sh          # 主机合成动作、跟踪和几何等回归
 ```
 
-当前 [SHA-256 锁定值](rom-motion-0.2.0.sha256) 为 `5a7dd5e4f30c8062c5864bf5172d472b2b5fb0c6556561cf9b9481f58be26694`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
+当前 [SHA-256 锁定值](rom-motion-0.3.0.sha256) 为 `4374ca14323f5860fb16c01ed40bd0448c9895f47e22c7ffd30f3de81d7cbba7`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
 
 ### 排查常见问题
 
@@ -440,7 +467,9 @@ adb -d shell am instrument -w dev.romlive.debug.posecheck/dev.romlive.debug.Cont
 
 `SdkCheck` 使用公开接口验证无预览启停。`PoseCheck` 检查样图、NPU、跟踪和绘制。`ControlsCheck` 在暂停采集时注入合成关节验证控件和事件。核对 `summary=PASS`。真人另测动作正反例、遮挡、快速挥手、换人、前后台和连续多局，分别记录漏判、误触、重复计分和恢复时间。
 
-**2026-12-16 · 主机回归**　合成 RGB 与关节验证了颜色、方向、补边、检测排序变化、遮挡、超时通知和重返确认。板端测试包已编译，真人头像清晰度、同框重叠和性能待验。
+**2026-12-16 · 0.3.0 主机回归**　覆盖 HOLD、无状态通知的断帧、149/150/799/800 ms 边界、换人、手势中断、手动确认与首帧事件过滤。新版尚未上板。
+
+**2026-12-16 · 0.2.0 主机回归**　合成 RGB 与关节验证了颜色、方向、补边、检测排序变化、遮挡、超时通知和重返确认。板端测试包已编译，真人头像清晰度、同框重叠和性能待验。
 
 **2026-12-15 · 0.2.0 记录**（旧 AAR 的 SHA-256 前缀为 `dcf9826c`）　两轮无预览启停分别处理 102、101 帧。合成动作、YUV 裁剪、300 帧回放、面部和控件回归通过。三款运动游戏通过模拟结算。此前连续启停与返回大厅测试第 17 轮发生板端冻结，原因待查，尚未完成 20 轮复测。真人运动识别精度和长期稳定性仍需验收，详见[版本记录](../README.md#版本与完成情况)。
 

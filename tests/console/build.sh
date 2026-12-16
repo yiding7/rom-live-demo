@@ -8,7 +8,7 @@ TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
 OUT="$(mktemp -d "$PWD/build/console.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
-unzip -p build/rom-motion-0.2.0.aar classes.jar > "$OUT/sdk.jar"
+unzip -p build/rom-motion-0.3.0.aar classes.jar > "$OUT/sdk.jar"
 mkdir "$OUT/target" "$OUT/classes"
 javac --release 11 -classpath "$JAR:$OUT/sdk.jar" -d "$OUT/target" shared/{java,game,sport}/*.java
 javac --release 11 -classpath "$JAR:$OUT/sdk.jar:$OUT/target" -d "$OUT/classes" tests/console/Check.java

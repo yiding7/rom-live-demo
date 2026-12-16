@@ -65,7 +65,7 @@ else
     java -cp "$out/tool:$classpath" GameDex "$original" "$activity" "$out/tool/guest.dex"
   fi
   ./sdk/verify-game.sh
-  unzip -q build/rom-motion-0.2.0.aar -d "$out/motion"
+  unzip -q build/rom-motion-0.3.0.aar -d "$out/motion"
   cp -R "$out/motion/assets/." "$out/assets/"
   cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
   deps+=("$out/motion/classes.jar")

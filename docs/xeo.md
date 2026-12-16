@@ -185,8 +185,8 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 
 - 运行 `./shared/package.sh` 可将已有签名安装包、操作说明和 SHA-256 清单打包到 `build/xeo-demo.zip`。开发用 AAR 单独保留在 build 目录。
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
-- [派对相机](../games/prism-party/java/Mirror.java)处理 Camera2 和 OpenGL ES 3。[预览适配器](../sdk/preview/PreviewTracking.java) 在镜像流关闭 Image 前提交同帧像素，由 AAR 的 LivePose 与 MotionProcessor 处理。该适配器依赖固定版本的内部接口，仅随 Prism Party 编译。未改动公共 AAR。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.2.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
-- [AAR 锁定文件](../sdk/rom-motion-0.2.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
+- [派对相机](../games/prism-party/java/Mirror.java)处理 Camera2 和 OpenGL ES 3。[预览适配器](../sdk/preview/PreviewTracking.java) 在镜像流关闭 Image 前提交同帧像素，由 AAR 的 LivePose 与 MotionProcessor 处理。该适配器依赖固定版本的内部接口，仅随 Prism Party 编译。未改动公共 AAR。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.3.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
+- [AAR 锁定文件](../sdk/rom-motion-0.3.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
 - 测试前确保十一款游戏在大厅可用，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。
 - cycles.sh 加 `--menus` 时逐项检查启动入口、Back 返回和相机空闲状态。默认模式还会进入玩法并检查相机归属和释放，需要先在板上授权。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。

@@ -31,7 +31,7 @@ for path in [
     "shared/sport/sky.frag", "shared/sport/sky.vert", "shared/sport/FramingView.java"
 ]:
     files[path] = (root / path).read_bytes()
-for name in ("Motion.java", "MotionCamera.java"):
+for name in ("Motion.java", "MotionCamera.java", "PlayerRecovery.java"):
     files["sdk/api/"+name] = (root/"sdk/java"/name).read_bytes()
 for path in [
     "先读我.txt", "README.md", "sdk/README.md", "sdk/game-guide.md", "sdk/verify-game.sh",
@@ -79,7 +79,7 @@ sdk = {name:files[name] for name in (aar,lock,"sdk/example/PlayerInput.java",
                                     "sdk/verify-game.cmd","sdk/verify-game.sh")}
 sdk["VERSION.txt"]=sdk_info.encode()
 sdk["README.md"]=(kit/"sdk-start.md").read_bytes()
-for name in ("AndroidManifest.xml","proguard.txt","java/Motion.java","java/MotionCamera.java"):
+for name in ("AndroidManifest.xml","proguard.txt","java/Motion.java","java/MotionCamera.java","java/PlayerRecovery.java"):
     sdk["sdk/"+name]=(root/"sdk"/name).read_bytes()
 doc=(root/"sdk/README.md").read_text(encoding="utf-8").split("## 验证\n")[0]
 # Remove links to full-repository sources that are deliberately absent from this archive.

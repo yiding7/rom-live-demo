@@ -34,5 +34,5 @@ cp build/native/libromprobe.so build/native/librompose.so .local/pose/librknnrt.
 cp .local/pose/{pose.rknn,LICENSE-runtime,LICENSE-model-repo} "$OUT/assets/"
 cp sdk/{AndroidManifest.xml,proguard.txt} "$OUT/"
 (cd "$OUT" && export TZ=UTC && find AndroidManifest.xml proguard.txt classes.jar jni assets -type f -exec touch -t 202612150000 {} + && find AndroidManifest.xml proguard.txt classes.jar jni assets -type f | LC_ALL=C sort | zip -Xq motion.aar -@)
-mv "$OUT/motion.aar" build/rom-motion-0.2.0.aar
-echo "OK  build/rom-motion-0.2.0.aar"
+mv "$OUT/motion.aar" build/rom-motion-0.3.0.aar
+echo "OK  build/rom-motion-0.3.0.aar"

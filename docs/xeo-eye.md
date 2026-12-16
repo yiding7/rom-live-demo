@@ -1,6 +1,6 @@
 # XEO Eye 0.1.0 · 小圆屏开发与更新
 
-适用微雪 [ESP32-C3-LCD-0.71](https://docs.waveshare.net/ESP32-C3-LCD-0.71/) 和 Orange Pi 5B / Android 12。当前设备握手为 `XEO-EYE 1 0.1.0 LIVE CUBE`，联调组合为 Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0。
+适用微雪 [ESP32-C3-LCD-0.71](https://docs.waveshare.net/ESP32-C3-LCD-0.71/) 和 Orange Pi 5B / Android 12。当前设备握手为 `XEO-EYE 1 0.1.0 LIVE CUBE`，上次板端联调组合为 Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0。
 
 ## 日常使用
 

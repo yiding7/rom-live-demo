@@ -8,8 +8,8 @@ trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{games,build,sdk}
 cp -R shared launcher "$out/"
 cp games/catalog.json "$out/games/"
-cp sdk/verify-game.sh sdk/rom-motion-0.2.0.sha256 "$out/sdk/"
-cp build/rom-motion-0.2.0.aar "$out/build/"
+cp sdk/verify-game.sh sdk/rom-motion-0.3.0.sha256 "$out/sdk/"
+cp build/rom-motion-0.3.0.aar "$out/build/"
 tool="$PWD/sdk/skills/xeo-motion/scripts/create_game.py"
 cd "$out"
 python3 -B "$tool" echo-beat --name 'Echo Beat' --category Action --category Sports --cover shared/covers/x-dash.jpg

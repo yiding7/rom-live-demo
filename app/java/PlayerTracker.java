@@ -1,11 +1,13 @@
 package dev.romlive.debug;
 
+import dev.romlive.motion.PlayerRecovery;
+
 import java.util.Arrays;
 
 /** Single foreground player, in unmirrored, upright model pixels. One owner (the UI thread). */
 final class PlayerTracker {
     static final int STRIDE=5+17*3;
-    static final long STALE=150_000_000L, LOST=800_000_000L;
+    static final long STALE=PlayerRecovery.GAP_NS, LOST=PlayerRecovery.TIMEOUT_NS;
     private static final long LOCK=500_000_000L, STAND=1_000_000_000L;
     enum State { SEARCH, CANDIDATE, CALIBRATING, READY, HOLD }
     interface Events { void change(State state,int id,String event); }

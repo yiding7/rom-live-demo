@@ -79,7 +79,7 @@ def main(args):
     action = args.pop(0) if args else "check"
     if action not in ("check","prepare","test","new","run","deliver"):
         sys.exit("Use check, prepare, test, new, run or deliver")
-    digest, name = Path("sdk/rom-motion-0.2.0.sha256").read_text().split()
+    digest, name = Path("sdk/rom-motion-0.3.0.sha256").read_text().split()
     if hashlib.sha256(Path(name).read_bytes()).hexdigest()!=digest:
         sys.exit("Invalid ROM Motion AAR")
     settings = find_tools()

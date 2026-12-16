@@ -6,7 +6,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
-if [ ! -f build/rom-motion-0.2.0.aar ]; then
+if [ ! -f build/rom-motion-0.3.0.aar ]; then
   ./sdk/build.sh
 else
   ./prepare-pose.sh
@@ -14,7 +14,7 @@ fi
 ./prepare-face.sh
 OUT="$(mktemp -d "$PWD/build/apk.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
-unzip -q build/rom-motion-0.2.0.aar -d "$OUT/sdk"
+unzip -q build/rom-motion-0.3.0.aar -d "$OUT/sdk"
 "$TOOLS/aapt2" compile --dir app/res -o "$OUT/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest app/AndroidManifest.xml -o "$OUT/app.apk" "$OUT/res.zip"
 mkdir -p "$OUT/classes"

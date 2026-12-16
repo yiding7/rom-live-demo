@@ -24,7 +24,7 @@ description: 在 XEO Creator Kit 内根据日常语言创意制作或迭代体�
 bash tools/xeo.sh new <id> --name "<英文名>" --cover <封面.jpg> --category <Party或Sports或Action>
 ```
 
-脚本只建下蹲练习模板。根据创意实际改写 games/<id>/java 下的玩法、反馈、画面、暂停、结算与再来，避免只改名。可参考 games/star-scoop/java 和 shared/sport/Sport.java。使用公开的 ROM Motion 0.2.0 与现有外壳，避免修改 SDK。模板未提供原生 Bullet。
+脚本只建下蹲练习模板。根据创意实际改写 games/<id>/java 下的玩法、反馈、画面、暂停、结算与再来，避免只改名。可参考 games/star-scoop/java 和 shared/sport/Sport.java。使用公开的 ROM Motion 0.3.0 与现有外壳，避免修改 SDK。模板未提供原生 Bullet。
 
 仅一位独立主玩家，多人可轮流。READY 后右腕 10 不低于右肩 6、两点分数均至少 0.5，连续 1 秒确认参与。缺点、换人、离开 READY、时间回退或间隔达到 150 ms 时清空进度。离场暂停计时计分。局内优先用身体，英文大字，默认隐藏骨骼，不存玩家影像。
 

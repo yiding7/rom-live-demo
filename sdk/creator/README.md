@@ -1,10 +1,10 @@
 # XEO Creator Kit 0.2.0
 
-用中文描述玩法，让 AI 制作、测试并打包一款体感游戏。Windows x64 和 macOS 共用 **`creator-kit-0.2.0.zip`**，已包含 ROM Motion SDK 0.2.0、制作工具和 Star Scoop 示例。电脑负责制作，游戏运行在接有 USB 摄像头的 Orange Pi 5B（Android 12）。生成 APK 无需连接游戏机。
+用中文描述玩法，让 AI 制作、测试并打包一款体感游戏。Windows x64 和 macOS 共用 **`creator-kit-0.2.0.zip`**，已包含 ROM Motion SDK 0.3.0、制作工具和 Star Scoop 示例。电脑负责制作，游戏运行在接有 USB 摄像头的 Orange Pi 5B（Android 12）。生成 APK 无需连接游戏机。
 
 ## 打开项目
 
-1. 从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取创作包，完整解压到可写的新目录。Windows 建议使用短路径，如 `C:\XEO`。已有 Android 工程只需接入动作能力时，可单独下载 `sdk-0.2.0.zip`。
+1. 从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取创作包，完整解压到可写的新目录。Windows 建议使用短路径，如 `C:\XEO`。已有 Android 工程只需接入动作能力时，可单独下载 `sdk-0.3.0.zip`。
 2. 用 Codex 或团队允许的 AI 编程助手打开整个 `XEO-Creator-Kit-0.2.0` 文件夹。根目录应有 `AGENTS.md`、`games`、`tools` 和 `VERSION.txt`。这个文件记录创作包版本、SDK 版本和 AAR 的 SHA-256。
 3. 允许助手在项目内修改文件和执行命令。可以先试试这段话。
 

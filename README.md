@@ -6,7 +6,7 @@
 
 ## 版本与完成情况
 
-截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，Juggle Pop! 原版为 0.7.0、LIVE 版为 0.8.0，其余九款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.3.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，Juggle Pop! 原版为 0.7.0、LIVE 版为 0.8.0，其余九款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- |
@@ -39,6 +39,7 @@
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** SDK 0.2.0 提供上半身小窗、找人取景和镜像帧接入，补充可复用的头像与玩家会话状态。 | 主机合成裁剪、取景和跟踪测试通过。现场表现见后续游戏记录。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** Hoop Rush、Strike Club 0.2.0 更新物理反馈和运动音效。 | 主机物理回归通过，真人投篮与保龄球手感待验。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** Half Duel 0.2.0 仅保留新版原签名 APK（SHA-256 前缀 <code>c8ff9fc6</code>），© Hope Zhou。 | 签名、入口、版本、双人元数据、封面及哈希已核对。新版未上板。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.3.0](sdk/README.md#短时遮挡与回合恢复) | **2026-12-16 SDK 升级。** 新增公开的 PlayerRecovery，提供同人短时恢复、超时确认和首帧事件过滤，Creator Kit 0.2.0 同步锁定 AAR `4374ca14`。 | 主机回归、AAR 校验、Debug 构建、Mac 独立示例和创作包测试通过。新版未上板。 |
 
 ### 十一款游戏完成情况
 
@@ -186,7 +187,7 @@ python3 -B shared/release.py
 (cd build/release && shasum -a 256 -c SHA256SUMS)
 ```
 
-仅选择 `build/release/` 内的文件。十二个 APK 按各自清单的版本命名。六个本地头像版单独保存在 `build/tracked/`，不进入发布目录。`sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部十四个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
+仅选择 `build/release/` 内的文件。十二个 APK 按各自清单的版本命名。六个本地头像版单独保存在 `build/tracked/`，不进入发布目录。`sdk-0.3.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部十四个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
 
 本地编译的 APK 沿用调试签名。内部试用包仅供获授权人员使用，公开发布前请核实模型、运行库、品牌素材和第三方 APK 的分发许可。
 
@@ -272,4 +273,4 @@ python firmware/xeo-eye/eye.py check-cube
 adb -d logcat -T 1 -s RomEvent
 ```
 
-仅构建 SDK 使用 `./sdk/build.sh`，输出 `build/rom-motion-0.2.0.aar`。调试 APK 由 `./build.sh` 构建，优先沿用已有 0.2.0 AAR，缺少时自动构建。如果修改了 SDK 或共享源文件，需先显式运行 `./sdk/build.sh`。测试包按 [v0.5 复测说明](docs/pose-v05.md) 安装，测试项见 [SDK 验证](sdk/README.md#验证)。后续游戏样例只需依赖选定版本和[公开接口](sdk/example/PlayerInput.java)。
+仅构建 SDK 使用 `./sdk/build.sh`，输出 `build/rom-motion-0.3.0.aar`。调试 APK 由 `./build.sh` 构建，优先沿用已有 0.3.0 AAR，缺少时自动构建。如果修改了 SDK 或共享源文件，需先显式运行 `./sdk/build.sh`。测试包按 [v0.5 复测说明](docs/pose-v05.md) 安装，测试项见 [SDK 验证](sdk/README.md#验证)。后续游戏样例只需依赖选定版本和[公开接口](sdk/example/PlayerInput.java)。
