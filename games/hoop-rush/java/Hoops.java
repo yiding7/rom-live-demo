@@ -9,8 +9,9 @@ public final class Hoops extends Sport {
     private int streak,points;
     private float left,flight,aim,move,swish;
     private boolean inAir,hit;
+    @Override String extraSounds(){return "shoot rim board bounce net swish";}
     void configure(){
-        playerBadge=true;
+        playerBadge=true;arena.basketball=true;
         name="Hoop Rush";subtitle="60 seconds each    /    1–3 players";
         options=new String[]{"1 Player","2 Players","3 Players"};
         instruction="Hold your hands near your chest. Reach up to shoot!";
@@ -37,22 +38,32 @@ public final class Hoops extends Sport {
         float side=(aim+e.direction*.32f);
         side*=Math.abs(side)<.24f?.29f:.84f;
         float depth=(e.strength-.52f)*.48f;
-        Physics.launch(arena.world,x,(side-x)/t,1.33f/t+4.905f*(t+.00833f),-(5+depth)/t);
+        Physics.launch(arena.world,x,(side-x)/t,1.33f/t+4.905f*(t+.00833f),-(5+depth)/t,0);
         inAir=true;
         eye.state.event("SHOT");
-        sound("launch");
+        cue("shoot",.87f,.88f+.22f*e.strength,false);
+        if(!silent)android.util.Log.i("XeoSport","shoot strength="+e.strength);
     }
     void advance(float dt){
         left=Math.max(0,left-dt);
         swish=Math.max(0,swish-dt);
         if(inAir){
             flight+=dt;
-            boolean through=Physics.update(arena.world,dt,arena.poses)==1;
+            int result=Physics.update(arena.world,dt,arena.poses);
+            float gain=Physics.gain(result);
+            if((result&Physics.RIM)!=0)cue("rim",gain,1.09f-.16f*gain,false);
+            if((result&Physics.BOARD)!=0)cue("board",gain,.91f+.11f*gain,false);
+            if((result&Physics.FLOOR)!=0)cue("bounce",gain*.68f,1,false);
+            if((result&Physics.NET)!=0)cue("net",.74f,1,false);
+            if((result&Physics.CLEAN)!=0)cue("swish",.96f,1,false);
+            if(!silent && (result&0xffc00)!=0)android.util.Log.i("XeoSport","court events="+Integer.toHexString(result&0xffc00));
+            boolean through=(result&Physics.SCORE)!=0;
             if(through && !hit){
                 hit=true;swish=.38f;scores[player]+=points;made[player]++;
                 longest[player]=Math.max(longest[player],++streak);
                 eye.state.event(streak>=3?"STREAK":"SCORE");
-                notice("+"+points+"   /   "+streak+" in a row",true);
+                message=((result&Physics.CLEAN)!=0?"SWISH!   ":"")+"+"+points+"   /   "+streak+" in a row";
+                messageTime=1.05f;
             }
             if(flight>1.85f || (hit && flight>1.56f)){
                 if(!hit){streak=0;notice("Try again",false);eye.state.event("MISS");}
@@ -112,18 +123,26 @@ public final class Hoops extends Sport {
         a.box(0,3.3f,-5.29f,.605f,.435f,.018f,INK);
         a.box(0,3.05f,-5.27f,.12f,.05f,.12f,PINK);
         a.hoop(0,3.05f,-5,.24f,0xffff3a12);
-        for(int i=0;i<14;i++){
-            double t=i*Math.PI/7;
-            float x=(float)Math.cos(t),z=(float)Math.sin(t);
+        // Diamond net anchored to the rim. The lower loops stretch and recoil on a make.
+        float pull=swish/.38f;
+        for(int i=0;i<12;i++){
             for(int j=0;j<4;j++){
-                float r=.235f-.023f*j;
-                a.post(x*r,2.996f-.094f*j-swish*.20f,-5+z*r,.006f,.11f,IVORY);
+                double t=(i+.5*(j%2))*Math.PI/6;
+                float v=j*.25f,w=v+.25f;
+                float r=.236f-.096f*v+.036f*pull*v;
+                float next=.236f-.096f*w+.036f*pull*w;
+                float h=.42f+.12f*pull;
+                float x=r*(float)Math.cos(t),z=-5+r*(float)Math.sin(t);
+                for(int side=-1;side<=1;side+=2){
+                    double b=t+side*Math.PI/12;
+                    a.cord(x,3.04f-h*v,z,next*(float)Math.cos(b),3.04f-h*w,-5+next*(float)Math.sin(b),IVORY);
+                }
             }
         }
-        for(int j=0;j<3;j++)a.hoop(0,2.93f-j*.12f-swish*.2f,-5,.21f-j*.028f,IVORY);
         int pose=inAir?0:-1;
-        float x=inAir?0:move*.64f,y=inAir?0:1.4f,z=inAir?0:.20f;
+        float lift=inAir?1-ease(flight/.105f):1;
+        float x=inAir?0:move*.64f,y=inAir?-.25f*lift:1.47f,z=.43f*lift;
         a.draw(BALL,-1,inAir?a.poses[12]:x,.013f,inAir?a.poses[14]:z,.19f,.005f,.16f,0xff174473,0,0);
-        a.surface(BALL,pose,x,y,z,.12f,.12f,.12f,0xffff7918,0,0,2);
+        a.surface(LEATHER,pose,x,y,z,.12f,.12f,.12f,0xffee681b,21,2,2);
     }
 }

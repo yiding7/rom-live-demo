@@ -20,11 +20,27 @@ void main(){
         base+=.065*sin(17.*local.y+sin(local.x*6.)*3.+4.*local.z)*vec3(.55,.75,1.);
     } else if(material==2){ // pebbled leather with seams in ball space
         vec3 q=normalize(local);
-        float curve=abs(abs(q.y)-.52-.23*q.x*q.x);
-        float seam=min(min(abs(q.z),abs(q.x)),curve);
-        base=mix(vec3(.12,.045,.036),base,smoothstep(.012,.028,seam));
-        base*=.94+.06*sin(q.x*160.)*sin(q.y*160.);
-        shine=.24;
+        // Recessed channels, raised lips and a staggered leather grain, in object space.
+        float seam=min(min(abs(q.x),abs(q.y)),abs(abs(q.z)-.58+.28*q.y*q.y));
+        float aa=min(.025,fwidth(seam)*.65);
+        float leather=smoothstep(.018-aa,.027+aa,seam);
+        float edge=exp(-pow(abs(seam-.037)*77.,2.));
+        vec2 uv=vec2(atan(q.z,q.x),asin(clamp(q.y,-1.,1.)))*vec2(29.92,32.);
+        float detail=1.-smoothstep(.18,.7,max(fwidth(uv.x),fwidth(uv.y)));
+        uv.x+=.5*mod(floor(uv.y),2.);
+        vec2 cell=fract(uv)-.5;
+        float bump=1.-smoothstep(.22,.52,length(cell));
+        float grain=(bump-.55)*detail;
+        float height=leather*.033+edge*.007+.004*grain*leather;
+        vec3 tx=dFdx(normal),ty=dFdy(normal);
+        vec3 slope=cross(ty,normal)*dFdx(height)+cross(normal,tx)*dFdy(height);
+        float area=dot(tx,cross(ty,normal));
+        vec3 relief=slope*sign(area)/max(abs(area),.000001);
+        normal=normalize(normal-.48*relief);
+        spec=max(0.,dot(normal,normalize(light+viewDir)));
+        base=mix(vec3(.055,.028,.019),base*(.94+.22*grain+.12*edge),leather);
+        base*=.9+.1*smoothstep(.024,.063,seam);
+        shine=mix(.09,.26+.07*grain,leather);
     } else if(material==3){ // Pearl shell and a physical X-shaped well
         float inset=max(0.,1.-length(local));
         float wall=smoothstep(.004,.055,inset);

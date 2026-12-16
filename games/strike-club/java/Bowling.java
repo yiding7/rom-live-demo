@@ -8,7 +8,18 @@ public final class Bowling extends Sport {
     private final TenPin[] cards=new TenPin[4];
     private int missing;
     private float flight,aim,delay;
-    private boolean rolling;
+    private boolean rolling,impacted;
+    private int rumble;
+    private float speed,settle;
+    @Override String extraSounds(){return "wood roll pins clack gutter";}
+    private void stopRoll(){
+        stopSound(rumble);rumble=0;
+    }
+    @Override void disconnect(){stopRoll();super.disconnect();}
+    @Override public void onTracking(Motion.State state,int id,String reason){
+        super.onTracking(state,id,reason);
+        if(state!=Motion.State.READY)stopRoll();
+    }
     void configure(){
         playerBadge=true;
         name="Strike Club";subtitle="Ten-pin bowling    /    1–4 players";
@@ -21,7 +32,7 @@ public final class Bowling extends Sport {
         arena.scene=this::render;
     }
     private void resetLane(){
-        flight=0;rolling=false;
+        stopRoll();flight=settle=0;rolling=impacted=false;
         arena.reset(false,missing);
     }
     void inputs(Motion.Event event){
@@ -29,9 +40,11 @@ public final class Bowling extends Sport {
         float start=aim*.38f;
         float end=aim*.56f+event.direction*.26f;
         if(Math.abs(end)<.13f)end=.053f*(end<0?-1:1);
-        float speed=7.8f+4.8f*event.strength;
-        Physics.launch(arena.world,start,(end-start)*speed/17.2f,0,-speed);
-        rolling=true;flight=0;sound("launch");
+        speed=5.15f+2.10f*event.strength;
+        float spin=Math.max(-1,Math.min(1,(event.hand==Motion.Hand.LEFT?-.52f:.52f)-event.direction*.65f));
+        Physics.launch(arena.world,start,(end-start)*speed/17.2f,0,-speed,spin);
+        rolling=true;flight=0;cue("wood",.83f,.92f+event.strength*.12f,false);
+        if(!silent)android.util.Log.i("XeoSport","roll speed="+speed+" spin="+spin);
     }
     void advance(float dt){
         if(delay>0){
@@ -41,8 +54,24 @@ public final class Bowling extends Sport {
         }
         if(!rolling){aim=Math.max(-1,Math.min(1,offset));return;}
         flight+=dt;
-        int knocked=Physics.update(arena.world,dt,arena.poses);
-        if(flight<3.6f && !(flight>2.85f && arena.poses[14]<-19))return;
+        int result=Physics.update(arena.world,dt,arena.poses);
+        int knocked=result & Physics.SCORE;
+        float gain=Physics.gain(result);
+        if((result&(Physics.PIN_HIT|Physics.GUTTER))!=0){
+            stopRoll();impacted=true;
+            boolean pins=(result&Physics.PIN_HIT)!=0;
+            cue(pins?"pins":"gutter",gain,.94f+speed*.012f,false);
+            if(!silent)android.util.Log.i("XeoSport",(pins?"pins":"gutter")+" flight="+flight);
+        }
+        if((result&Physics.CLATTER)!=0)cue("clack",gain*.58f,.87f+.045f*(Integer.bitCount(knocked)%6),false);
+        if(!impacted && flight>.08f && arena.poses[14]>-18.8f){
+            if(rumble==0)rumble=cue("roll",.32f,speed/6.15f,true);
+            volume(rumble,.31f+.17f*clamp(-arena.poses[14]/17));
+        }else stopRoll();
+        // Let the rack settle for a full second after contact, even on a soft throw.
+        if((impacted && arena.poses[14]<-15.8f) || knocked!=0 || arena.poses[14]<-18.7f || settle>0)settle+=dt;
+        if(flight<5.4f && settle<1.18f)return;
+        stopRoll();
         int pins=Integer.bitCount(knocked & ~missing);
         missing|=knocked;
         TenPin t=cards[player];

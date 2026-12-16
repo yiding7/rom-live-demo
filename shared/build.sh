@@ -46,6 +46,7 @@ else
     extra+=(shared/sport/*.java)
     cp shared/sport/*.{vert,frag} "$out/assets/"
     if [ "$app" = strike-club ] || [ "$app" = hoop-rush ]; then
+      python3 -B shared/audio/sports.py "$out/assets" "$app"
       ./shared/physics/build.sh
       cp build/physics/libxeophysics.so "$out/lib/arm64-v8a/"
       cp .local/xeo/bullet/LICENSE.txt "$out/assets/LICENSE-bullet"

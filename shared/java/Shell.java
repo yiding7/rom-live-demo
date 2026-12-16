@@ -47,7 +47,10 @@ public abstract class Shell extends Activity {
         } catch(IOException e) { throw new IllegalStateException(e); }
         pool=new SoundPool.Builder().setMaxStreams(8).setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
-        for(String key:"move row ok launch back brand pop miss win beat".split(" ")) {
+        pool.setOnLoadCompleteListener((soundPool,id,status)->{
+            if(status!=0)android.util.Log.w("XeoAudio","Load failed id="+id+" status="+status);
+        });
+        for(String key:("move row ok launch back brand pop miss win beat "+extraSounds()).trim().split(" ")) {
             try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(key+".wav")) {
                 sounds.put(key,pool.load(fd,1));
             } catch(IOException e) { throw new IllegalStateException(e); }
@@ -76,14 +79,25 @@ public abstract class Shell extends Activity {
         try(InputStream in=getAssets().open(file)) {return BitmapFactory.decodeStream(in);}
         catch(IOException e) {throw new IllegalStateException(e);}
     }
-    int sound(String name) {
-        return silent?0:pool.play(sounds.get(name),.74f,.74f,1,0,1);
+    String extraSounds(){return "";}
+    int sound(String name) {return cue(name,.74f,1,false);}
+    int cue(String name,float volume,float pitch,boolean loop){
+        if(silent)return 0;
+        int stream=pool.play(sounds.get(name),volume,volume,1,loop?-1:0,pitch);
+        if(stream>0 && !extraSounds().isEmpty())android.util.Log.i("XeoAudio","playing "+name);
+        if(stream==0)android.util.Log.w("XeoAudio","Playback unavailable: "+name);
+        return stream;
     }
+    void volume(int stream,float gain){if(stream!=0)pool.setVolume(stream,gain,gain);}
     void stopSound(int id) { if(id!=0) pool.stop(id); }
     void setup() {}
     void enter() {}
     abstract void paint(Canvas c);
+    // Optional common UI for games that own their entire paint/key/tap implementation.
+    void afterPaint(Canvas c){}
     void eyeFrame(){}
+    boolean consumeKey(int k){return false;}
+    boolean consumeTap(float x,float y){return false;}
     abstract void key(int k);
     abstract void tap(float x,float y);
     void swipe(int k){key(k);}
@@ -99,7 +113,10 @@ public abstract class Shell extends Activity {
             ready=true; enter();
         }
         if(repeat!=0 && now>repeatAt) {key(repeat); repeatAt=now+175;}
+        int saved=c.save();
         paint(c);
+        c.restoreToCount(saved);
+        afterPaint(c);
         if(active)eyeFrame();
         if(now-started<2440) c.drawColor((int)((2440-now+started)*255/240)<<24);
     }
@@ -188,7 +205,7 @@ public abstract class Shell extends Activity {
         if(e.getAction()==KeyEvent.ACTION_DOWN && e.getRepeatCount()==0) {
             if(k==4) back(); else if(ready) {
                 if(k>=UP && k<=RIGHT){repeat=k; repeatAt=now+410;}
-                key(k);
+                if(!consumeKey(k))key(k);
             }
         } else if(e.getAction()==KeyEvent.ACTION_UP && k==repeat) repeat=0;
         return true;
@@ -211,7 +228,7 @@ public abstract class Shell extends Activity {
             float dx=x-downX,dy=y-downY;
             if(Math.max(Math.abs(dx),Math.abs(dy))>56)
                 swipe(Math.abs(dx)>Math.abs(dy)?(dx<0?RIGHT:LEFT):(dy<0?DOWN:UP));
-            else tap(x,y);
+            else if(!consumeTap(x,y))tap(x,y);
         }
         return true;
     }
