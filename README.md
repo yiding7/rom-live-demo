@@ -6,7 +6,7 @@
 
 ## 版本与完成情况
 
-截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0**。Radio Fit 为 0.5.0，其余五款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，其余五款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- |
@@ -25,6 +25,8 @@
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#windows-开发机) | **2026-12-16 同版本更新。** 新增 Windows x64 开发入口，交付 [SDK 和 Creator Kit](sdk/game-guide.md#windows-x64) 两个压缩包。创作包共用跨平台编译和签名脚本。AGENTS.md 要求每次更新登记版本与内容。 | macOS 解压、SDK 示例编译、两款游戏签名打包、许可和损坏文件检查通过。Windows 原生命令与首次自动安装待实测。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本上板。** Orange Pi 5B 更新 Launcher、Debug 和四款原有游戏，新增 Everything Drums。五款游戏均为 0.2.0，保留系统默认桌面 Launcher3。 | 七个 APK 的 SHA-256 与本地一致。五款游戏均从大厅打开首页并按 Back 返回。板端报告 0 台相机，实时头像、离场提醒、重入及演奏待接摄像头验证。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#windows-开发机) | **2026-12-16 同版本更新。** 收录 [Radio Fit 0.5.0](docs/xeo.md#radio-fit) 原签名 APK，在 All Games 和 Sports 提供单人入口。确认 Mac 与 Windows 共用同一份 SDK 和同一份 Creator Kit。 | 原包签名、对齐、封面、入口和演示包一致性校验通过。Radio Fit 未上板，联网行为与真人体验待验。 |
+| 0.2.0 | 0.8.0 | [0.2.0](sdk/README.md#mac-与-windows-共用发行包) | **2026-12-16 同版本更新。** SDK 和 Creator Kit 的发行包改为 `sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip`。解压目录同步带版本，`VERSION.txt` 记录版本和 AAR 校验值。 | macOS 验证两个发行包的目录、版本和 AAR 一致性，SDK 示例编译与创作包隔离打包通过。Windows 原生命令待实测。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 新增[发布文件构建](#准备-github-release)，按实际版本输出 Launcher、五款 0.2.0 游戏、Radio Fit 0.5.0、SDK 和 [Creator Kit 0.2.0](sdk/creator/README.md)。同步两份 README 和飞书接入指南。 | 主机回归、macOS 双包隔离测试、七个 APK 的签名和对齐、九个文件的 SHA-256 校验通过。Windows 原生命令与本批实机运行未复测。 |
 
 ### 六款游戏完成情况
 
@@ -155,6 +157,19 @@ adb -d logcat -s RomLive
 adb -d shell am force-stop dev.romlive.debug
 adb -d shell am start -W -n dev.romlive.debug/.MainActivity --ez paused true
 ```
+
+### 准备 GitHub Release
+
+在已配置工具链的 macOS 仓库根目录运行以下命令。脚本校验锁定 AAR，构建 Launcher 和四款源码游戏，核对并复制两款原签名 APK，再打包 SDK 和 Creator Kit。仅生成本地文件，上传由发布者完成。
+
+```sh
+python3 -B shared/release.py
+(cd build/release && shasum -a 256 -c SHA256SUMS)
+```
+
+仅选择 `build/release/` 内的文件。七个 APK 按各自清单的版本命名。`sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部九个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
+
+本地编译的 APK 沿用调试签名。内部试用包仅供获授权人员使用，公开发布前请核实模型、运行库、品牌素材和第三方 APK 的分发许可。
 
 ## 指标口径
 

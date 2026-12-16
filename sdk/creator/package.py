@@ -1,18 +1,24 @@
 """Assemble the Windows and Mac kits from an explicit list, never a working directory."""
 from pathlib import Path
 import hashlib
+import json
 import re
-import shutil
 import tempfile
 import zipfile
 
 kit = Path(__file__).resolve().parent
 root = kit.parents[1]
-aar = "build/rom-motion-0.2.0.aar"
-lock = "sdk/rom-motion-0.2.0.sha256"
-if hashlib.sha256((root / aar).read_bytes()).hexdigest() != (root / lock).read_text().split()[0]:
-    raise SystemExit("Use the verified 0.2.0 AAR")
-files = {}
+versions = json.loads((kit/"versions.json").read_text(encoding="utf-8"))
+sdk_version, kit_version = versions["sdk"], versions["creator-kit"]
+if not all(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v) for v in (sdk_version, kit_version)):
+    raise SystemExit("Expected major.minor.patch release versions")
+aar = f"build/rom-motion-{sdk_version}.aar"
+lock = f"sdk/rom-motion-{sdk_version}.sha256"
+digest, locked_path = (root/lock).read_text().split()
+if locked_path != aar or hashlib.sha256((root/aar).read_bytes()).hexdigest() != digest:
+    raise SystemExit(f"Use the verified {sdk_version} AAR")
+sdk_info = f"ROM Motion SDK {sdk_version}\nAAR SHA-256 {digest}\n"
+files = {"VERSION.txt": f"XEO Creator Kit {kit_version}\n{sdk_info}".encode()}
 for path in [
     aar, lock, "sdk/verify-game.cmd", "sdk/example/PlayerInput.java", "sdk/skills/xeo-motion/assets/Game.java.in",
     "sdk/skills/xeo-motion/agents/openai.yaml", "shared/audio/compose.py",
@@ -28,7 +34,7 @@ for path in [
 for name in ("Motion.java", "MotionCamera.java"):
     files["sdk/api/"+name] = (root/"sdk/java"/name).read_bytes()
 for path in [
-    "先读我.txt", "sdk/README.md", "sdk/game-guide.md", "sdk/verify-game.sh",
+    "先读我.txt", "README.md", "sdk/README.md", "sdk/game-guide.md", "sdk/verify-game.sh",
     "tools/xeo.py", "tools/xeo.cmd", "tools/check.sh", "tools/download.sh", "tools/xeo.sh", "tools/verify.py",
     "tools/test.sh", "tools/RoundTest.java", "tools/handoff.py",
     "games/catalog.json", "games/star-scoop/java/Round.java",
@@ -47,8 +53,10 @@ files[script] = (before + '    print("tools/xeo.cmd deliver" if sys.platform=="w
                  after.replace('    print("./shared/build.sh launcher")\n', '')).encode()
 files[".gitignore"] = b".local/\nbuild/\n*.keystore\n__pycache__/\n.DS_Store\n"
 
-def archive(filename, folder, entries):
-    out = root/"build"/filename
+def archive(product, folder, entries):
+    version = versions[product]
+    out = root/"build"/f"{product}-{version}.zip"
+    folder = f"{folder}-{version}"
     with tempfile.TemporaryDirectory(dir=out.parent) as work:
         temp = Path(work)/out.name
         with zipfile.ZipFile(temp, "w") as z:
@@ -63,14 +71,13 @@ def archive(filename, folder, entries):
                 z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
         temp.replace(out)
     print(out, len(entries), "files")
-    return out
 
-creator=archive("creator-kit.zip","XEO-Creator-Kit",files)
-shutil.copyfile(creator,root/"build/xeo-creator-kit-0.2.0.zip")
+archive("creator-kit","XEO-Creator-Kit",files)
 
 # Standalone consumers only need the AAR, its contract and the sample adapter.
 sdk = {name:files[name] for name in (aar,lock,"sdk/example/PlayerInput.java",
                                     "sdk/verify-game.cmd","sdk/verify-game.sh")}
+sdk["VERSION.txt"]=sdk_info.encode()
 sdk["README.md"]=(kit/"sdk-start.md").read_bytes()
 for name in ("AndroidManifest.xml","proguard.txt","java/Motion.java","java/MotionCamera.java"):
     sdk["sdk/"+name]=(root/"sdk"/name).read_bytes()
@@ -79,4 +86,4 @@ doc=(root/"sdk/README.md").read_text(encoding="utf-8").split("## 验证\n")[0]
 doc=re.sub(r"\[([^\]]+)\]\(([^)]+)\)",lambda m: m[0] if m[2].startswith(("#","https://"))
            or "sdk/"+m[2] in sdk else m[1],doc)
 sdk["sdk/README.md"]=(doc+"## 验证\n\n见[开发包快速接入](../README.md)。\n").encode()
-archive("sdk.zip","ROM-Motion-SDK",sdk)
+archive("sdk","ROM-Motion-SDK",sdk)

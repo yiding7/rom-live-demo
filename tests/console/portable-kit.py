@@ -1,5 +1,6 @@
 """Check both release archives offline, with an installed JDK 21 and Android SDK."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import runpy
@@ -22,18 +23,29 @@ def run(folder,cmd,expected=0,**opts):
     return result.stdout
 
 with tempfile.TemporaryDirectory(prefix="XEO 测试 ",dir=root/"build") as tmp:
-    for name in ("creator-kit.zip","sdk.zip"):
+    versions=json.loads((root/"sdk/creator/versions.json").read_text())
+    folders={}
+    for product,prefix in (("creator-kit","XEO-Creator-Kit"),("sdk","ROM-Motion-SDK")):
+        version=versions[product]
+        name=f"{product}-{version}.zip"
+        folders[product]=Path(tmp)/f"{prefix}-{version}"
         with zipfile.ZipFile(root/"build"/name) as z:
             assert z.testzip() is None
             for path in z.namelist():
+                assert path.startswith(f"{prefix}-{version}/") and ".." not in Path(path).parts
                 assert not path.endswith((".apk",".keystore",".jks")) and ".local/" not in path
                 if path.endswith(".cmd"):
                     assert b"\r\n" in z.read(path) and b"\n" not in z.read(path).replace(b"\r\n",b"")
             z.extractall(tmp)
-    kit=Path(tmp)/"XEO-Creator-Kit"
-    sdk=Path(tmp)/"ROM-Motion-SDK"
-    digest,aar=(root/"sdk/rom-motion-0.2.0.sha256").read_text().split()
-    for folder in (kit,sdk):
+    kit,sdk=folders["creator-kit"],folders["sdk"]
+    digest,aar=(root/f"sdk/rom-motion-{versions['sdk']}.sha256").read_text().split()
+    assert (kit/"VERSION.txt").read_text().splitlines()[0]==f"XEO Creator Kit {versions['creator-kit']}"
+    for product,folder in folders.items():
+        readme=(folder/"README.md").read_text(encoding="utf-8")
+        assert f"{product}-{versions[product]}.zip" in readme
+        assert folder.name in readme and "VERSION.txt" in readme
+        info=(folder/"VERSION.txt").read_text().splitlines()
+        assert info[-2:]==[f"ROM Motion SDK {versions['sdk']}",f"AAR SHA-256 {digest}"]
         assert hashlib.sha256((folder/aar).read_bytes()).hexdigest()==digest
     if windows:
         run(sdk,["cmd.exe","/d","/c","sdk\\verify-game.cmd","example"])

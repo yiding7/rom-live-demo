@@ -1,14 +1,16 @@
-XEO 体感游戏创作包 · Windows x64 和 Mac 内部试用
+XEO 体感游戏创作包 0.2.0 · Windows x64 和 Mac 内部试用
 
 1. 把整个压缩包解压到可写目录。Windows 建议用较短路径，例如 C:\XEO。
-2. 用 Codex 打开解压后的 XEO-Creator-Kit 文件夹，直接描述想做的游戏。
+2. 用 Codex 打开解压后的 XEO-Creator-Kit-0.2.0 文件夹，直接描述想做的游戏。
 3. AI 会检查环境，按需准备工具，制作、测试和打包游戏。首次遇到下载权限或 Android SDK 许可时，请阅读后自己决定。
 4. 完成后打开 AI 给出的 APK 和单款源码包。保留原文件夹和 .local 下的本地签名，便于覆盖安装后续版本。
 
 电脑用于制作游戏，APK 在 Android 游戏机上运行。已经包含 ROM Motion SDK，无需另下 SDK、安装 Skill 或连接游戏机。仅供获授权人员使用。
 
+项目更新和作品迁移见 README.md。版本和 AAR 校验值见 VERSION.txt。
+
 手动检查（可选）
-在 XEO-Creator-Kit 目录打开 PowerShell 或终端。先运行 check，缺少工具时运行 prepare。
+在 XEO-Creator-Kit-0.2.0 目录打开 PowerShell 或终端。先运行 check，缺少工具时运行 prepare。
 Windows    .\tools\xeo.cmd check
 macOS      bash tools/xeo.sh check
 
