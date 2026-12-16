@@ -19,7 +19,9 @@ def checksum(path):
 
 
 def checksums(folder):
-    rows = [f"{checksum(p)}  {p.name}\n" for p in sorted(folder.iterdir()) if p.is_file()]
+    rows = [f"{checksum(p)}  {p.relative_to(folder).as_posix()}\n"
+            for p in sorted(folder.rglob("*"))
+            if p.is_file() and p.name not in ("SHA256SUMS", ".DS_Store")]
     (folder / "SHA256SUMS").write_text("".join(rows), encoding="utf-8")
     return len(rows)
 
@@ -68,18 +70,26 @@ def main():
                 [sys.executable,"-B","sdk/creator/package.py"], ["./firmware/xeo-eye/build.sh"]):
         subprocess.run(cmd, check=True)
 
+    count = package_release(build, tools, release)
+    print(f"Ready: {release.resolve()} ({count} files, SHA256SUMS)")
+
+
+def package_release(build, tools, release):
+    tag = release.name
     with tempfile.TemporaryDirectory(dir=build) as work:
         stage = Path(work) / tag
         extras = stage / "extras"
         extras.mkdir(parents=True)
+        games = stage / "games"
+        games.mkdir()
         stage_apk(tools,build/"xeo-launcher.apk","com.xeo.launcher",stage)
         stage_apk(tools,build/"rom-live-debug.apk","dev.romlive.debug",extras)
         for game in read_games():
             base = "xeo-" + game["id"]
             package = "com.xeo.games." + game["package"]
-            stage_apk(tools,build/(base+".apk"),package,stage)
+            stage_apk(tools,build/(base+".apk"),package,games)
             if game.get("trackedBuild"):
-                stage_apk(tools,build/"tracked"/(base+"-tracked.apk"),package+".tracked",extras)
+                stage_apk(tools,build/"tracked"/(base+"-tracked.apk"),package+".tracked",games)
 
         versions = json.loads(Path("sdk/creator/versions.json").read_text())
         for product in ("sdk", "creator-kit"):
@@ -96,9 +106,9 @@ def main():
             raise ValueError("Invalid XEO Eye firmware")
         shutil.copyfile(firmware,stage/f"xeo-eye-{version}-merged.bin")
         source_zip(stage/f"xeo-source-{tag}.zip",tag)
-        count, optional = checksums(stage), checksums(extras)
+        count = checksums(stage)
         stage.rename(release)
-    print(f"Ready: {release.resolve()} ({count} files, {optional} internal extras, separate SHA256SUMS)")
+    return count
 
 
 if __name__ == "__main__":
