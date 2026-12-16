@@ -7,12 +7,18 @@ from catalog import validate
 
 games=json.loads(Path("games/catalog.json").read_text())
 validate(games,None)
-fruit=next(g for g in games if g["id"]=="fruit-rush")
-assert fruit["rightsHolder"]=="Camilla Xue" and fruit["trackedBuild"] is False
-assert fruit["categories"]==["Action"] and fruit["players"]==fruit["simultaneousPlayers"]==1
-row=games[-1]
+for gid,category in (("fruit-rush","Action"),("coast-rally","Sports")):
+    item=next(g for g in games if g["id"]==gid)
+    assert item["rightsHolder"]=="Camilla Xue" and item["trackedBuild"] is True
+    assert item["categories"]==[category] and item["players"]==item["simultaneousPlayers"]==1
+expected={"everything-drums":"Yong Liu","radio-fit":"Allen Wang","float-friends":"Simon Wei","half-duel":"Hope Zhou","juggle-pop":"Allen Wang"}
+for gid,owner in expected.items():
+    item=next(g for g in games if g["id"]==gid)
+    assert item["rightsHolder"]==owner and item["trackedBuild"]==(gid!="half-duel")
+row=next(g for g in games if g["id"]=="float-friends")
+assert row["categories"]==["Party"] and row["players"]==row["simultaneousPlayers"]==1
 validate([dict(row,categories=["Action","Sports"])],None)
-for change in (dict(name="非英文"),dict(name=""),dict(rightsHolder=""),dict(rightsHolder=None),dict(icon="../out.jpg"),
+for change in (dict(name="非英文"),dict(name=""),dict(rightsHolder=""),dict(rightsHolder=None),dict(trackedBuild=1),dict(icon="../out.jpg"),
                dict(categories=["Adventure"]),dict(categories=["Party","Party"]),
                dict(categories=[]),dict(players=0),dict(simultaneousPlayers=5),
                dict(players=1,simultaneousPlayers=2),dict(players=True)):

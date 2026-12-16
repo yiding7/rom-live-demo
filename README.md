@@ -1,12 +1,12 @@
 # XEO 体感游戏演示与 ROM Live 调试台
 
-面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机负责编译和 USB ADB。小屏单独接入 Mac 时，参见 [XEO Eye 小屏指令](#xeo-eye-小屏指令)启动转发。[XEO 演示指南](docs/xeo.md)包含八个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums、Radio Fit 和 Fruit Rush 的原签名包。
+面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机负责编译和 USB ADB。小屏单独接入 Mac 时，参见 [XEO Eye 小屏指令](#xeo-eye-小屏指令)启动转发。[XEO 演示指南](docs/xeo.md)包含十二个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums、Radio Fit、Float Friends、Half Duel、Juggle Pop!、Fruit Rush 和 Coast Rally 的原签名包。运行 `./shared/build.sh all --tracked` 另生成[可并存的本地头像版](docs/xeo.md#本地头像版)。
 
 **XEO 0.2.0**　[Little X 与 X Dash](docs/x-dash.md) · [给游戏创作者的 SDK 指南](sdk/game-guide.md) · [AI 开发技能](sdk/skills/xeo-motion/SKILL.md) · [更换硬件和 Android 版本](sdk/compatibility.md)
 
 ## 版本与完成情况
 
-截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，其余六款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，Juggle Pop! 原版为 0.7.0、LIVE 版为 0.8.0，其余九款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- |
@@ -27,26 +27,38 @@
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#windows-开发机) | **2026-12-16 同版本更新。** 收录 [Radio Fit 0.5.0](docs/xeo.md#radio-fit) 原签名 APK，在 All Games 和 Sports 提供单人入口。确认 Mac 与 Windows 共用同一份 SDK 和同一份 Creator Kit。 | 原包签名、对齐、封面、入口和演示包一致性校验通过。Radio Fit 未上板，联网行为与真人体验待验。 |
 | 0.2.0 | 0.8.0 | [0.2.0](sdk/README.md#mac-与-windows-共用发行包) | **2026-12-16 同版本更新。** SDK 和 Creator Kit 的发行包改为 `sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip`。解压目录同步带版本，`VERSION.txt` 记录版本和 AAR 校验值。 | macOS 验证两个发行包的目录、版本和 AAR 一致性，SDK 示例编译与创作包隔离打包通过。Windows 原生命令待实测。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 新增[发布文件构建](#准备-github-release)，按实际版本输出 Launcher、五款 0.2.0 游戏、Radio Fit 0.5.0、SDK 和 [Creator Kit 0.2.0](sdk/creator/README.md)。同步两份 README 和飞书接入指南。 | 主机回归、macOS 双包隔离测试、七个 APK 的签名和对齐、九个文件的 SHA-256 校验通过。Windows 原生命令与本批实机运行未复测。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#实时头像和离场) | **2026-12-16 同版本更新。** 新增 Float Friends 0.2.0，登记三款作品的知识产权归属。Prism Party 复用镜像帧跟踪主玩家，为三款原签名作品另建本地头像版。七款游戏共用主玩家头像和位置条，Creator Kit 0.2.0 的 Star Scoop 示例同步启用头像。 | 主机合成回归、八个常规 APK、三个独立头像版、macOS SDK 和 Creator Kit 隔离验证通过。板端报告 0 台相机，启动、真人追踪和多人滤镜负载待验证。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#实时头像和离场) | **2026-12-16 同版本更新。** 收录 Half Duel 0.2.0 和 Juggle Pop! 0.7.0，登记权利人。游戏和 Creator Kit 0.2.0 改善短时遮挡下的头像显示。Hoop Rush 更新篮球、球网和出手碰撞音效。Strike Club 调整速度、摩擦和侧旋，增加滚动、入沟和撞瓶音效。 | 通过四种帧率的合成遮挡与换人回归。十个常规 APK、四款头像版和两个开发包均已校验。板端三款运动游戏模拟结算通过，两款新游戏已从大厅打开并返回。巡检时 USB 调试中断，真人遮挡、出手和听感待验。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#实时头像和离场) | **2026-12-16 同版本更新。** 三款自研运动游戏和四款本地头像版默认显示 192×144 上半身实时小窗，首页可选头图或图标。SDK 和 Creator Kit 0.2.0 同步加入 `PlayerView.UPPER_BODY`，AAR 校验值以 `2dfba916` 开头。 | 七款上板并核对安装包。合成遮眼、伸腕、同框排除、旧接口兼容和板端镜像、换人测试通过。Radio Fit 实机 25 秒记录 1,234 帧，无缺图或过期。真人投篮时的取景和清晰度待反馈。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** Hoop Rush 0.2.0 可通过 USB 控制 [XEO Eye 0.1.0](docs/xeo-eye.md) 表情眼，新增 ESP32-C3 固件、Mac 更新与恢复工具。 | 原固件备份恢复、重新刷入、Mac 串口 20 次重连和 200 次跟随通过，固件报告 30 FPS。主机回归、游戏上板和无小屏三人 66 次模拟投篮通过。待验实物显示、板端直连、真人反馈和相机并发长测。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** [XEO Eye 0.1.0 CUBE](docs/xeo-eye.md) 按 Rom Cube 末页重绘八种状态，新增演示轮播、二维注视、进度与纪录数值，保留 Hoop Rush 0.2.0 协议。 | 上版备份、新固件刷写回读、主机回归、八状态及五种事件、20 次串口重连和 200 次跟随通过。各状态采样 30 FPS。待验实体观感、BOOT 按键和 Orange Pi 直连。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 收录 [Fruit Rush 0.2.0](docs/xeo.md#fruit-rush) 原签名 APK，在 All Games 和 Action 提供单人入口，大厅标注 © Camilla Xue。 | 主机回归和 Launcher 构建通过。已核对原包 SHA-256、签名、16 KB 对齐、启动入口、人数、分类及封面。板端启动、返回和真人挥手待验。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** [XEO Eye 0.1.0 LIVE CUBE](#xeo-eye-小屏指令) 区分八种状态，大厅浏览、进游戏感谢、共同游玩、单局结束庆祝。接入四款自研游戏 0.2.0 和四款本地头像版（Everything Drums、Float Friends 0.2.0，Radio Fit 0.5.0，Juggle Pop! 0.7.0），支持 Mac 双 USB 转发。 | 旧版备份、免按键刷写回读、主机回归、实屏八状态、20 次重连和 200 次跟随通过。大厅和八款游戏已上板并核对安装时哈希。Mac 转发实测大厅、Juggle Pop! 进退和 Hoop Rush 三人 66 次合成出手结算。直连授权、其余玩法结算和真人观感待验。配网和支付缺业务事件。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#实时头像和离场) | **2026-12-16 同版本更新。** SDK 和 Creator Kit 0.2.0 新增可选找人预览，AAR 校验值以 `5a7dd5e4` 开头。Strike Club、Hoop Rush、X Dash、Everything Drums、Float Friends、Fruit Rush 0.2.0、Radio Fit 0.5.0 和 [Juggle Pop! LIVE 0.8.0](docs/xeo.md#juggle-pop) 在校准前显示镜像画面。Juggle Pop! 保留 0.7.0 原包，LIVE 版在 USB 短暂遮挡时暂停并保留本局。 | 板端 15 个安装包与本地哈希一致。主机回归、Creator Kit 隔离构建、五款 LIVE 版校验、Juggle Pop! 两种模式板端合成遮挡、换人、一次确认和镜像测试通过。七款已授权游戏实机预览、返回和相机释放通过。Fruit Rush LIVE 待相机授权，真人追踪、遮挡及接球待验。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 收录 [Coast Rally 0.2.0](docs/xeo.md#coast-rally) 原包及本地 LIVE 版，在 All Games 和 Sports 提供单人网球入口，署名 © Camilla Xue。Creator Kit 0.2.0 保留游戏 ID 和包名。 | 主机回归、Launcher 构建、六款 LIVE 版校验及 Juggle Pop! 遮挡回归通过。核对原包哈希、签名、16 KB 对齐、封面、人数和分类。Coast Rally 的实机启动、挥拍和遮挡恢复待验。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** SDK 0.2.0 提供上半身小窗、找人取景和镜像帧接入，补充可复用的头像与玩家会话状态。 | 主机合成裁剪、取景和跟踪测试通过。现场表现见后续游戏记录。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** Hoop Rush、Strike Club 0.2.0 更新物理反馈和运动音效。 | 主机物理回归通过，真人投篮与保龄球手感待验。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** Half Duel 0.2.0 仅保留新版原签名 APK（SHA-256 前缀 <code>c8ff9fc6</code>），© Hope Zhou。 | 签名、入口、版本、双人元数据、封面及哈希已核对。新版未上板。 |
 
-### 七款游戏完成情况
+### 十一款游戏完成情况
 
 | 游戏 | 玩法 | 已验证与待验证 |
 | --- | --- | --- |
 | Prism Party | 1～4 人共享镜像，12 种滤镜，默认手动切换，可开 15 秒轮播。包含碰泡泡、颜色触碰和舞蹈定格三个团队挑战 | 已验证相机接入和泡泡模式。逐项滤镜、轮播及多人误触待复测 |
 | Strike Club | 1～4 人轮流进行十瓶保龄球，支持全中、补中、第十局奖励球及并列排名 | 满分 300、全补中 150 和四人 80 次模拟出手通过。真人挥臂与瞄准待验 |
-| Hoop Rush | 1～3 人轮流投篮，每人 60 秒，最后 15 秒每球 3 分，支持压哨球、命中数、出手数和连中记录 | 三人 62 次模拟出手及并列结算通过。真人出手灵敏度待验 |
+| Hoop Rush | 1～3 人轮流投篮，每人 60 秒，最后 15 秒每球 3 分，支持压哨球、命中数、出手数和连中记录 | 三人 66 次模拟出手及并列结算通过。真人出手灵敏度待验 |
 | [X Dash](docs/x-dash.md) | 单人三跑道，侧移换道、跳矮栏、蹲避高门、收集金币，三颗心和本机最高分 | 已核对实机正面待机、背面跑动和模拟结算。真人跳蹲与避障时机待验 |
-| Everything Drums | 单人自由演奏，在 Party 分类选择游戏 | 已校验原签名、入口和封面，板端已从大厅启动并返回，真人演奏待验 |
-| [Radio Fit](docs/xeo.md#radio-fit) | Sports 分类的单人游戏 | 原签名 APK 已纳入演示包，实机待验 |
-| [Fruit Rush](docs/xeo.md#fruit-rush) · © Camilla Xue | Action 分类，单人限时 60 秒挥手切水果 | 已校验 0.2.0 原包和大厅资源，实机与真人体验待验 |
+| [Everything Drums](docs/xeo.md#everything-drums) · © Yong Liu | 单人自由演奏，在 Party 分类选择游戏 | 已校验原签名、入口和封面，板端已从大厅启动并返回，真人演奏待验 |
+| [Radio Fit](docs/xeo.md#radio-fit) · © Allen Wang | Sports 分类的单人游戏 | 原签名 APK 已纳入演示包，本地头像版上半身画面已实机短测 |
+| [Float Friends](docs/xeo.md#float-friends) · © Simon Wei | 单人拍气球，在 Party 分类选择游戏 | 原包签名、入口、单人元数据和封面已核对，头像版已从大厅启动并返回 |
+| [Half Duel](docs/xeo.md#half-duel) · © Hope Zhou | 双人同屏对战，Party 和 Action 分类 | 新版 0.2.0 保留独立双人相机，旧版启动记录不覆盖本次更新 |
+| [Juggle Pop!](docs/xeo.md#juggle-pop) · © Allen Wang | 单人杂耍，Party 分类 | 0.7.0 原包与 0.8.0 LIVE 版并存。两种模式均通过板端合成遮挡、恢复和换人测试。真人接球待验 |
+| [Fruit Rush](docs/xeo.md#fruit-rush) · © Camilla Xue | Action 分类，单人限时 60 秒挥手切水果 | 0.2.0 原包及 LIVE 版已上板。LIVE 首页和返回通过，首次开局需允许相机，真人体验待验 |
+| [Coast Rally](docs/xeo.md#coast-rally) · © Camilla Xue | Sports 分类，单人网球对战电脑，先得 7 分获胜 | 0.2.0 原包和 LIVE 版已校验，实机与真人体验待验 |
 
-**阶段结论**　三款运动游戏通过固定版本 AAR 的[公开接口](sdk/README.md)读取主玩家动作。Prism Party 单独读取镜像画面，用画面内的运动区域做多人共同互动。
+**游戏知识产权归属**见[作品与权利人](docs/xeo.md#游戏知识产权归属)。七款创作者原包保持原样。除 Half Duel 外，另外六款提供独立 `.tracked` 版，Launcher 优先启动该版本。
+
+**阶段结论**　三款运动游戏通过固定版本 AAR 的[公开接口](sdk/README.md)读取主玩家动作。Prism Party 复用同一路镜像画面跟踪主玩家，用运动区域做多人共同互动。
 
 **提交定位**　0.1.0 至 0.3.0 依据实机记录整理。独立代码提交依次为 0.4.0 `0acda50`、0.5.0 `6855d14`、0.6.0 `d3b59a7`、0.6.1 与 SDK 0.1.0 `fc8617b`。Debug 0.7.1 见 `60dfd99`，Debug 0.8.0 与 SDK 0.2.0 见 `0b60821`，首版大厅联调见 `f64ee0d`，XEO 0.2.0 见 `538f30a`。
 
@@ -167,14 +179,14 @@ adb -d shell am start -W -n dev.romlive.debug/.MainActivity --ez paused true
 
 ### 准备 GitHub Release
 
-在已配置工具链的 macOS 仓库根目录运行以下命令。脚本校验锁定 AAR，构建 Launcher 和四款源码游戏，核对并复制三款原签名 APK，再打包 SDK 和 Creator Kit。仅生成本地文件，上传由发布者完成。
+在已配置工具链的 macOS 仓库根目录运行以下命令。脚本校验锁定 AAR，构建 Launcher 和四款源码游戏，核对并复制七款原签名 APK，再打包 SDK 和 Creator Kit。仅生成本地文件，上传由发布者完成。
 
 ```sh
 python3 -B shared/release.py
 (cd build/release && shasum -a 256 -c SHA256SUMS)
 ```
 
-仅选择 `build/release/` 内的文件。八个 APK 按各自清单的版本命名。`sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部十个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
+仅选择 `build/release/` 内的文件。十二个 APK 按各自清单的版本命名。六个本地头像版单独保存在 `build/tracked/`，不进入发布目录。`sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部十四个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
 
 本地编译的 APK 沿用调试签名。内部试用包仅供获授权人员使用，公开发布前请核实模型、运行库、品牌素材和第三方 APK 的分发许可。
 

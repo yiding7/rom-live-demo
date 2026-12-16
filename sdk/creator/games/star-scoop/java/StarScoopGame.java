@@ -3,7 +3,7 @@ package com.xeo;
 import android.graphics.*;
 import dev.romlive.motion.Motion;
 
-/** 30-second motion game. No camera imagery is rendered or stored. */
+/** 30-second motion game. The optional portrait stays in memory. */
 public final class StarScoopGame extends Sport {
     private long startHold,last;
     private int owner;
@@ -13,6 +13,7 @@ public final class StarScoopGame extends Sport {
     private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final String JOIN="Hold your right hand at shoulder height for 1 second";
     void configure(){
+        playerBadge=true;
         name="Star Scoop"; subtitle="30 seconds    /    1 player";
         options=new String[]{"Start"};
         instruction=JOIN;

@@ -1,0 +1,49 @@
+--- a/Performer.java
++++ b/Performer.java
+@@ -70,4 +70,9 @@
+     void tracking(Motion.State state, int id) {
+         ready = state == Motion.State.READY;
++        // ROM Motion keeps the same seat during HOLD. SEARCH ends that lease.
++        if (!show.phone && state == Motion.State.HOLD && id == owner && joined) {
++            missingSample();
++            return;
++        }
+         if (!ready || id != owner) reset();
+         owner = id;
+@@ -87,5 +92,8 @@
+     // entry, however, even one missing frame breaks the one-second hold.
+     void missingSample() {
+-        if (show.phone && joined) frozen=true;
++        if (joined) {
++            frozen=true;
++            if (!show.phone) show.buffered=false;
++        }
+         else reset();
+     }
+@@ -93,5 +101,5 @@
+     // The render clock can stall separately from the camera clock.
+     void idle(long millis) {
+-        if (millis>=PHONE_RECOVERY_MS) reset();
++        if (millis >= (show.phone ? PHONE_RECOVERY_MS : 800)) reset();
+         else if (millis>=150) missingSample();
+     }
+@@ -120,5 +128,5 @@
+         }
+         long t = f.timeNs;
+-        if (last >= 0 && (t <= last || t-last >= PHONE_RECOVERY_MS*1_000_000L)) reset();
++        if (last >= 0 && (t <= last || t-last >= (show.phone ? PHONE_RECOVERY_MS : 800)*1_000_000L)) reset();
+         else if (last >= 0 && t-last >= GAP) missingSample();
+         float dt = last < 0 ? 0 : (t - last) / (float) SECOND;
+--- a/JugglePopGame.java
++++ b/JugglePopGame.java
+@@ -96,4 +96,10 @@
+         trackingState = state;
+         playerPose.tracking(state, id);
++        // PlayerSession already required a fresh gesture or OK for a lost seat.
++        if (!frontCamera && state == Motion.State.READY && "confirmed".equals(reason)) {
++            received = 0;
++            playerPose.joined = playerPose.hasJoined = playerPose.frozen = true;
++            audio.music(true);
++        }
+         if (!playerPose.joined) audio.music(false);
+     }

@@ -50,7 +50,10 @@ public final class Home extends Shell {
     @Override protected void onResume(){super.onResume(); opening=false;hoverSide=0;refresh();}
     @Override protected void onDestroy(){unregisterReceiver(changes);super.onDestroy();}
     private boolean registered(String name){
-        for(String id:PACKAGES)if(name.equals("com.xeo.games."+id))return true;
+        for(int i=0;i<PACKAGES.length;i++){
+            String pkg="com.xeo.games."+PACKAGES[i];
+            if(name.equals(pkg) || (TRACKED[i] && name.equals(pkg+".tracked")))return true;
+        }
         return false;
     }
     private void refresh() {
@@ -58,7 +61,9 @@ public final class Home extends Shell {
         PackageManager pm=getPackageManager();
         for(int i=0;i<games.length;i++) {
             String name="com.xeo.games."+PACKAGES[i];
-            games[i].launch=pm.getLaunchIntentForPackage(name);
+            Intent live=TRACKED[i]?pm.getLaunchIntentForPackage(name+".tracked"):null;
+            games[i].launch=live!=null?live:pm.getLaunchIntentForPackage(name);
+            games[i].tag=TAGS[i]+(live!=null?"    /    LIVE":"");
         }
         Intent q=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         for(ResolveInfo r:pm.queryIntentActivities(q,0)) {

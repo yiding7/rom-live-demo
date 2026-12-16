@@ -3,6 +3,8 @@ package com.xeo;
 import android.app.*;
 import android.os.*;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.util.Log;
 import dev.romlive.motion.Motion;
 import java.util.concurrent.FutureTask;
@@ -16,12 +18,111 @@ public final class Check extends Instrumentation {
         return new Motion.Event(action,Motion.Hand.RIGHT,null,1,SystemClock.elapsedRealtimeNanos(),1,
                 .47f,.45f,0,.52f);
     }
+    private void checkView(Shell game){
+        // Synthetic two-color image, rendered off screen. Never reads the camera or user settings.
+        PlayerBadge badge=new PlayerBadge(game);
+        badge.setView(Motion.PlayerView.UPPER_BODY);
+        int w=Motion.UpperBody.WIDTH,h=Motion.UpperBody.HEIGHT;
+        int[] pixels=new int[w*h];
+        for(int i=0;i<pixels.length;i++)pixels[i]=(i%w<w/2)?0xff00ff00:0xffff0000;
+        Bitmap out=Bitmap.createBitmap(262,238,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(out);
+        long t=SystemClock.elapsedRealtimeNanos();
+        badge.update(new Motion.Frame(1,t,360,new float[56],0,0,null,new Motion.UpperBody(.5f,.5f,pixels)));
+        badge.draw(canvas,0,true,0,0,1);
+        check(out.getPixel(31,40)==0xffff0000 && out.getPixel(230,156)==0xff00ff00,"upper body mirror");
+        badge.update(new Motion.Frame(2,t+1,360,new float[56]));
+        badge.draw(canvas,1,true,0,0,1);
+        check(out.getPixel(31,40)!=0xffff0000,"previous player leaked");
+        badge.setView(Motion.PlayerView.OFF);
+        out.recycle();
+        if(game instanceof Sport){
+            FramingView preview=new FramingView((Sport)game);
+            check(!preview.needed(),"menu must not request camera frames");
+            Bitmap frame=Bitmap.createBitmap(480,810,Bitmap.Config.ARGB_8888);
+            Canvas target=new Canvas(frame);
+            preview.onPreview(pixels,w,h,SystemClock.elapsedRealtimeNanos());
+            check(preview.draw(target,null),"missing framing preview");
+            check(frame.getPixel(110,632)==0xffff0000 && frame.getPixel(363,632)==0xff00ff00,"preview mirror");
+            preview.clear();
+            check(!preview.draw(target,null),"preview not cleared");
+            preview.onPreview(pixels,w,h,SystemClock.elapsedRealtimeNanos()-300_000_000L);
+            check(!preview.draw(target,null),"stale preview");
+            frame.recycle();
+        }
+        Log.i("XeoCheck","PASS upper body mirror and owner change");
+    }
+    // This APK also tests games that do not include Performer. Resolve it only in Juggle Pop.
+    private void checkJuggle(Sport game) throws Exception {
+        java.lang.reflect.Field inputField=Sport.class.getDeclaredField("guest");
+        inputField.setAccessible(true);
+        PlayerSession input=(PlayerSession)inputField.get(game);
+        float[] raw=new float[56];
+        for(int j:new int[]{5,6,9,10,11,12}){
+            raw[5+j*3]=j%2==0?280:360;
+            raw[6+j*3]=j>10?390:j>6?265:290;
+            raw[7+j*3]=1;
+        }
+        for(int mode=0;mode<2;mode++){
+            game.selection=mode;
+            game.screen=Game.LIVE;
+            game.begin();
+            game.running=true;
+            try{
+                Object pose=game.getClass().getDeclaredField("playerPose").get(game);
+                java.lang.reflect.Field joined=pose.getClass().getDeclaredField("joined");
+                java.lang.reflect.Field frozen=pose.getClass().getDeclaredField("frozen");
+                input.onTracking(Motion.State.READY,1,"test");
+                for(int t=0;t<=1000;t+=50)input.onFrame(new Motion.Frame(1,t*1000000L,360,raw));
+                check(joined.getBoolean(pose),"join");
+                input.onTracking(Motion.State.HOLD,1,"test");
+                check(joined.getBoolean(pose) && frozen.getBoolean(pose),"brief pause");
+                input.onTracking(Motion.State.READY,1,"test");
+                input.onFrame(new Motion.Frame(1,1500000000L,360,raw));
+                check(joined.getBoolean(pose) && !frozen.getBoolean(pose),"resume");
+                input.onPlayerLost(1);
+                input.onTracking(Motion.State.SEARCH,1,"test");
+                input.onTracking(Motion.State.READY,2,"test");
+                for(int t=3000;t<4000;t+=50)input.onFrame(new Motion.Frame(2,t*1000000L,360,raw));
+                check(!joined.getBoolean(pose) && !input.ready(),"old player inherited");
+                input.onFrame(new Motion.Frame(2,4000000000L,360,raw));
+                check(joined.getBoolean(pose) && input.ready(),"second confirmation required");
+            }finally{
+                game.running=false;
+                game.screen=Game.MENU_SCREEN;
+                input.reset(false);
+            }
+        }
+    }
     @Override public void onStart(){
         Bundle out=new Bundle();
         try {
+            if("View".equals(type)){
+                FutureTask<Void> test=new FutureTask<>(()->{
+                    checkView(new Shell(){
+                        void paint(Canvas canvas){}
+                        void key(int key){}
+                        void tap(float x,float y){}
+                    });
+                    return null;
+                });
+                runOnMainSync(test);test.get();
+                out.putString("summary","PASS upper body mirror and owner change");
+                finish(Activity.RESULT_OK,out);
+                return;
+            }
             Sport game=(Sport)startActivitySync(new Intent().setClassName(getTargetContext(),"com.xeo."+type)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             SystemClock.sleep(2500);
+            FutureTask<Void> view=new FutureTask<>(()->{checkView(game);return null;});
+            runOnMainSync(view);view.get();
+            if("JugglePopGame".equals(type)){
+                FutureTask<Void> test=new FutureTask<>(()->{checkJuggle(game);return null;});
+                runOnMainSync(test);test.get();
+                out.putString("summary","PASS Juggle Pop both modes, HOLD, recovery, new owner, one confirmation, framing");
+                finish(Activity.RESULT_OK,out);
+                return;
+            }
             runOnMainSync(()->{
                 game.selection=game.options.length-1;
                 game.screen=Game.LIVE;
@@ -31,8 +132,16 @@ public final class Check extends Instrumentation {
             });
             SystemClock.sleep(3700);
             Log.i("XeoCheck","ready "+type);
-            SystemClock.sleep(3200);
+            if(type.equals("Bowling") || type.equals("Hoops")){
+                runOnMainSync(()->{
+                    synchronized(game.arena){
+                        game.inputs(event(type.equals("Bowling")?Motion.Action.BOWL_RELEASE:Motion.Action.SHOT_RELEASE));
+                    }
+                });
+                SystemClock.sleep(type.equals("Bowling")?4800:2200);
+            }else SystemClock.sleep(3200);
             FutureTask<String> result=new FutureTask<>(()->{
+                game.silent=true; // Fast-forwarded rolls should not trigger a burst of simultaneous cues.
                 synchronized(game.arena){
                     boolean bowling=type.equals("Bowling"),dash=type.equals("Dash");
                     int shots=0;
@@ -45,13 +154,17 @@ public final class Check extends Instrumentation {
                         if(hasBest)prefs.edit().putInt("best",saved).apply();
                         else prefs.edit().remove("best").apply();
                     }else{
+                        game.begin();
                         for(;shots<100 && game.screen==Game.LIVE;shots++){
                             game.liveKey(Shell.OK);
+                            int turn=game.player;
                             game.inputs(event(bowling?Motion.Action.BOWL_RELEASE:Motion.Action.SHOT_RELEASE));
-                            for(int i=0;i<(bowling?315:170) && game.screen==Game.LIVE;i++)game.advance(1f/60);
+                            // A real handoff pauses the clock until the next player confirms.
+                            for(int i=0;i<(bowling?425:170) && game.screen==Game.LIVE && game.player==turn;i++)
+                                game.advance(1f/60);
                         }
                         for(int i=0;i<game.players;i++)check(game.scores[i]>0,"no scoring "+type+" "+i);
-                        check(game.summary.contains("Tie"),"expected equal scores");
+                        check(game.summary.contains("Tie"),"expected equal scores after "+shots+" releases: "+game.summary+" "+game.detail);
                         if(bowling)check(shots>=40 && shots<=84 && game.scores[0]<=300,"rolls "+shots);
                     }
                     check(game.screen==Game.RESULT,"did not finish "+type);

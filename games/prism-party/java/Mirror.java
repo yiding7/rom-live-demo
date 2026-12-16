@@ -1,6 +1,7 @@
 package com.xeo;
 
 import android.graphics.ImageFormat;
+import dev.romlive.debug.PreviewTracking;
 import android.hardware.camera2.*;
 import android.media.*;
 import android.opengl.GLSurfaceView;
@@ -18,6 +19,7 @@ final class Mirror implements GLSurfaceView.Renderer {
     private CameraDevice camera;
     private CameraCaptureSession session;
     private ImageReader reader;
+    private PreviewTracking tracking;
     private int generation,program;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final int[] textures=new int[5];
@@ -38,7 +40,10 @@ final class Mirror implements GLSurfaceView.Renderer {
                     .equals(m.getCameraCharacteristics(c).get(CameraCharacteristics.LENS_FACING))) {external=c;break;}
             if(external==null){game.error("No USB camera");return;}
             ImageReader stream=ImageReader.newInstance(1280,720,ImageFormat.YUV_420_888,3);
-            synchronized(this){reader=stream;}
+            synchronized(this){
+                tracking=new PreviewTracking(game.getAssets(),true,game.badge.enabled(),game.session);
+                reader=stream;
+            }
             stream.setOnImageAvailableListener(r->game.gl.requestRender(),main);
             m.openCamera(external,new CameraDevice.StateCallback(){
                 public void onError(CameraDevice d,int e){d.close();if(generation==id)game.error("Camera "+e);}
@@ -67,11 +72,13 @@ final class Mirror implements GLSurfaceView.Renderer {
             main.postDelayed(()->{if(id==generation && seen==0)game.error("Camera timeout");},6000);
         }catch(Exception e){game.error(e.toString());}
     }
+    void poll(){if(tracking!=null)tracking.poll();}
     synchronized void stop(){
         generation++;
         if(session!=null)session.close();
         if(camera!=null)camera.close();
         if(reader!=null)reader.close();
+        if(tracking!=null){tracking.close();tracking=null;}
         reader=null;session=null;camera=null;seen=0;
         java.util.Arrays.fill(mask,(byte)0);
     }
@@ -108,7 +115,9 @@ final class Mirror implements GLSurfaceView.Renderer {
         if(reader==null){glClear(GL_COLOR_BUFFER_BIT);return;}
         try(Image image=reader.acquireLatestImage()){
             if(image==null)return;
-            long time=SystemClock.elapsedRealtime();
+            long received=SystemClock.elapsedRealtimeNanos();
+            tracking.offer(image,received);
+            long time=received/1_000_000L;
             Image.Plane[] planes=image.getPlanes();
             for(int i=0;i<3;i++)upload(i,planes[i]);
             if(time-historyTime>145 || historyTime==0){

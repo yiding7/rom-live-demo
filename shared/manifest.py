@@ -6,6 +6,9 @@ import json, shutil
 from catalog import read_games, CATEGORIES
 games=read_games()
 home=app=='launcher'
+tracked='--tracked' in sys.argv[3:]
+version,code='0.2.0',2
+network=''
 meta=''
 if home:
     pkg,title,cls='launcher','XEO','Home'
@@ -15,6 +18,8 @@ if home:
         for label,key in fields.items():
             values=','.join(json.dumps(game[key]) for game in games)
             print('static final String[] '+label+'={'+values+'};',file=java)
+        variants=','.join(json.dumps(bool(g.get("trackedBuild"))) for g in games)
+        print('static final boolean[] TRACKED={'+variants+'};',file=java)
         holders=','.join(json.dumps(g.get("rightsHolder","")) for g in games)
         print('static final String[] HOLDERS={'+holders+'};',file=java)
         masks=[]
@@ -31,6 +36,18 @@ if home:
 else:
     game=next(g for g in games if g["id"]==app)
     pkg,title,cls='games.'+game["package"],game["name"],game["activity"]
+    if tracked:
+        import subprocess, os, re
+        tools=pathlib.Path(os.environ.get("ANDROID_HOME",pathlib.Path.home()/"Library/Android/sdk"))/"build-tools/37.0.0"
+        original=pathlib.Path("games")/app/f"xeo-{app}.apk"
+        info=subprocess.check_output([tools/"aapt2","dump","badging",original],text=True)
+        code,version=re.search(r"versionCode='([0-9]+)' versionName='([0-9.]+)'",info).groups()
+        if app=="juggle-pop":
+            code,version=8,"0.8.0"
+        pkg+=".tracked"
+        title+=" (Live)"
+        if app=="radio-fit":
+            network='android:usesCleartextTraffic="true"'
     for k in ("players","simultaneousPlayers","categories"):
         v=','.join(game[k]) if k=="categories" else game[k]
         meta+=f'<meta-data android:name="com.xeo.{k}" android:value="{v}"/>'
@@ -38,14 +55,15 @@ intent='<action android:name="android.intent.action.MAIN"/><category android:nam
 extra=('<queries><intent>'+intent+'</intent></queries>' if home else
        '<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera.any" android:required="false"/><queries><package android:name="com.xeo.launcher"/></queries>')
 extra+='<uses-feature android:name="android.hardware.usb.host" android:required="false"/>'
+if network:extra+='<uses-permission android:name="android.permission.INTERNET"/>'
 alias="""<activity-alias android:name=".Desktop" android:targetActivity="com.xeo.Home" android:enabled="false" android:exported="true">
     <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
 </activity-alias>""" if home else ''
 (out/'AndroidManifest.xml').write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
- package="com.xeo.{pkg}" android:versionCode="2" android:versionName="0.2.0">
+ package="com.xeo.{pkg}" android:versionCode="{code}" android:versionName="{version}">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
  {extra}
- <application android:icon="@drawable/icon" android:label="{title}" android:theme="@style/Xeo"
+ <application {network} android:icon="@drawable/icon" android:label="{title}" android:theme="@style/Xeo"
  android:allowBackup="false" android:hardwareAccelerated="true" android:extractNativeLibs="false">
  {meta}
  <activity android:name="com.xeo.{cls}" android:screenOrientation="landscape" android:exported="true" android:launchMode="singleTop">

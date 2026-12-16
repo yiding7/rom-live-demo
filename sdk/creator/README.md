@@ -25,7 +25,7 @@
 
 ## 保存和更新作品
 
-示例生成 `build/xeo-star-scoop.apk` 和 `build/star-scoop-source.zip`。前者用于安装，后者用于备份这一款游戏的源码。打包通过后仍需在板上验证动作和画面。
+示例生成 `build/xeo-star-scoop.apk` 和 `build/star-scoop-source.zip`。前者用于安装，后者用于备份这一款游戏的源码。默认显示上半身小窗，进入游戏前仍需全身入镜。按 Menu 或点首页的 View，可切换 Upper body、Head 和 Icon。打包通过后仍需在板上验证动作和画面。
 
 保留原工程和 `.local` 下的签名，后续覆盖安装需要同一把密钥。升级创作包时，先解压到新目录，再迁移游戏代码、封面、目录条目和本地签名。只向获授权的同事交付需要的文件，切勿分享整个工程或密钥。
 

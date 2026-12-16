@@ -30,6 +30,10 @@ def validate(games, covers=Path("shared/covers")):
         cats = g["categories"]
         if not isinstance(cats,list) or not cats or len(set(cats)) != len(cats) or not set(cats).issubset(CATEGORIES):
             raise ValueError(f"Choose one or more of {CATEGORIES}, without duplicates")
+        if type(g.get("trackedBuild",False)) is not bool:
+            raise ValueError("trackedBuild must be boolean")
+        if g.get("trackedBuild") and not all(g.get(k) for k in ("prebuiltSha256","rightsHolder")):
+            raise ValueError("Local tracked builds require a pinned original and a rights holder")
         if "rightsHolder" in g and (not isinstance(g["rightsHolder"],str) or
                 not re.fullmatch(r"[^\x00-\x1f]{1,48}",g["rightsHolder"]) or not g["rightsHolder"].strip()):
             raise ValueError("Expected the game rights holder's name")
@@ -68,8 +72,15 @@ def verify_prebuilt(game, tools):
 
 if __name__ == "__main__":
     games=read_games()
-    if len(sys.argv)==3:
-        verify_prebuilt(next(g for g in games if g["id"]==sys.argv[1]),Path(sys.argv[2]))
+    if len(sys.argv)>=3:
+        game=next(g for g in games if g["id"]==sys.argv[1])
+        tracked="--tracked" in sys.argv
+        if tracked and not game.get("trackedBuild"):
+            raise ValueError("No tracked variant configured for this title")
+        verify_prebuilt(game,Path(sys.argv[2]))
+        if tracked:
+            print(game["activity"])
     else:
         for game in games:
-            print(game["id"])
+            if "--tracked" not in sys.argv or game.get("trackedBuild"):
+                print(game["id"])

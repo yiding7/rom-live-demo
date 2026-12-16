@@ -14,7 +14,7 @@ javac --release 11 -classpath "$JAR:$OUT/sdk.jar" -d "$OUT/target" shared/{java,
 javac --release 11 -classpath "$JAR:$OUT/sdk.jar:$OUT/target" -d "$OUT/classes" tests/console/Check.java
 jar cf "$OUT/test.jar" -C "$OUT/classes" .
 "$TOOLS/d8" --lib "$JAR" --classpath "$OUT/target" --classpath "$OUT/sdk.jar" --min-api 29 --output "$OUT" "$OUT/test.jar"
-for game in strikeclub hooprush skydash; do
+for game in strikeclub hooprush skydash jugglepop.tracked; do
 cat > "$OUT/AndroidManifest.xml" <<EOF
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.xeo.check.$game">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>

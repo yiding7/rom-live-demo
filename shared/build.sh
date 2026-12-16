@@ -7,7 +7,14 @@ SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
 app=${1:-all}
+mode=${2:-}
+[[ -z "$mode" || "$mode" = --tracked ]] || exit 2
 if [ "$app" = all ]; then
+  if [ "$mode" = --tracked ]; then
+    games=$(python3 -B shared/catalog.py --tracked)
+    for item in $games; do ./shared/build.sh "$item" --tracked; done
+    exit
+  fi
   games=$(python3 -B shared/catalog.py)
   for item in launcher $games; do ./shared/build.sh "$item"; done
   exit
@@ -15,7 +22,13 @@ fi
 mkdir -p build
 out="$(mktemp -d "$PWD/build/xeo.XXXXXX")"
 trap 'rm -rf "$out"' EXIT
-if [ -f "games/$app/xeo-$app.apk" ]; then
+original="games/$app/xeo-$app.apk"
+target="build/xeo-$app.apk"
+if [ "$mode" = --tracked ]; then
+  activity=$(python3 -B shared/catalog.py "$app" "$TOOLS" --tracked)
+  mkdir -p build/tracked
+  target="build/tracked/xeo-$app-tracked.apk"
+elif [ -f "$original" ]; then
   python3 -B shared/catalog.py "$app" "$TOOLS"
   cp "games/$app/xeo-$app.apk" "$out/signed.apk"
   mv "$out/signed.apk" "build/xeo-$app.apk"
@@ -25,7 +38,7 @@ fi
 mkdir -p "$out"/{assets,classes,lib/arm64-v8a}
 cp -R shared/res "$out/"
 cp shared/brand/*{ttf,txt} "$out/assets/"
-python3 -B shared/manifest.py "$out" "$app"
+python3 -B shared/manifest.py "$out" "$app" "$mode"
 python3 shared/audio/compose.py "$out/assets"
 extra=()
 deps=()
@@ -37,12 +50,28 @@ else
   cp shared/covers/"$app".jpg "$out/assets/cover.jpg"
   extra+=(shared/game/*.java)
   if [ -d "$dir/assets" ]; then cp "$dir/assets/"* "$out/assets/"; fi
-  if [ "$app" != prism-party ]; then
-    ./sdk/verify-game.sh
-    unzip -q build/rom-motion-0.2.0.aar -d "$out/motion"
-    cp -R "$out/motion/assets/." "$out/assets/"
-    cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
-    deps+=("$out/motion/classes.jar")
+  if [ "$mode" = --tracked ]; then
+    unzip -oq "$original" 'assets/*' -d "$out"
+  fi
+  if [ "$mode" = --tracked ] && [ "$app" = juggle-pop ]; then
+    # 0.8.0 uses the identical game assets. Recompile its board-specific recovery from source.
+    python3 -B shared/tracked/juggle.py "$out/juggle"
+    extra+=("$out"/juggle/*.java)
+  elif [ "$mode" = --tracked ]; then
+    studio="${ANDROID_STUDIO_HOME:-/Applications/Android Studio.app/Contents}"
+    libs=("$studio"/plugins/android/lib/smali-dexlib2-*.jar)
+    classpath="${libs[0]}:$studio/lib/module-intellij.libraries.guava.jar"
+    javac -proc:none -cp "$classpath" -d "$out/tool" shared/tracked/GameDex.java
+    java -cp "$out/tool:$classpath" GameDex "$original" "$activity" "$out/tool/guest.dex"
+  fi
+  ./sdk/verify-game.sh
+  unzip -q build/rom-motion-0.2.0.aar -d "$out/motion"
+  cp -R "$out/motion/assets/." "$out/assets/"
+  cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
+  deps+=("$out/motion/classes.jar")
+  if [ "$app" = prism-party ]; then
+    extra+=(shared/sport/{PlayerBadge,PlayerSeat,PlayerSession,PortraitState}.java sdk/preview/PreviewTracking.java)
+  else
     extra+=(shared/sport/*.java)
     cp shared/sport/*.{vert,frag} "$out/assets/"
     if [ "$app" = strike-club ] || [ "$app" = hoop-rush ]; then
@@ -55,10 +84,16 @@ else
 fi
 "$TOOLS/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" "$out/res.zip"
-javac --release 11 -encoding UTF-8 -classpath "$JAR:${deps[*]-}" -d "$out/classes" shared/java/*.java "$dir"/java/*.java ${extra[@]+"${extra[@]}"}
+if [ "$mode" != --tracked ]; then extra+=("$dir"/java/*.java); fi
+javac --release 11 -encoding UTF-8 -classpath "$JAR:${deps[*]-}" -d "$out/classes" shared/java/*.java ${extra[@]+"${extra[@]}"}
 jar cf "$out/game.jar" -C "$out/classes" .
 "$TOOLS/d8" --lib "$JAR" --min-api 29 --output "$out" "$out/game.jar" ${deps[@]+"${deps[@]}"}
-(cd "$out" && zip -q -0 -r base.apk classes.dex assets lib)
+if [ -f "$out/tool/guest.dex" ]; then
+  # D8 removes previous classes*.dex files in its output directory on every invocation.
+  test ! -e "$out/classes2.dex"
+  mv "$out/tool/guest.dex" "$out/classes2.dex"
+fi
+(cd "$out" && zip -q -0 -r base.apk classes*.dex assets lib)
 "$TOOLS/zipalign" -P 16 -f 4 "$out/base.apk" "$out/aligned.apk"
 if [ ! -f .local/debug.keystore ]; then
   mkdir -p .local
@@ -66,5 +101,6 @@ if [ ! -f .local/debug.keystore ]; then
 fi
 "$TOOLS/apksigner" sign --ks .local/debug.keystore --ks-pass pass:android --out "$out/signed.apk" "$out/aligned.apk"
 "$TOOLS/apksigner" verify "$out/signed.apk"
-mv "$out/signed.apk" "build/xeo-$app.apk"
-echo "OK build/xeo-$app.apk"
+"$TOOLS/zipalign" -c -P 16 4 "$out/signed.apk"
+mv "$out/signed.apk" "$target"
+echo "OK $target"

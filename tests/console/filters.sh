@@ -16,8 +16,10 @@ board shell input tap 797 86
 sleep .4
 board shell input keyevent 23
 sleep 3.2
-# Party remembers the previous selection. Its second card is Everything Drums.
-if board shell dumpsys window | grep -q 'mCurrentFocus=.*com.xeo.games.everythingdrums/'; then
+# Party remembers the previous selection. Advance at most four times to reach Prism Party.
+for attempt in 1 2 3 4; do
+    if in_game; then break; fi
+    board shell dumpsys window | grep -E 'mCurrentFocus=.*com.xeo.games.(everythingdrums|floatfriends|halfduel|jugglepop)(.tracked)?/' >/dev/null
     board shell input keyevent 4
     sleep 1
     board shell dumpsys window | grep 'mCurrentFocus=.*com.xeo.launcher/com.xeo.Home'
@@ -25,7 +27,7 @@ if board shell dumpsys window | grep -q 'mCurrentFocus=.*com.xeo.games.everythin
     sleep .4
     board shell input keyevent 23
     sleep 3.2
-fi
+done
 in_game
 trap back EXIT
 pid=$(board shell pidof com.xeo.games.prismparty)

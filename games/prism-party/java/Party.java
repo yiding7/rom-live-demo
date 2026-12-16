@@ -1,8 +1,36 @@
 package com.xeo;
 import android.graphics.*;
+import dev.romlive.motion.Motion;
 import java.util.Random;
 
-public final class Party extends Game {
+public final class Party extends Game implements Motion.Listener {
+    final PlayerBadge badge=new PlayerBadge(this);
+    final PlayerSession session=new PlayerSession(this,badge);
+    @Override float gaze(){return session.gaze();}
+    @Override public void onError(String reason){error(reason);}
+    @Override public void onAction(Motion.Event event){} // Team hits still come from the shared mask.
+    @Override public void onTracking(Motion.State state,int id,String reason){
+        if(state!=Motion.State.READY){
+            stopSound(beat);beat=0;beatAt=elapsed;moved=false;
+        }
+    }
+    @Override void paint(Canvas c){
+        super.paint(c);
+        if(screen==MENU_SCREEN)pill(c,"Menu   /   Live portrait   "+(badge.enabled()?"On":"Off"),1200,754,384,false);
+        if(screen==LIVE && mirror.seen!=0)badge.single(c,session,selection==0?24:602);
+    }
+    @Override void key(int k){
+        if(screen==MENU_SCREEN && k==MENU){
+            badge.setView(badge.enabled()?Motion.PlayerView.OFF:Motion.PlayerView.HEAD);
+            getPreferences(0).edit().putBoolean("photo",badge.enabled()).apply();
+            sound("move");
+        }else if(screen==LIVE && k==OK && session.confirm())sound("ok");
+        else super.key(k);
+    }
+    @Override void tap(float x,float y){
+        if(screen==MENU_SCREEN && Math.abs(x-1200)<=192 && Math.abs(y-754)<=30)key(MENU);
+        else super.tap(x,y);
+    }
     private final String[] filters={"Stretch Up","Squish","Bubble World","Twister","Funny Mirror",
             "Kaleidoscope","Rainbow Trails","Pixel Pop","Jelly Dance","Neon Motion","Time Echo","Confetti Storm"};
     private final int[] colors={0xff44ecff,0xffff5bad,0xffffdf46,0xffac83ff,0xff78ff8b};
@@ -18,6 +46,7 @@ public final class Party extends Game {
     private static class Orb {float x,y,r,speed;int color;}
     private static class Particle {float x,y,vx,vy,t;int color;}
     @Override void init(){
+        badge.setView(getPreferences(0).getBoolean("photo",true)?Motion.PlayerView.HEAD:Motion.PlayerView.OFF);
         name="Prism Party";subtitle="Move together   /   1–4 players";
         options=new String[]{"Free Play","Bubble Burst","Color Rush","Freeze Party"};
         gl.setRenderer(mirror);
@@ -30,13 +59,14 @@ public final class Party extends Game {
         o.speed=60+random.nextInt(90);o.color=random.nextInt(5);
     }
     @Override void begin(){
+        session.reset(false);
         for(Orb o:orbs)spawn(o,true);
         for(Particle q:dots)q.t=0;
         retries=0;score=0;elapsed=0;target=0;shuffleTime=0;beatAt=0;moved=false;
         mirror.mode=selection==0?filter:-1;
     }
     @Override void connect(){mirror.start();}
-    @Override void disconnect(){mirror.stop();stopSound(beat);beatAt=elapsed;}
+    @Override void disconnect(){session.reset(screen==LIVE);mirror.stop();stopSound(beat);beatAt=elapsed;}
     @Override void liveKey(int k){
         if(selection!=0)return;
         if(k==OK || k==MENU){shuffle=!shuffle;shuffleTime=0;sound("ok");}
@@ -66,8 +96,16 @@ public final class Party extends Game {
     @Override void drawLive(Canvas c){
         if(mirror.seen==0){c.drawColor(DARK);text(c,"Opening camera…",720,405,40,WHITE);return;}
         if(now-mirror.seen>1500){
-            if(retries++<2){mirror.stop();mirror.start();}
+            if(retries++<2){session.reset(true);mirror.stop();mirror.start();}
             else error("Stream stopped");
+            return;
+        }
+        mirror.poll();
+        if(selection!=0 && !session.ready()){
+            pill(c,"Game Menu",135,758,212,false);
+            pill(c,"Team   "+score,160,63,240,true);
+            pill(c,(int)Math.ceil(30-elapsed)+" s",1290,63,190,false);
+            sampled=mirror.read(mask);
             return;
         }
         elapsed+=dt;shuffleTime+=dt;

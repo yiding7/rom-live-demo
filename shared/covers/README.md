@@ -41,3 +41,7 @@ Original assets/cover.jpg from the signed Radio Fit 0.5.0 APK, supplied by its c
 ## fruit-rush.jpg
 
 Original `assets/cover.jpg` from the signed Fruit Rush 0.2.0 APK. © Camilla Xue.
+
+## coast-rally.jpg
+
+Original `assets/cover.jpg` from the signed Coast Rally 0.2.0 APK. © Camilla Xue.

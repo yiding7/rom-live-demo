@@ -4,7 +4,7 @@ Windows x64 和 macOS 开发机可以使用同一份 Android AAR。目标设备�
 
 ## 核对发行包
 
-从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取 `sdk-0.2.0.zip`，完整解压到新目录。进入 `ROM-Motion-SDK-0.2.0`，核对 `VERSION.txt` 中的 SDK 版本和 AAR 的 SHA-256。已使用 `98285aab` 开头的 AAR 可继续使用。旧版 `dcf9826c` 需要同步更新 AAR 与锁定文件才能使用可选[实时头像与离场通知](sdk/README.md#实时头像和离场)。
+从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取 `sdk-0.2.0.zip`，完整解压到新目录。进入 `ROM-Motion-SDK-0.2.0`，核对 `VERSION.txt` 中的 SDK 版本和 AAR 的 SHA-256。使用[上半身小窗](sdk/README.md#实时头像和离场)时需同步更新 AAR 和锁定文件，当前 SHA-256 前缀为 `2dfba916`。旧版 `98285aab` 仍可使用头图。
 
 ## 校验并接入
 

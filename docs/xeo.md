@@ -13,7 +13,11 @@
 | xeo-x-dash.apk | com.xeo.games.skydash | Little X 单人追尾视角跑酷 |
 | xeo-everything-drums.apk | com.xeo.games.everythingdrums | Party 分类，单人自由演奏，保留创作者原签名 |
 | xeo-radio-fit.apk | com.xeo.games.radiofit | Sports 分类，单人，保留创作者原签名 |
+| xeo-float-friends.apk | com.xeo.games.floatfriends | Party 分类，单人拍气球，保留创作者原签名 |
+| xeo-half-duel.apk | com.xeo.games.halfduel | Party 和 Action 分类，双人同屏 |
+| xeo-juggle-pop.apk | com.xeo.games.jugglepop | Party 分类，单人杂耍 |
 | xeo-fruit-rush.apk | com.xeo.games.fruitrush | Action 分类，单人限时切水果，保留创作者原签名 |
+| xeo-coast-rally.apk | com.xeo.games.coastrally | Sports 分类，单人网球对战电脑，保留创作者原签名 |
 
 在仓库的 build 目录或演示包解压目录执行。下列命令适用于仅连接一台 USB 板的环境，多台时把 `-d` 换成 `-s 序列号`。首次通过 Android 界面安装时，在进入玩法后允许使用摄像头。带 `-g` 的调试安装命令会授予相机权限。Radio Fit 首次使用时在板端确认授权。
 
@@ -26,11 +30,15 @@ adb -d install --no-incremental -r -g xeo-hoop-rush.apk
 adb -d install --no-incremental -r -g xeo-x-dash.apk
 adb -d install --no-incremental -r -g xeo-everything-drums.apk
 adb -d install --no-incremental -r xeo-radio-fit.apk
+adb -d install --no-incremental -r xeo-float-friends.apk
+adb -d install --no-incremental -r xeo-half-duel.apk
+adb -d install --no-incremental -r xeo-juggle-pop.apk
 adb -d install --no-incremental -r xeo-fruit-rush.apk
+adb -d install --no-incremental -r xeo-coast-rally.apk
 adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ```
 
-每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。七款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
+每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。十一款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
 
 ## 本版变化
 
@@ -45,11 +53,47 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 - 点右上角、按 Menu 或 Start，或在顶部选中 Manage Apps 再确认，打开 **Manage Apps**。Add 和 Remove 只控制 **My Apps** 的快捷入口，保留第三方应用与数据。增删操作静音，移动、分类切换、确认、启动和返回各有独立声音。Sound Effects 控制大厅音效。
 - 可选默认桌面入口为 `com.xeo.launcher/.Desktop`，出厂配置禁用。需要桌面模式时可单独执行 `adb -d shell pm enable com.xeo.launcher/.Desktop`，随后在 Android 默认应用设置中选 XEO。恢复时先在系统内选回 Launcher3，再执行 `adb -d shell pm disable com.xeo.launcher/.Desktop`。本轮没有切换默认桌面，也没有锁定系统导航。
 
-## 七款游戏
+## 游戏知识产权归属
+
+| 游戏 | 知识产权归属 | 创作者原包 |
+| --- | --- | --- |
+| Float Friends | Simon Wei | [0.2.0](../games/float-friends/xeo-float-friends.apk) |
+| Everything Drums | Yong Liu | [0.2.0](../games/everything-drums/xeo-everything-drums.apk) |
+| Radio Fit | Allen Wang | [0.5.0](../games/radio-fit/xeo-radio-fit.apk) |
+| Half Duel | Hope Zhou | [0.2.0](../games/half-duel/xeo-half-duel.apk) |
+| Juggle Pop! | Allen Wang | [0.7.0](../games/juggle-pop/xeo-juggle-pop.apk) |
+| Fruit Rush | Camilla Xue | [0.2.0](../games/fruit-rush/xeo-fruit-rush.apk) |
+| Coast Rally | Camilla Xue | [0.2.0](../games/coast-rally/xeo-coast-rally.apk) |
+
+大厅卡片的署名来自 [games/catalog.json](../games/catalog.json) 的 `rightsHolder`。七款原 APK 的签名和内容保持不变，封面取自各自原包。对外发布或分发改编版前需向相应权利人确认授权。
+
+## 本地头像版
+
+Prism Party、Strike Club、Hoop Rush 和 X Dash 的常规安装包直接提供主玩家追踪与头像。Everything Drums、Float Friends、Radio Fit、Fruit Rush、Coast Rally 和 Juggle Pop! 另有本地头像版。Half Duel 保留原作双人相机。只装原版时，Launcher 仍能启动原版。两版并存时，Launcher 在同一卡片标注 **LIVE** 并优先打开头像版，系统桌面可分别打开。新包使用本地调试签名，独立保存数据、相机权限和偏好设置。
+
+从仓库根目录构建。本机使用 Android Studio 内置的 dexlib2 和 Guava，可通过 `ANDROID_STUDIO_HOME` 指向安装包的 Contents 目录。脚本先核对原包哈希、签名、16 KB 对齐、启动入口和封面，再把作品特有的 Java 字节码和资源与当前 XEO 游戏外壳、固定 AAR 一起打包。其中 Juggle Pop! 使用下文列出的固定源码和原包资源，其他五款使用原包中的游戏代码。更新原包时须检查游戏接口，优先使用创作者提供的源码重新构建。
+
+```sh
+./shared/build.sh
+./shared/build.sh all --tracked
+python3 -B tests/console/tracked.py
+adb -d install --no-incremental -r build/tracked/xeo-float-friends-tracked.apk
+adb -d install --no-incremental -r build/tracked/xeo-everything-drums-tracked.apk
+adb -d install --no-incremental -r build/tracked/xeo-radio-fit-tracked.apk
+adb -d install --no-incremental -r build/tracked/xeo-juggle-pop-tracked.apk
+adb -d install --no-incremental -r build/tracked/xeo-fruit-rush-tracked.apk
+adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
+```
+
+六款本地头像版与三款自研运动游戏在找人和站立校准时先显示完整取景。让头和脚都入画，站在四个角标之间，站稳约一秒。就绪后默认切换到上半身小窗。短时遮挡先保留小窗最多 220 毫秒，持续丢失时恢复取景。图标模式关闭这两种图像。预览可能包含旁人，只留在板端内存。
+
+首页按 Menu 或点 **View** 切换上半身、头图和图标。Prism Party 已显示完整镜像，保留 **Live portrait** 开关。小窗只跟随当前主玩家，位置条按镜像方向标记所在位置。锁定超时后回到中央，举右手齐肩 1 秒或按 OK 确认，再按游戏自己的提示继续。头像仅保留在板端内存。Radio Fit 保留原作的联网权限和明文 HTTP 设置，头像接入适用于 RK3588S 的外接 USB 摄像头路径。独立的手机前置相机模式未改动。
+
+## 十一款游戏
 
 ### Prism Party
 
-1～4 人可以同时站进同一画面。摄像头的 720p 画面实时镜像显示，叠加着色器、虚拟物体和粒子。64×36 运动网格检测局部变化。手、身体或衣服移动都能触发目标，所有人共用团队分数。该模式不分配个人身份，旁人移动或光影变化也可能参与计分。
+1～4 人可以同时站进同一画面。摄像头的 720p 画面实时镜像显示，叠加着色器、虚拟物体和粒子。64×36 运动网格检测局部变化。手、身体或衣服移动都能触发目标，所有人共用团队分数。主玩家头像与跟踪来自同一相机帧，显示一位主玩家的位置。其他人可以共同触发目标，旁人移动或光影变化仍可能参与计分。Free Play 始终显示滤镜，三个计分模式只在主玩家就绪后计时，跟踪中断时暂停。
 
 | 模式 | 玩法 |
 | --- | --- |
@@ -60,15 +104,41 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 
 滤镜依次为 Stretch Up、Squish、Bubble World、Twister、Funny Mirror、Kaleidoscope、Rainbow Trails、Pixel Pop、Jelly Dance、Neon Motion、Time Echo 和 Confetti Storm。点左下角 Game Menu 回到模式选择。
 
+### Half Duel
+
+2026-12-16 替换为同版本 0.2.0 新构建，SHA-256 前缀为 `c8ff9fc6`，署名 © Hope Zhou。新版已核对原签名及封面，双人实机体验待复测。
+
+在 All Games、Party 或 Action 选择 Half Duel。Android 应用名为 `1/2`，原包入口为 `com.xeo.HalfDuelGame`。两名玩家同屏参与。沿用创作者的双人相机和画面分区，避免单人跟踪覆盖双人输入。
+
+### Juggle Pop!
+
+在 All Games 或 Party 选择 Juggle Pop!，入口为 `com.xeo.JugglePopGame`。0.7.0 原版与 0.8.0 LIVE 版可并存。大厅优先打开 LIVE 版。原版数据与签名保持不变。
+
+[Actions 构建](https://github.com/xeolab/juggle-pop/actions/runs/49752781383/artifacts/16976982135) 的签名与板上原版不同。[对应提交](https://github.com/xeolab/juggle-pop/commit/9e4b87d90741b65eb2683725f216ae5a935ddaee) 的自动恢复仅覆盖手机前摄。LIVE 版复用已核对相同的原包资源，按[源码表](../shared/tracked/juggle-sources.tsv)逐文件验证 Git 对象哈希，应用[板端补丁](../shared/tracked/juggle.patch)后编译。首次执行 `./shared/build.sh juggle-pop --tracked` 需要有该私有仓库读取权限的 GitHub CLI。源码仅缓存在 `.local/xeo/juggle-9e4b87d/`。运行 `bash tests/console/juggle.sh` 可对比原有及修正后的 USB 行为。
+
+两种模式都要先举右手到肩高保持 1 秒。已加入的玩家进入 HOLD 时冻结回合，清空待接球和手部轨迹。同一 ID 在 800 毫秒内恢复时，首帧只恢复手的位置。超时或换人后，站回中央并重新举手 1 秒或按 OK 确认一次。
+
+### Float Friends
+
+在 All Games 或 Party 选择 Float Friends，选好角色后按提示加入，用身体动作拍起气球。包名为 `com.xeo.games.floatfriends`，入口为 `com.xeo.FloatFriendsGame`。单独构建原包用 `./shared/build.sh float-friends`，本地头像版追加 `--tracked`。
+
 ### Everything Drums
 
-在 All Games 或 Party 选择 Everything Drums，进入后依照提示选音色、举右手加入。该作品独立安装，使用创作者提交时内置的 SDK 和游戏界面，本轮未重打包。
+在 All Games 或 Party 选择 Everything Drums，进入后依照提示选音色、举右手加入。原版保留创作者内置的 SDK，另有可并存的本地头像版。
 
 ### Fruit Rush
 
-在 All Games 或 Action 选择 Fruit Rush。单人举右手保持 1 秒或按 OK 开始，60 秒内用任一只手划过水果得分，切中香蕉可获得强化效果。游戏入口为 `com.xeo.FruitRushGame`。
+在 All Games 或 Action 选择 Fruit Rush。单人举右手保持 1 秒或按 OK 开始，60 秒内用任一只手划过水果得分，切中香蕉可获得强化效果。游戏入口为 `com.xeo.FruitRushGame`。LIVE 版首次开局需要单独允许摄像头权限。
 
 [原签名 APK 0.2.0](../games/fruit-rush/xeo-fruit-rush.apk) 的版权归 Camilla Xue 所有。运行 `./shared/build.sh fruit-rush` 校验并复制原包，再运行 `./shared/build.sh launcher` 更新大厅封面和署名。
+
+### Coast Rally
+
+在 All Games 或 Sports 选择 Coast Rally，按 **Play Tennis** 进入单打。右手举到肩高保持 1 秒加入，左右挥拍发球和控制回球方向。每两分交换发球权，玩家和电脑谁先得 7 分谁获胜。
+
+[Coast Rally 0.2.0 原包](../games/coast-rally/xeo-coast-rally.apk) 版权归 Camilla Xue 所有，入口为 `com.xeo.CoastRallyGame`。运行 `./shared/build.sh coast-rally` 校验并复制原包，追加 `--tracked` 构建带镜像取景和头像的本地版本。两个版本分别申请相机权限。
+
+原游戏的 `Match.pause()` 会清除加入状态和待处理的挥拍。LIVE 版沿用这段逻辑，短时遮挡后可能需要重新举手。Juggle Pop! 的恢复补丁只用于其自身的 LIVE 版。
 
 ### Radio Fit
 
@@ -76,10 +146,11 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 
 ### 三款运动游戏
 
-进入后站在中央，保持头和双脚同时入镜。主玩家完成站立校准，倒计时结束才开始计分。首次进入默认显示实时头像。游戏首页按 Menu 或点右下角 Live portrait 可切换为图标，设置在各游戏内保存。
+进入后站在中央，保持头和双脚同时入镜。主玩家完成站立校准，倒计时结束才开始计分。首页按 Menu 或点右下角 **View** 循环切换 **Upper body**（默认）、**Head** 和 **Icon**，设置在各游戏内保存。升级后保留之前主动关闭实时图像的偏好。
 
-- 左下角显示本回合的 P1～P4、镜像头像和位置条。小圆点跟随髋中心左右移动，竖线表示画面中央。头像暂不可用时显示图标。每次只跟踪一人。
-- 遮挡或匹配不可靠时暂停游戏并清空头像，短暂恢复后倒计时继续。超过约 0.8 秒未匹配会释放锁定。原玩家回到中央站稳后，举右手齐肩保持 1 秒，或按 OK 继续。此操作只确认参与意愿，无法验证是否为原玩家。
+- 左下角显示本回合的 P1～P4、镜像小窗和位置条。小圆点跟随髋中心左右移动，竖线表示画面中央。头像暂不可用时显示图标。每次只跟踪一人。
+- 上半身小窗以肩膀和髋部为中心，显示头部、躯干与手臂。通过同一帧的关节位置扩大取景，收手后平滑缩回。手臂遮脸时继续显示动作。另一人的头部关键点进入窗口时暂停输出该帧。取景范围受相机边缘限制。
+- 同一主玩家短暂缺图或在头图模式下遮脸时，保留最近 600 ms 内的清晰图像。进入 HOLD 立即暂停输入和计分，头像最多再保留 220 ms，且总图龄不超过 600 ms。短暂恢复不重复倒计时，长时间中断会重新倒计时。换人、关闭头像、暂停应用或释放锁定时清空。超过约 0.8 秒未匹配会释放锁定。原玩家回到中央站稳后，举右手齐肩保持 1 秒，或按 OK 继续。此操作只确认参与意愿，无法验证是否为原玩家。
 - 多人轮流时由下一位站到中央并确认，SDK 重新选人。画面仅在板端内存使用。
 
 | 游戏 | 操作与规则 |
@@ -89,6 +160,12 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 | X Dash | 左右跨步换道，回中回到中道。跳过橙色矮栏，下蹲通过粉色高门。每米 1 分，金币每枚 25 分。初始 3 颗心，受撞后保护 2 秒，结束保存本机最高分 |
 
 保龄和投篮根据站位、挥臂方向和速度做适度瞄准辅助。球、瓶、篮圈和篮板用 Bullet 刚体近似模拟。单目相机无法直接量出真实前后深度或三维球速。
+
+### 球类画面、物理与音效
+
+- Hoop Rush 使用独立的 80×48 球面网格，球缝凹陷、颗粒与高光跟随球体旋转。入网时菱形球网拉伸并回弹。出手声随力度变调，碰筐、打板、落地、普通入网和空心入网分别播放。只有球向下过筐且此前未碰筐或碰板才触发空心音效。
+- Strike Club 的出手速度为 5.15～7.25 m/s。前段滑行，10 米后摩擦增大。摆臂方向和左右手影响侧旋，球瓶碰撞后留出倒瓶时间。落球、持续滚动、入沟、首撞和后续倒瓶分别发声，暂停或撞瓶时停止滚动声。
+- [物理层](../shared/physics/world.cpp)按每个子步的接触冲量生成事件，限制持续接触重复发声。[球类音效](../shared/audio/sports.py)在构建时合成。可用 `adb -d logcat -s XeoSport XeoAudio XeoPortrait` 查看实际出手、播放请求及每五秒的头像统计。缺图数、使用上次图像的帧数和图像过期次数分别记录，日志不包含像素。
 
 ## 开发与验证
 
@@ -101,19 +178,32 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ./sdk/verify-game.sh
 ./shared/package.sh
 ./tests/console/run.sh 设备序列号
+./tests/console/cycles.sh 设备序列号 11 --menus
 ./tests/console/cycles.sh 设备序列号 20
 ./tests/console/filters.sh 设备序列号
 ```
 
 - 运行 `./shared/package.sh` 可将已有签名安装包、操作说明和 SHA-256 清单打包到 `build/xeo-demo.zip`。开发用 AAR 单独保留在 build 目录。
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
-- [派对相机](../games/prism-party/java/Mirror.java)单独处理 Camera2 和 OpenGL ES 3。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.2.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
+- [派对相机](../games/prism-party/java/Mirror.java)处理 Camera2 和 OpenGL ES 3。[预览适配器](../sdk/preview/PreviewTracking.java) 在镜像流关闭 Image 前提交同帧像素，由 AAR 的 LivePose 与 MotionProcessor 处理。该适配器依赖固定版本的内部接口，仅随 Prism Party 编译。未改动公共 AAR。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.2.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
 - [AAR 锁定文件](../sdk/rom-motion-0.2.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
-- 测试前先安装上述八个 APK，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。cycles.sh 会在 1080p 板端轮流打开游戏、检查相机归属、按 Back 并检查前台窗口和相机释放。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
+- 测试前确保十一款游戏在大厅可用，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。
+- cycles.sh 加 `--menus` 时逐项检查启动入口、Back 返回和相机空闲状态。默认模式还会进入玩法并检查相机归属和释放，需要先在板上授权。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。
 
 ## 2026-12-16 同版本更新
+
+- Launcher 0.2.0、Debug 0.8.0、SDK 0.2.0（AAR 哈希前缀 `5a7dd5e4`）。板端 15 个相关安装包与本地 SHA-256 一致。Hoop Rush、Strike Club、X Dash、Everything Drums LIVE、Float Friends LIVE、Radio Fit LIVE 和 Juggle Pop! LIVE 的相机日志均确认找人时绘制 320×180 取景，Back 后回到大厅，相机空闲。Fruit Rush LIVE 仅验证首页与返回，首次相机授权待确认。
+- Juggle Pop! 0.8.0 在 USB 模式下可复现 HOLD 或 150 毫秒断帧导致重新加入。板端修正版在两种玩法下通过主机合成 50、149、150、350、799 毫秒遮挡、800 毫秒超时、换人、断开举手和计分检查。同签名仪器测试用合成帧验证 500 毫秒中断恢复、换人后一次确认、镜像及过期清空。临时包已卸载。尚未做真人遮挡和连续接球验收。
+
+- 上半身小窗随 SDK 0.2.0 同版本构建交付，AAR SHA-256 前缀为 `2dfba916`。主机合成测试覆盖遮眼、伸腕、排序变化、同框排除、HOLD、禁用和旧接口。板端通过双色合成图检查镜像及换人清空，已移除临时测试包。
+- USB 恢复后已更新 Hoop Rush、Strike Club、X Dash 及四个本地头像版，安装时逐项核对 SHA-256。Radio Fit 在上半身模式下连续五组 5 秒的回调数为 244、249、248、247、246。各组缺图、沿用旧图、过期均为零。该记录只反映当时的小窗更新，未测端到端延迟或真人投篮遮挡。未采集现场截图。
+
+- 新增 Half Duel 和 Juggle Pop!，保留原签名和创作者署名。十个常规 APK 和两个开发包均通过校验。四个本地头像版另行构建，检查了包名、签名、对齐、资源和游戏代码对 SDK 的引用。
+- 板端合成输入回归通过。四人保龄球共 80 次出手，每人 80 分。三人投篮各 22 次，每人 50 分。模拟换人时停表，确保新玩家获得完整 60 秒。X Dash 跑出 121 米，收集 7 枚金币，共 296 分。
+- 板端模拟中等力度保龄球约 2.86 秒撞瓶。SoundPool 成功启动落球、滚动、撞瓶、倒瓶、投篮、空心球和落地声。碰筐、打板、普通入网和入沟事件另有主机物理回归。以上测试不衡量真人识别率或扬声器听感。
+- 板端已安装的 12 个 XEO APK 均与本地 SHA-256 一致，系统报告一台相机。通过大厅打开 Float Friends 头像版、Half Duel 原版、Juggle Pop! 头像版和 Prism Party，逐项返回后相机空闲。随后 ADB 连接中断，未跑完九款首页巡检。此时尚未开始真人试投。
 
 - [Everything Drums 原包](../games/everything-drums/xeo-everything-drums.apk) 保存在游戏目录。构建时核对目录中的 SHA-256、APK 签名、16 KB 对齐、包名、入口 `com.xeo.EverythingDrumsGame` 和内置封面。运行 `./shared/build.sh everything-drums` 单独复制，或运行全量构建。只安装 Launcher 会显示 Coming Soon。
 - 主机合成输入验证顶部导航、跟踪换序、无效头像、锁定超时、重返和换人。使用 SwiftShader 在 OpenGL ES 3 离屏检查 Little X 的正面、侧转、背面，未测板端帧率。
