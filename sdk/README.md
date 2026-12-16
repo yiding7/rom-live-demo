@@ -7,12 +7,13 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 | 需要实现的交互 | 推荐接口 | 使用条件 |
 | --- | --- | --- |
 | 进入、暂停、换人 | `onTracking`、`resetPlayer()` | 仅在 `READY` 时使用输入。主动加入另做持续姿势确认 |
+| 实时头部小图和离场提醒 | `Frame.portrait`、`onPlayerLost` | [头像](#实时头像和离场)需开启 portrait，超时回调独立可用 |
 | 飞船跟随、按身体位置换道 | `onFrame` 的 `lateral`、`drop` 或各关节坐标 | 每次有效推理更新，适合连续量和回中判断 |
 | 举手、触碰、下蹲、左移、右移 | `onAction` | 默认启用。触碰需先注册目标，`handArea` 可扩展至估算的手部范围 |
 | 跳跃、保龄挥臂、投篮出手 | `onAction` | 开启 `sports`。出手附带腕点、方向和力度 |
 | 张嘴、闭嘴、嘴部开合度、三轴头姿 | `onAction`、`onFace` | 开启 `face`。只需粗略转头或眼线倾斜时可直接用 `Frame` |
 
-**能力边界**　检测画面中可有多人，公开接口每次只跟踪一人。没有逐人独立骨架、身份识别、头像裁剪、原始图像、手指关节、三维骨骼或真实球速。踢腿、出拳和舞蹈评分没有内置事件。若要自定义动作，可在游戏层组合关节轨迹、持续时间和复位条件。
+**能力边界**　检测画面中可有多人，公开接口每次只跟踪一人。没有逐人独立骨架、身份识别、整帧图像、手指关节、三维骨骼或真实球速。踢腿、出拳和舞蹈评分没有内置事件。若要自定义动作，可在游戏层组合关节轨迹、持续时间和复位条件。
 
 ## 快速接入
 
@@ -136,7 +137,9 @@ public final class MotionActivity extends Activity implements Motion.Listener {
 
 - `MotionCamera.create(Context context, boolean inverted, Motion.Listener listener)` 使用 `new Motion.Options(false, false, false)`，保留 0.1 的五种基础动作和腕点触碰。
 - `MotionCamera.create(Context context, boolean inverted, Motion.Options options, Motion.Listener listener)` 在创建时选择功能。当前倒装镜头用 `inverted=true` 补偿 180°，正装用 `false`。此参数不控制镜像。
-- `new Motion.Options(boolean face, boolean handArea, boolean sports)` 的三个同名字段均为只读。依次开启面部推理、手部区域触碰、运动事件。三者独立。运动游戏常用 `new Motion.Options(false, true, true)`，需要全部信号用 `new Motion.Options(true, true, true)`。更换选项时关闭旧实例再新建。
+- `new Motion.Options(boolean face, boolean handArea, boolean sports)` 的三个同名字段均为只读。依次开启面部推理、手部区域触碰、运动事件。三者独立。运动游戏常用 `new Motion.Options(false, true, true)`，同时需要面部信号用 `new Motion.Options(true, true, true)`。更换选项时关闭旧实例再新建。
+
+- 2026-12-16 的 0.2.0 构建增加第四个参数 `portrait`。例如 `new Motion.Options(false, true, true, true)` 同时启用手部区域、运动事件和头像。原有构造方法默认关闭头像。
 
 | MotionCamera 方法 | 行为与调用时机 |
 | --- | --- |
@@ -155,6 +158,7 @@ public final class MotionActivity extends Activity implements Motion.Listener {
 | 回调 | 何时收到 | 宿主应做什么 |
 | --- | --- | --- |
 | `onTracking(Motion.State state, int playerId, String reason)` | 跟踪状态变化时，初始 SEARCH 不保证收到回调 | 先更新玩家和可用性。`reason` 仅供诊断，逻辑使用枚举 |
+| `onPlayerLost(int playerId)` | 已分配 ID 的锁定超时释放时一次，在 SEARCH 通知前 | 清空头像，暂停计分，提示该回合玩家返回。主动重置和停止不触发 |
 | `onFrame(Motion.Frame frame)` | READY 主玩家有新鲜结果时 | 更新连续控制量。每个渲染帧未必都有新结果 |
 | `onFace(Motion.Face face)` | 开启面部后，异步处理主玩家的脸部区域 | 按玩家、时间和字段有效性使用，可能无有效读数 |
 | `onAction(Motion.Event event)` | 动作达到条件时发出一次 | 按事件、关卡阶段和玩家过滤，避免同一动作重复结算 |
@@ -175,6 +179,15 @@ public final class MotionActivity extends Activity implements Motion.Listener {
 | `HOLD` | 匹配丢失、多人难区分，或约 150 ms 无新鲜结果时暂停。距上次可靠匹配不足 800 ms 时可能恢复原 ID，已有基线可直接恢复 READY | 暂停倒计时和计分，清空连续控制、保持进度、旧面部读数及未完成的动作 |
 
 距上次可靠匹配达到 800 ms 会释放跟踪并回到 SEARCH。候选人还未分配 ID 时丢失可直接回到 SEARCH。状态可能跳转，别假设每次都会依次经过全部五种状态。**以状态决定是否可用**，释放时回调可能仍携带上一个 ID。`playerId` 只标识当前实例的一次锁定，不能跨重启识别人。轮流玩时将回合号和当前 ID 绑定，换人调用 `resetPlayer()` 并重新确认。
+
+### 实时头像和离场
+
+使用 [锁定文件](rom-motion-0.2.0.sha256) 对应的 AAR。2026-12-15 的同版本包未包含这组接口。SDK 复用推理输入缓冲，不再申请相机或运行面部模型。只有 READY 才可能收到头像。按当前锁定的原始检测和同帧双眼位置裁剪，双眼无效、越界或裁剪框中出现其他检测的头部关键点时，`frame.portrait` 为 `null`，此时应立即显示图标。关闭功能也返回 `null`。
+
+- `Motion.Portrait.SIZE` 为 64。以 `portrait.copyArgb(int[] dst)` 复制 4096 个按行排列的 ARGB 像素，可用 `bitmap.setPixels(dst, 0, 64, 0, 0, 64, 64)` 更新小图。来源为转正后 640×360 的有效区域，远距离清晰度受限。
+- `portrait.x`、`portrait.y` 是未镜像的裁剪中心，范围 0～1。所属帧的 `playerId` 和 `timeNs` 同时标识图像和骨骼。位置条可用双髋 11、12 的平均 x，镜像时取 `1 - x`，头像也仅水平翻转一次。
+- 进入 HOLD 立即隐藏图像、暂停回合。锁定超时可能来自离场、遮挡、多人靠近或采集停顿，不能据此断言玩家已离开。收到 `onPlayerLost` 后等待重新校准和主动确认。不要将新 ID 自动归给原席位。
+- 游戏应提供图标选项。头像仅在板端内存中使用，禁用、暂停、换人或结束时丢弃帧并清空图像，不写盘、不上传。[Sport](../shared/sport/Sport.java) 和 [PlayerSeat](../shared/sport/PlayerSeat.java) 展示了选项、回合绑定和重新确认。
 
 ## 骨骼与连续输入
 
@@ -356,7 +369,7 @@ targetRadius = radiusPx / H
 1. **把进入和得分分开。** 站立只建立人体尺度，另用持续姿势确认意图。进入倒计时后清掉加入动作，避免举手加入同时触发一次奖励。非 READY 时停止推进计时和计分，回到游戏前再次确认玩家。
 2. **按玩法选信号。** 连续换道用 `lateral` 配回中区和不同的进入、退出阈值。只关心一次侧移时用 `MOVE_LEFT` 或 `MOVE_RIGHT`。同一动作只选一种计分来源。对射门、出手等操作另设回合状态，球在空中时忽略新出手。
 3. **照顾电视观看距离。** 局内尽量只用身体控制，保留 Back 退出。用大字和声画反馈表达命中，默认隐藏骨架及参数。触点直径建议从画面高度 15% 起，边缘净间隔至少 8%。先在实际站位验证儿童和成人能否触及。
-4. **轮流玩法用席位图标。** P1～P4 对应回合，换人重新锁定。多人独立分屏、逐人头像需要额外能力，不能用检测顺序猜身份。不要再开相机会话获取头像。现场画面留在板端，调试优先记录时间、状态、有效率和事件。
+4. **轮流玩法按席位绑定。** P1～P4 对应回合，换人重新锁定。头像只对应当前主玩家，不能用检测顺序猜身份。不要再开相机会话获取头像。现场画面留在板端，调试优先记录时间、状态、有效率和事件。
 5. **分开管理平台与输入。** [XEO 游戏规范](game-guide.md)说明英文名称、封面、人数、分类、UI 尺寸和大厅接入。[运动游戏外壳](../shared/sport/Sport.java)提供回合实例。[xeo-motion Skill](skills/xeo-motion/SKILL.md)供需要 AI 辅助的仓库开发者使用。普通 Android 应用可以单独依赖 AAR。
 
 ## 验证
@@ -372,7 +385,7 @@ targetRadius = radiusPx / H
 ./tests/run.sh          # 主机合成动作、跟踪和几何等回归
 ```
 
-当前 [SHA-256 锁定值](rom-motion-0.2.0.sha256) 为 `dcf9826c36cbd78136ba90c383fa6315b758dea4ec94464c528714e9c9796f72`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
+当前 [SHA-256 锁定值](rom-motion-0.2.0.sha256) 为 `98285aabc6917e1e8b48e13b1d1b4f3a608c9d72450f51497fcc30dff851f6a4`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
 
 ### 排查常见问题
 
@@ -397,7 +410,9 @@ adb -d shell am instrument -w dev.romlive.debug.posecheck/dev.romlive.debug.Cont
 
 `SdkCheck` 使用公开接口验证无预览启停。`PoseCheck` 检查样图、NPU、跟踪和绘制。`ControlsCheck` 在暂停采集时注入合成关节验证控件和事件。核对 `summary=PASS`。真人另测动作正反例、遮挡、快速挥手、换人、前后台和连续多局，分别记录漏判、误触、重复计分和恢复时间。
 
-**2026-12-15 · 0.2.0 记录**　两轮无预览启停分别处理 102、101 帧。合成动作、YUV 裁剪、300 帧回放、面部和控件回归通过。三款运动游戏通过模拟结算。此前连续启停与返回大厅测试第 17 轮发生板端冻结，原因待查，尚未完成 20 轮复测。真人运动识别精度和长期稳定性仍需验收，详见[版本记录](../README.md#版本与完成情况)。
+**2026-12-16 · 主机回归**　合成 RGB 与关节验证了颜色、方向、补边、检测排序变化、遮挡、超时通知和重返确认。板端测试包已编译，真人头像清晰度、同框重叠和性能待验。
+
+**2026-12-15 · 0.2.0 记录**（旧 AAR 的 SHA-256 前缀为 `dcf9826c`）　两轮无预览启停分别处理 102、101 帧。合成动作、YUV 裁剪、300 帧回放、面部和控件回归通过。三款运动游戏通过模拟结算。此前连续启停与返回大厅测试第 17 轮发生板端冻结，原因待查，尚未完成 20 轮复测。真人运动识别精度和长期稳定性仍需验收，详见[版本记录](../README.md#版本与完成情况)。
 
 ### 2026-12-15 板端记录（0.1.0 历史基线）
 

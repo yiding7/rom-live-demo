@@ -19,7 +19,7 @@ for path in [
     "shared/brand/logo_black.svg", "shared/brand/logo_white.svg",
     "shared/res/values/styles.xml", "shared/game/GL.java", "shared/game/Game.java",
     "shared/java/Mark.java", "shared/java/Shell.java", "shared/sport/Arena.java",
-    "shared/sport/Sport.java", "shared/sport/Physics.java", "shared/sport/lit.frag", "shared/sport/lit.vert",
+    "shared/sport/Sport.java", "shared/sport/PlayerSeat.java", "shared/sport/Physics.java", "shared/sport/lit.frag", "shared/sport/lit.vert",
     "shared/sport/sky.frag", "shared/sport/sky.vert"
 ]:
     files[path] = (root / path).read_bytes()

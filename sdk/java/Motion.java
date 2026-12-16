@@ -8,6 +8,8 @@ public final class Motion {
     public enum Hand { NONE, LEFT, RIGHT }
     public interface Listener {
         default void onTracking(State state,int playerId,String reason) {}
+        /** A lock timed out. Never emitted for stop, reset or a transient HOLD. */
+        default void onPlayerLost(int playerId) {}
         default void onFrame(Frame frame) {}
         default void onFace(Face face) {}
         void onAction(Event event);
@@ -16,8 +18,12 @@ public final class Motion {
 
     /** Features are opt-in. The original create overload retains 0.1 wrist semantics. */
     public static final class Options {
-        public final boolean face,handArea,sports;
+        public final boolean face,handArea,sports,portrait;
         public Options(boolean face,boolean handArea,boolean sports){
+            this(face,handArea,sports,false);
+        }
+        public Options(boolean face,boolean handArea,boolean sports,boolean portrait){
+            this.portrait=portrait;
             this.face=face;this.handArea=handArea;this.sports=sports;
         }
     }
@@ -64,6 +70,19 @@ public final class Motion {
         }
     }
 
+    /** Upright unmirrored head crop. Its containing Frame supplies the ID and timestamp. */
+    public static final class Portrait {
+        public static final int SIZE=64;
+        public final float x,y;
+        private final int[] pixels;
+        /** Takes ownership of a fresh ARGB array. */
+        public Portrait(float x,float y,int[] argb){
+            if(argb.length!=SIZE*SIZE)throw new IllegalArgumentException("Portrait size");
+            this.x=x;this.y=y;pixels=argb;
+        }
+        public void copyArgb(int[] dst){System.arraycopy(pixels,0,dst,0,pixels.length);}
+    }
+
     /** Immutable COCO-17 snapshot. Hidden joints have NaN coordinates and zero confidence. */
     public static final class Frame {
         public final int playerId;
@@ -71,12 +90,18 @@ public final class Motion {
         public final float headTurn, eyeTiltDegrees;
         /** Body offset in shoulder widths and hip drop in torso lengths, relative to READY. */
         public final float lateral,drop;
+        /** Null unless requested and this frame has a reliable crop. */
+        public final Portrait portrait;
         private final float[] xyz=new float[51];
 
         public Frame(int id,long time,int rows,float[] filtered) {
             this(id,time,rows,filtered,Float.NaN,Float.NaN);
         }
         public Frame(int id,long time,int rows,float[] filtered,float lateral,float drop) {
+            this(id,time,rows,filtered,lateral,drop,null);
+        }
+        public Frame(int id,long time,int rows,float[] filtered,float lateral,float drop,Portrait portrait) {
+            this.portrait=portrait;
             this.lateral=lateral;this.drop=drop;
             playerId=id;
             timeNs=time;

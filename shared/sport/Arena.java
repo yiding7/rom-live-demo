@@ -12,6 +12,7 @@ import static android.opengl.GLES30.*;
 class Arena implements GLSurfaceView.Renderer {
     interface Scene {void render(Arena a);}
     Scene scene;
+    java.util.function.Supplier<FloatBuffer> bodyMesh;
     float time;
     long world;
     final float[] poses=new float[16*11];
@@ -83,8 +84,12 @@ class Arena implements GLSurfaceView.Renderer {
         .061f,-.046f,.051f,-.008f,.028f,.049f,.023f,.088f,.024f,.126f,.034f,.161f,
         .035f,.184f,.029f,.206f,.016f,.223f,0,.228f};
     private void make(int type){
+        if(type==BODY){
+            if(bodyMesh!=null)upload(type,bodyMesh.get());
+            return;
+        }
         FloatBuffer buf=ByteBuffer.allocateDirect(280000).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        int slices=type==CUBE?6:type==BODY?40:24,stacks=type==CUBE?1:type==BODY?26:type==BALL?16:type==RING?8:3;
+        int slices=type==CUBE?6:24,stacks=type==CUBE?1:type==BALL?16:type==RING?8:3;
         if(type==PIN)stacks=PROFILE.length/2-1;
         int[] corners={0,1,3,0,3,2};
         for(int i=0;i<slices;i++)for(int j=0;j<stacks;j++)for(int k:corners){
@@ -108,16 +113,12 @@ class Arena implements GLSurfaceView.Renderer {
                 if(type==RING)phi*=2;
                 float h=(float)Math.cos(phi),r=(float)Math.sin(phi);
                 float s=type==RING?1+.09f*r:r;
-                if(type==BODY){
-                    // A continuous pear-shaped shell with its own surface normals.
-                    float radius=r*(1-.105f*h);
-                    float dy=h*(1-.105f*h)+.105f*r*r;
-                    buf.put(x*radius).put(h).put(z*radius).put(x*r).put(dy).put(z*r);
-                    continue;
-                }
                 buf.put(x*s).put(type==RING?.09f*h:h).put(z*s).put(x*r).put(h).put(z*r);
             }
         }
+        upload(type,buf);
+    }
+    private void upload(int type,FloatBuffer buf){
         buf.flip();count[type]=buf.remaining()/6;
         glBindBuffer(GL_ARRAY_BUFFER,vbo[type]);glBufferData(GL_ARRAY_BUFFER,buf.remaining()*4,buf,GL_STATIC_DRAW);
     }

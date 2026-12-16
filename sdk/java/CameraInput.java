@@ -15,7 +15,7 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
     private final Capture capture;
     private final MotionProcessor processor;
     private final Motion.Listener listener;
-    private final boolean inverted;
+    private final boolean inverted,portraits;
     private final FaceStream face;
     private boolean running,closed;
     private long minTime,processed;
@@ -27,6 +27,7 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         mainThread();
         this.listener=Objects.requireNonNull(listener);
         this.inverted=inverted;
+        portraits=options.portrait;
         processor=new MotionProcessor(listener);
         processor.areaEnabled=options.handArea;
         processor.sportsEnabled=options.sports;
@@ -50,7 +51,7 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         running=true;
         processed=0;
         Choreographer.getInstance().postFrameCallback(this);
-        capture.open(new Size(1280,720),0,false,true,inverted);
+        capture.open(new Size(1280,720),0,false,true,inverted,portraits);
     }
     @Override public void stop() {
         mainThread();
@@ -86,11 +87,15 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         LivePose pose=capture.stats().pose;
         LivePose.Result result=pose==null?null:pose.poll();
         long now=SystemClock.elapsedRealtimeNanos();
-        if(result!=null && result.received>=minTime && now-result.received<PlayerTracker.STALE) {
-            if(processed++==0) capture.onFrame();
-            processor.update(result.data,result.rows,result.received);
-            if(running && face!=null)face.request(capture.stats(),inverted,processor.tracker,result.rows);
-        } else processor.expire(now);
+        try {
+            if(result!=null && result.received>=minTime && now-result.received<PlayerTracker.STALE) {
+                if(processed++==0) capture.onFrame();
+                processor.update(result.data,result.rows,result.received,result.pixels());
+                if(running && face!=null)face.request(capture.stats(),inverted,processor.tracker,result.rows);
+            } else processor.expire(now);
+        } finally {
+            if(result!=null && portraits)pose.release(result);
+        }
         if(face!=null) {
             if(processor.tracker.state!=PlayerTracker.State.READY)face.reset();
             else face.expire(now);

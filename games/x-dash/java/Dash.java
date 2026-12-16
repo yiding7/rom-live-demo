@@ -13,6 +13,8 @@ public final class Dash extends Sport {
         arena.scene=this::render;
     }
     void configure(){
+        playerBadge=true;
+        arena.bodyMesh=LittleX::mesh;
         stage();preview=true;
         name="X Dash";subtitle="Endless runner   /   1 player";
         options=new String[]{"Start Run"};
@@ -37,9 +39,10 @@ public final class Dash extends Sport {
             text(c,name,375,280,98,WHITE);
             pill(c,"Start Run",375,396,424,true);
             text(c,"Little X wakes up on a silent planet.",375,509,26,WHITE);
-            text(c,"Run, leap and collect golden echoes",375,550,26,WHITE);
+            text(c,"Glide, leap and collect golden echoes",375,550,26,WHITE);
             text(c,"to bring its senses back to life.",375,591,26,WHITE);
             text(c,"Back  /  Home",161,763,20,WHITE);
+            photoOption(c);
             return;
         }
         if(screen==LIVE){
@@ -87,9 +90,10 @@ public final class Dash extends Sport {
                 cameraX,.98f-.91f*t,-.10f-3.22f*t,46+12*t,0xff160f4d);
         a.ball(-1,9,-51,6,0xffc4acff);
         a.draw(RING,-1,-1,9,-51,10,.9f,12,0xffefd8ff,17,2);
-        a.draw(BALL,-1,x,.009f,0,.62f-height*.15f,.009f,.45f-height*.10f,0xff37206f,0,0);
-        LittleX.draw(a,x,height,0,180*t-13*idle+idle*7*(float)Math.sin(clock*1.6),
-                1-.26f*t,clock,d*1.68f,run.duck,height/1.35f,run.lane-run.x,idle);
+        float shadow=.61f-.14f*(height+LittleX.hover(clock,idle));
+        a.draw(BALL,-1,x,.009f,0,shadow,.009f,shadow*.75f,0xff37206f,0,0);
+        LittleX.draw(a,x,height,180*t-19*idle+idle*10*(float)Math.sin(clock*1.6),
+                1-.26f*t,clock,run.duck,run.lane-run.x,idle);
         // Keep adjacent segments underneath the following camera as the track scrolls.
         for(int i=-1;i<10;i++){
             float z=-8*i+d%8;

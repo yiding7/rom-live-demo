@@ -15,6 +15,13 @@ fi
 mkdir -p build
 out="$(mktemp -d "$PWD/build/xeo.XXXXXX")"
 trap 'rm -rf "$out"' EXIT
+if [ -f "games/$app/xeo-$app.apk" ]; then
+  python3 -B shared/catalog.py "$app" "$TOOLS"
+  cp "games/$app/xeo-$app.apk" "$out/signed.apk"
+  mv "$out/signed.apk" "build/xeo-$app.apk"
+  echo "OK build/xeo-$app.apk (original signature)"
+  exit
+fi
 mkdir -p "$out"/{assets,classes,lib/arm64-v8a}
 cp -R shared/res "$out/"
 cp shared/brand/*{ttf,txt} "$out/assets/"

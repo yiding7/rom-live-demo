@@ -18,7 +18,7 @@ final class MotionProcessor {
     private final long[] lastTime={-1,-1};
     private long last=-1;
     private int direction;
-    private boolean enabled=true;
+    private boolean enabled=true,resetting;
     Frame frame;
     boolean areaEnabled,sportsEnabled;
     private HandContact area;
@@ -28,6 +28,8 @@ final class MotionProcessor {
         this.listener=listener;
         tracker=new PlayerTracker((state,id,reason)->{
             if(state!=PlayerTracker.State.READY) interrupt(state==PlayerTracker.State.HOLD);
+            if(state==PlayerTracker.State.SEARCH && id!=0 && !resetting)
+                changes.add(()->listener.onPlayerLost(id));
             changes.add(()->listener.onTracking(State.valueOf(state.name()),id,reason));
         });
     }
@@ -48,7 +50,9 @@ final class MotionProcessor {
     }
     void reset() {
         changes.clear();
+        resetting=true;
         tracker.reset();
+        resetting=false;
         last=-1;
         interrupt(false);
         notifyChanges();
@@ -91,6 +95,9 @@ final class MotionProcessor {
     }
 
     void update(float[] data,int rows,long now) {
+        update(data,rows,now,null);
+    }
+    void update(float[] data,int rows,long now,java.nio.ByteBuffer pixels) {
         if(now<=last) return;
         last=now;
         tracker.update(data,rows,now);
@@ -99,7 +106,8 @@ final class MotionProcessor {
         float[] d=tracker.filtered;
         PlayerTracker.Baseline b=tracker.baseline;
         frame=new Frame(tracker.id,now,rows,d,(b.center-(d[38]+d[41])/2)/b.width,
-                (b.hipHeight-(d[51]+d[54]-d[39]-d[42])/2)/b.torso);
+                (b.hipHeight-(d[51]+d[54]-d[39]-d[42])/2)/b.torso,
+                pixels==null?null:HeadCrop.sample(pixels,data,tracker.offset,rows));
         listener.onFrame(frame);
         if(!enabled || frame==null) return;
         if(area!=null)area.update(frame,rows,b.torso);

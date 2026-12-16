@@ -114,6 +114,10 @@ final class Capture {
 
     // Camera2 lifecycle is confined to the main thread. Ignore late callbacks on restart.
     void open(Size size, int fps, boolean analyze, boolean pose, boolean inverted) {
+        open(size,fps,analyze,pose,inverted,false);
+    }
+
+    void open(Size size, int fps, boolean analyze, boolean pose, boolean inverted, boolean portraits) {
         close();
         final int token = generation;
         listener.connecting();
@@ -148,7 +152,7 @@ final class Capture {
                     if (generation != token) { d.close(); return; }
                     camera = d;
                     stats.sampleLuma=analyze;
-                    if(pose) stats.pose=new LivePose(assets,inference,listener,inverted);
+                    if(pose) stats.pose=new LivePose(assets,inference,listener,inverted,portraits);
                     configure(token, size, range, analyze || pose);
                 }
                 public void onDisconnected(CameraDevice d) {

@@ -83,6 +83,7 @@ public abstract class Shell extends Activity {
     abstract void paint(Canvas c);
     abstract void key(int k);
     abstract void tap(float x,float y);
+    void swipe(int k){key(k);}
     void hover(float x,float y) {}
     void back() { sound("back"); finish(); }
     private void frame(Canvas c) {
@@ -205,7 +206,7 @@ public abstract class Shell extends Activity {
         if(e.getActionMasked()==1) {
             float dx=x-downX,dy=y-downY;
             if(Math.max(Math.abs(dx),Math.abs(dy))>56)
-                key(Math.abs(dx)>Math.abs(dy)?(dx<0?RIGHT:LEFT):(dy<0?DOWN:UP));
+                swipe(Math.abs(dx)>Math.abs(dy)?(dx<0?RIGHT:LEFT):(dy<0?DOWN:UP));
             else tap(x,y);
         }
         return true;

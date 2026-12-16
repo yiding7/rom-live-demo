@@ -8,6 +8,7 @@ import android.view.*;
 import android.widget.Toast;
 import java.util.*;
 import static com.xeo.Catalog.*;
+import static com.xeo.LibraryFocus.Row.*;
 
 public final class Home extends Shell {
     private static final String[] TABS={"All Games","Party","Sports","Action","My Apps"};
@@ -24,7 +25,8 @@ public final class Home extends Shell {
     private final Card[] games=new Card[GAMES.length];
     private SharedPreferences prefs;
     private int tab,index,choice,listStart,hoverSide;
-    private boolean manage,gear,opening;
+    private final LibraryFocus focus=new LibraryFocus();
+    private boolean manage,opening;
     private long transition,hoverTime;
     private float hx,hy,travel;
     private int oldA=TOP[0],oldB=BOTTOM[0];
@@ -87,7 +89,7 @@ public final class Home extends Shell {
     }
     private Card current(){return gallery.get(index);}
     private void select(int row,int delta){
-        gear=false; hoverSide=0;
+        hoverSide=0;
         if(row==tab && (delta==0 || gallery.size()<2))return;
         oldA=TOP[current().theme];oldB=BOTTOM[current().theme];transition=now;
         if(row!=tab){tab=row;list();sound("row");}
@@ -108,7 +110,7 @@ public final class Home extends Shell {
             opening=false;refresh();Toast.makeText(this,"App unavailable",Toast.LENGTH_SHORT).show();
         }
     }
-    private void menu(){manage=true;choice=listStart=0;gear=false;hoverSide=0;sound("ok");}
+    private void menu(){manage=true;choice=listStart=0;focus.row=MANAGE;hoverSide=0;sound("ok");}
     private void toggle() {
         if(choice==0){manage=false;sound("back");}
         else if(choice==1){silent=!silent;prefs.edit().putBoolean("mute",silent).apply();sound("ok");}
@@ -117,19 +119,45 @@ public final class Home extends Shell {
             prefs.edit().putBoolean(card.component,!included(card)).apply();list();
         }
     }
-    @Override void back() { if(manage || gear){manage=gear=false;sound("back");}else if(!getIntent().hasCategory(Intent.CATEGORY_HOME))super.back(); }
+    @Override void back() {
+        if(manage){manage=false;sound("back");}
+        else if(focus.row!=CARDS){focus.row=CARDS;sound("back");}
+        else if(!getIntent().hasCategory(Intent.CATEGORY_HOME))super.back();
+    }
     @Override void key(int k) {
         if(manage){
             if(k==MENU)back();
             else if(k==OK)toggle();
             else {choice=Math.floorMod(choice+((k==UP || k==LEFT)?-1:1),apps.size()+2);reveal();sound("move");}
-        } else if(k==MENU || (k==OK && gear))menu();
-        else if(k==OK)go();
-        else if(k==UP && tab==0 && !gear){gear=true;sound("row");}
-        else if(gear){gear=false;sound("row");}
-        else if(k==UP || k==DOWN)select(Math.floorMod(tab+(k==UP?-1:1),tabs()),0);
-        else select(tab,k==LEFT?-1:1);
+        } else if(k==MENU || (k==OK && focus.row==MANAGE))menu();
+        else if(k==OK && focus.row==CARDS)go();
+        else if(k==UP || k==DOWN || k==OK){
+            hoverSide=0;
+            LibraryFocus.Row old=focus.row;
+            focus.vertical(k==UP);
+            if(old!=focus.row)sound("row");
+        }else{
+            int delta=k==LEFT?-1:1;
+            if(focus.row==CARDS)select(tab,delta);
+            else{
+                int next=focus.horizontal(tab,tabs(),delta);
+                if(tab==next)sound("move");
+                else select(next,0);
+            }
+        }
     }
+    @Override void swipe(int k){
+        if(manage){key(k);return;}
+        focus.row=CARDS;
+        if(k==UP || k==DOWN)select(Math.floorMod(tab+(k==UP?-1:1),tabs()),0);
+        else key(k);
+    }
+    private int tabAt(float x,float y){
+        if(y>=28 && y<=102)for(int i=0;i<tabs();i++)
+            if(Math.abs(x-TX[i])<(i==0?82:65))return i;
+        return -1;
+    }
+    private boolean manageAt(float x,float y){return x>=1156 && x<=1390 && y>=28 && y<=102;}
     private int first(){return listStart;}
     private void reveal(){
         int item=choice-2;
@@ -149,7 +177,7 @@ public final class Home extends Shell {
         if(Math.hypot(x-hx,y-hy)<4)return;
         hx=x;hy=y;
         if(manage){int k=entry(x,y);if(k>=0 && x>=355 && x<=1085 && k!=choice) {choice=k;sound("move");} return;}
-        gear=x>1300 && y<119;
+        focus.row=manageAt(x,y)?MANAGE:CARDS;
         int dir=side(x,y);
         if(dir!=hoverSide){hoverSide=dir;hoverTime=now;}
     }
@@ -163,9 +191,11 @@ public final class Home extends Shell {
             }
             return;
         }
+        focus.row=CARDS;hoverSide=0;
         if(y<122){
-            if(x>1290)menu();
-            else for(int i=0;i<tabs();i++)if(Math.abs(x-TX[i])<(i==0?82:65))select(i,0);
+            int i=tabAt(x,y);
+            if(manageAt(x,y))menu();
+            else if(i>=0)select(i,0);
         } else if(y<550 && Math.abs(x-720)>326)select(tab,x<720?-1:1);
         else if((Math.abs(x-720)<=325 && y>=155 && y<=560) || (Math.abs(x-720)<147 && y>674 && y<766))go();
     }
@@ -195,7 +225,7 @@ public final class Home extends Shell {
         float x=720+d*555,y=361-9*f;
         if(Math.abs(x-720)>960)return;
         rect(c,x-w/2-4,y-h/2+13,w+8,h+8,39,0x36080028);
-        if(f>.2f){
+        if(f>.2f && focus.row==CARDS){
             rect(c,x-w/2-11,y-h/2-11,w+22,h+22,34,0x779068f0);
             rect(c,x-w/2-4,y-h/2-4,w+8,h+8,27,WHITE);
         }
@@ -217,13 +247,19 @@ public final class Home extends Shell {
         background(c,mix(oldA,TOP[i],f),mix(oldB,BOTTOM[i],f));
         logo(c,54,42,148,0,WHITE);
         for(int j=0;j<tabs();j++){
-            if(tab==j)rect(c,TX[j]-25,93,50,5,3,0xffc6afff);
-            text(c,TABS[j],TX[j],65,23,tab==j?WHITE:0xced9dde3);
+            boolean active=tab==j && focus.row==TAB;
+            if(active)pill(c,TABS[j],TX[j],65,j==0?160:128,true);
+            else{
+                if(tab==j)rect(c,TX[j]-25,93,50,5,3,0xffc6afff);
+                text(c,TABS[j],TX[j],65,23,tab==j?WHITE:0xced9dde3);
+            }
         }
-        dot(c,1350,65,33,gear?ACCENT:0x30ffffff);
+        boolean gear=focus.row==MANAGE;
+        int ink=gear?DARK:WHITE;
+        rect(c,1156,35,230,60,17,gear?WHITE:0x30ffffff);
+        text(c,"Manage Apps",1293,65,22,ink);
         for(int j=-1;j<=1;j++) {
-            int ink=gear?DARK:WHITE;
-            rect(c,1336,63+9*j,28,3,2,ink);dot(c,j==0?1356:1344,65+9*j,4,ink);
+            rect(c,1180,63+9*j,28,3,2,ink);dot(c,j==0?1200:1188,65+9*j,4,ink);
         }
         int n=gallery.size();
         if(n>1) {

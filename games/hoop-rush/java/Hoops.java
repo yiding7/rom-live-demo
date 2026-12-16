@@ -10,6 +10,7 @@ public final class Hoops extends Sport {
     private float left,flight,aim,move,swish;
     private boolean inAir,hit;
     void configure(){
+        playerBadge=true;
         name="Hoop Rush";subtitle="60 seconds each    /    1–3 players";
         options=new String[]{"1 Player","2 Players","3 Players"};
         instruction="Hold your hands near your chest. Reach up to shoot!";

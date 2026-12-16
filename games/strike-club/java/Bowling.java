@@ -10,6 +10,7 @@ public final class Bowling extends Sport {
     private float flight,aim,delay;
     private boolean rolling;
     void configure(){
+        playerBadge=true;
         name="Strike Club";subtitle="Ten-pin bowling    /    1–4 players";
         options=new String[]{"1 Player","2 Players","3 Players","4 Players"};
         instruction="Step sideways to aim. Swing low, then forward to roll.";

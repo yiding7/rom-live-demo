@@ -2,5 +2,6 @@
   {"id":"prism-party","name":"Prism Party","package":"prismparty","activity":"Party","icon":"prism-party.jpg","players":4,"simultaneousPlayers":4,"categories":["Party"]},
   {"id":"strike-club","name":"Strike Club","package":"strikeclub","activity":"Bowling","icon":"strike-club.jpg","players":4,"simultaneousPlayers":1,"categories":["Sports"]},
   {"id":"hoop-rush","name":"Hoop Rush","package":"hooprush","activity":"Hoops","icon":"hoop-rush.jpg","players":3,"simultaneousPlayers":1,"categories":["Sports"]},
-  {"id":"x-dash","name":"X Dash","package":"skydash","activity":"Dash","icon":"x-dash.jpg","players":1,"simultaneousPlayers":1,"categories":["Action"]}
+  {"id":"x-dash","name":"X Dash","package":"skydash","activity":"Dash","icon":"x-dash.jpg","players":1,"simultaneousPlayers":1,"categories":["Action"]},
+  {"id":"everything-drums","name":"Everything Drums","package":"everythingdrums","activity":"EverythingDrumsGame","icon":"everything-drums.jpg","players":1,"simultaneousPlayers":1,"categories":["Party"],"prebuiltSha256":"903177c95f24103ece07883a8b10a453249402574de129123b49d7383e4553c2"}
 ]

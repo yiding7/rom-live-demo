@@ -23,3 +23,13 @@ Sky Dash. First-person high speed chase down three turquoise floating race lanes
 Built-in ImageGen with [the original character sheet](../little-x-reference.jpg). This replaces the legacy sky-dash.jpg cover in the application.
 
 Create a single wide landscape 16:9, edge-to-edge, high-end cinematic 3D key art cover for an original family console runner, no text, no branding or typography. Use just ONE Little X character from the supplied reference sheet. Match its proportions, ivory ceramic pear-shaped single body, deep inset luminous amethyst X face with galactic sparkles, round violet side energy discs, chunky soft black boots. Soften the one swept-back crest to a plump round bubble-shaped nub, round both hands into shiny near-black translucent purple bubble mitts, no fingers. The expressive mascot is mid stride leaping toward camera in a very dynamic three-quarter front pose, cheerful, huge centered in the middle 60 percent of the image, feet airborne. Around it, a glowing violet and turquoise three-lane glass skyway speeds away over a deep indigo planetary horizon with lavender floating islands, ivory towers, one large pale ringed planet, luminous gold coins and bright orange jump ramps. Fine mist, cool rim light, warm reflected gold highlights, saturated jewel tones, beautiful layered depth and speed trails, very clear readable silhouette at thumbnail size, beautiful tactile toy-like 3D animation studio materials. No borders, no split panels, no additional characters.
+
+### Floating Little X revision
+
+Built-in ImageGen edit of the previous X Dash cover.
+
+Edit this original X Dash cover. Keep the same wide 16:9 composition, violet sky, ringed planet, glass track, golden coins, and cinematic lighting. Redesign Little X as ONE perfectly smooth round pearly ivory bubble hovering above the track, with a clear air gap and a soft shadow below. Remove ALL appendages, arms, hands, legs, feet, boots, crest, side discs and detached orbs completely. The only feature on this beautiful spherical shell is a deep rounded X-shaped opening, with a sculpted beveled lip, shadowed thick violet inner walls and a tiny brilliant star deep in a receding indigo galaxy visible inside. Keep the hero large and centered. No text or UI.
+
+## everything-drums.jpg
+
+Original assets/cover.jpg from the signed Everything Drums APK, supplied by its creator.

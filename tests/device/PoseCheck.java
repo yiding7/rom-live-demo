@@ -39,7 +39,7 @@ public final class PoseCheck extends Instrumentation {
         ExecutorService executor=Executors.newSingleThreadExecutor();
         try(ImageReader reader=ImageReader.newInstance(1280,720,ImageFormat.YUV_420_888,3);
             ImageWriter writer=ImageWriter.newInstance(reader.getSurface(),2);
-            LivePose live=new LivePose(getTargetContext().getAssets(),executor,error::set,true)) {
+            LivePose live=new LivePose(getTargetContext().getAssets(),executor,error::set,true,true)) {
             // Use a barrier on the engine's worker to wait for model initialization.
             executor.submit(()->{}).get(6,TimeUnit.SECONDS);
             Image source=writer.dequeueInputImage();
@@ -58,6 +58,12 @@ public final class PoseCheck extends Instrumentation {
             check(pose.timestamp==987654321L,"Lost input timestamp");
             check(live.completed.get()+live.replaced.get()==24,"Frame accounting");
             check(live.replaced.get()>0,"Expected latest-frame replacement");
+            check(pose.pixels()!=null,"Missing retained RGB buffer");
+            int crops=0;
+            for(int p=0;p<pose.data.length;p+=PoseEngine.STRIDE)
+                if(HeadCrop.sample(pose.pixels(),pose.data,p,pose.rows)!=null)crops++;
+            check(crops>0,"Missing sample portrait");
+            live.release(pose);
             int people=pose.data.length/PoseEngine.STRIDE;
             check(people>=2,"Expected at least two people, got "+people);
             int index=-1;
@@ -122,6 +128,7 @@ public final class PoseCheck extends Instrumentation {
                         tracker.update(pair,r.rows,r.received);
                         check(tracker.offset==target,"Lost central candidate: "+tracker.hint);
                         if(tracker.state==PlayerTracker.State.READY) ready++;
+                        live.release(r);
                         verified++;
                     }
                     long remaining=start+(i+1)*1_000_000_000L/120-SystemClock.elapsedRealtimeNanos();
@@ -130,7 +137,7 @@ public final class PoseCheck extends Instrumentation {
                 double seconds=(SystemClock.elapsedRealtimeNanos()-start)/1e9;
                 check(tracker.id==1 && ready>100,"Tracking not stable: "+tracker.hint);
                 return "PASS people="+people+" valid="+valid+" "+burst+
-                        " mirror=ok scores=ok stale=ok color=ok replay="+verified+" ready="+ready+" fps="+(verified/seconds);
+                        " portraits="+crops+" mirror=ok scores=ok stale=ok color=ok replay="+verified+" ready="+ready+" fps="+(verified/seconds);
             }
         } finally {
             executor.shutdown();

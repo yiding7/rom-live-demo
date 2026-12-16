@@ -1,5 +1,8 @@
 """One checked source for launcher, application metadata and local game scaffolds."""
+import hashlib
 import json
+import sys
+import zipfile
 from pathlib import Path
 import re
 import subprocess
@@ -27,6 +30,8 @@ def validate(games, covers=Path("shared/covers")):
         cats = g["categories"]
         if not isinstance(cats,list) or not cats or len(set(cats)) != len(cats) or not set(cats).issubset(CATEGORIES):
             raise ValueError(f"Choose one or more of {CATEGORIES}, without duplicates")
+        if "prebuiltSha256" in g and not re.fullmatch("[a-f0-9]{64}",g["prebuiltSha256"]):
+            raise ValueError("Invalid APK digest")
         if covers:
             check_image(covers/g["icon"])
     return games
@@ -42,6 +47,26 @@ def check_image(path):
 def read_games():
     return validate(json.loads(Path("games/catalog.json").read_text()))
 
+def verify_prebuilt(game, tools):
+    gid=game["id"]
+    apk=Path("games")/gid/f"xeo-{gid}.apk"
+    if hashlib.sha256(apk.read_bytes()).hexdigest()!=game.get("prebuiltSha256"):
+        raise ValueError(f"Unexpected prebuilt APK: {gid}")
+    subprocess.run([tools/"apksigner","verify",apk],check=True)
+    subprocess.run([tools/"zipalign","-c","-P","16","4",apk],check=True)
+    info=subprocess.check_output([tools/"aapt2","dump","badging",apk],text=True)
+    for field in (f"package: name='com.xeo.games.{game['package']}'",
+                  f"launchable-activity: name='com.xeo.{game['activity']}'"):
+        if field not in info:
+            raise ValueError(f"Missing {field}")
+    with zipfile.ZipFile(apk) as archive:
+        if archive.read("assets/cover.jpg")!=(Path("shared/covers")/game["icon"]).read_bytes():
+            raise ValueError(f"Cover mismatch: {gid}")
+
 if __name__ == "__main__":
-    for game in read_games():
-        print(game["id"])
+    games=read_games()
+    if len(sys.argv)==3:
+        verify_prebuilt(next(g for g in games if g["id"]==sys.argv[1]),Path(sys.argv[2]))
+    else:
+        for game in games:
+            print(game["id"])

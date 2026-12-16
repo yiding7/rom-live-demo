@@ -25,17 +25,31 @@ void main(){
         base=mix(vec3(.12,.045,.036),base,smoothstep(.012,.028,seam));
         base*=.94+.06*sin(q.x*160.)*sin(q.y*160.);
         shine=.24;
-    } else if(material==3){ // Little X's recessed sensory core
-        vec2 q=local.xy-vec2(0.,.07);
-        vec2 uv=vec2(abs(q.x*.78+q.y*.63),abs(q.x*.78-q.y*.63));
-        float d=length(vec2(max(max(uv.x,uv.y)-.46,0.),min(uv.x,uv.y)));
-        if(local.z>0. && d<.214){
-            float a=1.-smoothstep(.158,.205,d);
-            float center=exp(-length(q)*6.);
-            base=mix(vec3(.22,.10,.33),vec3(.14,.02,.34),a);
-            glow=vec3(.56,.18,1.)*(.32*a+1.6*center+.48*smoothstep(.11,.16,d)*a);
-            glow+=vec3(1.,.88,1.)*exp(-min(abs(q.x),abs(q.y))*45.)*center;
-            shine=.52;
+    } else if(material==3){ // Pearl shell and a physical X-shaped well
+        float inset=max(0.,1.-length(local));
+        float wall=smoothstep(.004,.055,inset);
+        float floorMask=1.-smoothstep(.30,.36,local.z);
+        float r=length(local.xy);
+        float bevel=exp(-abs(inset-.034)*62.);
+        base=mix(tint*.93,vec3(.27,.066,.54),wall);
+        shine=mix(.42,.24,wall);
+        glow=vec3(.17,.22,.36)*fresnel+bevel*vec3(.29,.105,.51);
+        glow+=vec3(.28,.16,.11)*max(-normal.y,0.)*(1.-wall);
+        if(local.z>0. && inset>.004){
+            // Perspective and occlusion come from the mesh. Stars sit behind the violet walls.
+            float band=.5+.5*cos(39.*local.z);
+            glow+=wall*vec3(.16,.025,.37)*(.3+.7*band)*smoothstep(.32,.8,local.z);
+            vec2 cell=local.xy*31.;
+            float seed=fract(sin(dot(floor(cell),vec2(12.9898,78.233)))*43758.5453);
+            float dust=step(.83,seed)*(1.-smoothstep(.015,.10,length(fract(cell)-.5)));
+            float star=exp(-r*19.)+exp(-r*10.-min(abs(local.x),abs(local.y))*155.);
+            float swirl=sin(34.*r+sin(11.*local.x)*sin(12.*local.y));
+            vec3 nebula=vec3(.048,.012,.16)+vec3(.18,.038,.39)*(.5+.5*swirl)*exp(-r*2.);
+            nebula+=vec3(.87,.57,1.)*(dust*.87+star*2.);
+            float deep=wall*floorMask;
+            base*=1.-deep;
+            shine*=1.-deep;
+            glow=mix(glow,nebula,deep);
         }
     } else if(material==4){
         shine=.88;
