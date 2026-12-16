@@ -1,6 +1,6 @@
 # XEO 体感游戏演示与 ROM Live 调试台
 
-面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。[XEO 演示指南](docs/xeo.md)包含八个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums、Radio Fit 和 Fruit Rush 的原签名包。
+面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机负责编译和 USB ADB。小屏单独接入 Mac 时，参见 [XEO Eye 小屏指令](#xeo-eye-小屏指令)启动转发。[XEO 演示指南](docs/xeo.md)包含八个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums、Radio Fit 和 Fruit Rush 的原签名包。
 
 **XEO 0.2.0**　[Little X 与 X Dash](docs/x-dash.md) · [给游戏创作者的 SDK 指南](sdk/game-guide.md) · [AI 开发技能](sdk/skills/xeo-motion/SKILL.md) · [更换硬件和 Android 版本](sdk/compatibility.md)
 
@@ -27,7 +27,10 @@
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#windows-开发机) | **2026-12-16 同版本更新。** 收录 [Radio Fit 0.5.0](docs/xeo.md#radio-fit) 原签名 APK，在 All Games 和 Sports 提供单人入口。确认 Mac 与 Windows 共用同一份 SDK 和同一份 Creator Kit。 | 原包签名、对齐、封面、入口和演示包一致性校验通过。Radio Fit 未上板，联网行为与真人体验待验。 |
 | 0.2.0 | 0.8.0 | [0.2.0](sdk/README.md#mac-与-windows-共用发行包) | **2026-12-16 同版本更新。** SDK 和 Creator Kit 的发行包改为 `sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip`。解压目录同步带版本，`VERSION.txt` 记录版本和 AAR 校验值。 | macOS 验证两个发行包的目录、版本和 AAR 一致性，SDK 示例编译与创作包隔离打包通过。Windows 原生命令待实测。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 新增[发布文件构建](#准备-github-release)，按实际版本输出 Launcher、五款 0.2.0 游戏、Radio Fit 0.5.0、SDK 和 [Creator Kit 0.2.0](sdk/creator/README.md)。同步两份 README 和飞书接入指南。 | 主机回归、macOS 双包隔离测试、七个 APK 的签名和对齐、九个文件的 SHA-256 校验通过。Windows 原生命令与本批实机运行未复测。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** Hoop Rush 0.2.0 可通过 USB 控制 [XEO Eye 0.1.0](docs/xeo-eye.md) 表情眼，新增 ESP32-C3 固件、Mac 更新与恢复工具。 | 原固件备份恢复、重新刷入、Mac 串口 20 次重连和 200 次跟随通过，固件报告 30 FPS。主机回归、游戏上板和无小屏三人 66 次模拟投篮通过。待验实物显示、板端直连、真人反馈和相机并发长测。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** [XEO Eye 0.1.0 CUBE](docs/xeo-eye.md) 按 Rom Cube 末页重绘八种状态，新增演示轮播、二维注视、进度与纪录数值，保留 Hoop Rush 0.2.0 协议。 | 上版备份、新固件刷写回读、主机回归、八状态及五种事件、20 次串口重连和 200 次跟随通过。各状态采样 30 FPS。待验实体观感、BOOT 按键和 Orange Pi 直连。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** 收录 [Fruit Rush 0.2.0](docs/xeo.md#fruit-rush) 原签名 APK，在 All Games 和 Action 提供单人入口，大厅标注 © Camilla Xue。 | 主机回归和 Launcher 构建通过。已核对原包 SHA-256、签名、16 KB 对齐、启动入口、人数、分类及封面。板端启动、返回和真人挥手待验。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本更新。** [XEO Eye 0.1.0 LIVE CUBE](#xeo-eye-小屏指令) 区分八种状态，大厅浏览、进游戏感谢、共同游玩、单局结束庆祝。接入四款自研游戏 0.2.0 和四款本地头像版（Everything Drums、Float Friends 0.2.0，Radio Fit 0.5.0，Juggle Pop! 0.7.0），支持 Mac 双 USB 转发。 | 旧版备份、免按键刷写回读、主机回归、实屏八状态、20 次重连和 200 次跟随通过。大厅和八款游戏已上板并核对安装时哈希。Mac 转发实测大厅、Juggle Pop! 进退和 Hoop Rush 三人 66 次合成出手结算。直连授权、其余玩法结算和真人观感待验。配网和支付缺业务事件。 |
 
 ### 七款游戏完成情况
 
@@ -172,6 +175,66 @@ python3 -B shared/release.py
 仅选择 `build/release/` 内的文件。八个 APK 按各自清单的版本命名。`sdk-0.2.0.zip` 和 `creator-kit-0.2.0.zip` 共用同一份 AAR，Mac 与 Windows x64 共用这两个包。`SHA256SUMS` 校验全部十个文件。再次构建时，旧发布目录移到 `build/previous-archives/`。
 
 本地编译的 APK 沿用调试签名。内部试用包仅供获授权人员使用，公开发布前请核实模型、运行库、品牌素材和第三方 APK 的分发许可。
+
+## XEO Eye 小屏指令
+
+[LIVE CUBE 固件](firmware/xeo-eye/) 上电默认关闭轮播。装进机壳后，正常使用、退出演示、刷写和回退都可以通过 USB 完成，无需按 BOOT。[硬件、备份和排障](docs/xeo-eye.md)
+
+**小屏与 Orange Pi 分别插在 Mac 上时**，Mac 必须运行[转发程序](firmware/xeo-eye/bridge.py)。在仓库根目录执行以下命令，保留终端。首次准备环境运行 `./firmware/xeo-eye/build.sh prepare`。只有一台 USB ADB 设备和一块小屏时不需要参数。
+
+```bash
+source .local/xeo-eye-venv/bin/activate
+adb devices -l
+python -B firmware/xeo-eye/bridge.py
+```
+
+多设备可在命令末尾加 `--board 4189bbe5e58a9867 --port /dev/cu.usbmodem2101`，端口以 `python -m serial.tools.list_ports -v` 为准。用 `adb -d logcat -s XeoCube XeoEye` 检查板端上报，用转发程序的 `PONG` 核对固件状态。转发只读取游戏状态、横向位置、事件和前台包名，不传相机画面。原签名游戏只能根据前台应用识别进入和退出，无法可靠判断单局结束。
+
+**小屏直插 Orange Pi 时**，将数据线接到空闲 USB Host 口，保留摄像头连接。运行已更新的大厅和游戏，按 Android 提示分别允许 USB 访问。这条路径不需要 Mac 转发，只有接入小屏的应用能驱动它。实际直连授权和热插拔待验。
+
+| 场景 | 串口指令 | 状态编号 | 触发与结束 |
+| --- | --- | --- | --- |
+| 上电欢迎 | `STATE WELCOME` | 6 | 开机自动播放星光约 2.125 秒。无主机时随后待机 |
+| 待机 | `STATE IDLE` | 0 | 闭眼呼吸。离开 XEO 或正常模式下失联约 3 秒后待机 |
+| 等待配网 | `STATE WIFI_WAIT` | 7 | 信号与问号。暂由指令触发 |
+| 配网中 | `STATE WIFI_CONNECTING` | 8 | 逐层点亮信号。暂由指令触发 |
+| 浏览中 | `STATE BROWSE` | 13 | 大厅前台显示手柄、星星和球的切换动画 |
+| 付费感谢 | `STATE THANKS` | 9 | 暂在首次打开游戏页面时播放星币与爱心，2.6 秒后转游戏眼睛。没有收款动作 |
+| 游戏中 | `STATE GAME` | 4 | 沿用共同游玩的眼睛。游戏菜单也保持睁眼，主玩家就绪后跟随，失去跟踪回中 |
+| 高分庆祝 | `STATE CELEBRATE` | 14 | 正常从对局进入结算时播放一次奖杯，2.75 秒后恢复游戏眼睛。无需破纪录，不显示虚构分数。中途返回不庆祝 |
+
+**手动控制前先停转发**，前台终端按 Ctrl+C。后台运行时用 `pgrep -fl 'firmware/xeo-eye/bridge.py'` 核对进程，再用 `kill -TERM` 加对应 PID 停止。不要同时开两个串口工具。以下示例均使用上面的 Python 环境。
+
+```bash
+python firmware/xeo-eye/eye.py send 'STATE IDLE'                 # 退出轮播
+python firmware/xeo-eye/eye.py send 'STATE WIFI_WAIT' --seconds 5
+python firmware/xeo-eye/eye.py send 'STATE WIFI_CONNECTING' --seconds 5
+python firmware/xeo-eye/eye.py send 'STATE GAME' 'LOOK 60 -30' --seconds 5
+python firmware/xeo-eye/eye.py send 'STATE CELEBRATE' --seconds 4
+python firmware/xeo-eye/eye.py check-cube                        # 八状态和定时回切
+python firmware/xeo-eye/eye.py demo                              # 旧投篮事件和去重
+python firmware/xeo-eye/eye.py stress                            # 重连、跟随和超时
+```
+
+USB CDC 使用 115200，ASCII 每行以 LF 结束。`eye.py send` 自动握手并在指定秒数内维持心跳。要连续发送多条命令，请放在同一次调用中。手写串口程序按以下协议操作。
+
+- 建立会话发送 `HELLO 1`，收到 `XEO-EYE 1 0.1.0 LIVE CUBE` 后重发当前状态。握手退出轮播、重置事件序号。每秒发 `PING`，回包为 `PONG 帧率 累计事件数 状态编号 横向位置 开机毫秒`。失联超时后需重新握手。开机星光覆盖底层画面时编号仍对应底层状态。
+- 在 `GAME` 或等价的 `READY` 下发 `LOOK x [y]`，各轴整数 −100～100，向右、向下为正，省略 y 时垂直居中。投篮事件用 `EVENT SHOT 1`、`EVENT SCORE 2`、`EVENT STREAK 3`、`EVENT MISS 4`。同一会话使用递增正整数，忽略重复和倒序。旧版 `EVENT FINISH 5` 仅在 IDLE 生效。
+- 兼容 `STATE SEARCH`（1）、`STATE CANDIDATE`（2）、`STATE CALIBRATING`（3）、`STATE READY`（4）、`STATE HOLD`（5）、`DOWNLOAD 68`（10，0～100）和 `RECORD 12800`（11，0～999999）。演示轮播 `SHOWCASE`（12）仅在显式开启时运行，退出用上面的 IDLE 命令。日常联动无需开启。
+
+**更新固件**时把小屏接到 Mac，关闭所有占用串口的程序。在下面第二步记录刚输出的备份文件路径，替换示例中的本机旧版路径。保留同名校验和设备文件。写入会覆盖分区及 NVS，勿中途断电。
+
+```bash
+./firmware/xeo-eye/build.sh
+python firmware/xeo-eye/eye.py backup
+BACKUP=.local/xeo-eye-backup/original-20261216-163506.bin
+python firmware/xeo-eye/eye.py flash --backup "$BACKUP"
+python firmware/xeo-eye/eye.py check-cube
+# 仅需回退时执行下面一行，整片恢复同一块屏幕的备份
+# python firmware/xeo-eye/eye.py restore --backup "$BACKUP"
+```
+
+确认 `Verification successful` 和 `PASS: eight Rom Cube states`。双 USB 接法测试完成后重新启动转发程序。镜像在 `build/xeo-eye/xeo-eye-merged.bin`。
 
 ## 指标口径
 

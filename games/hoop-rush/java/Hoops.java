@@ -38,7 +38,9 @@ public final class Hoops extends Sport {
         side*=Math.abs(side)<.24f?.29f:.84f;
         float depth=(e.strength-.52f)*.48f;
         Physics.launch(arena.world,x,(side-x)/t,1.33f/t+4.905f*(t+.00833f),-(5+depth)/t);
-        inAir=true;sound("launch");
+        inAir=true;
+        eye.state.event("SHOT");
+        sound("launch");
     }
     void advance(float dt){
         left=Math.max(0,left-dt);
@@ -49,10 +51,11 @@ public final class Hoops extends Sport {
             if(through && !hit){
                 hit=true;swish=.38f;scores[player]+=points;made[player]++;
                 longest[player]=Math.max(longest[player],++streak);
+                eye.state.event(streak>=3?"STREAK":"SCORE");
                 notice("+"+points+"   /   "+streak+" in a row",true);
             }
             if(flight>1.85f || (hit && flight>1.56f)){
-                if(!hit){streak=0;notice("Try again",false);}
+                if(!hit){streak=0;notice("Try again",false);eye.state.event("MISS");}
                 resetBall();
             }
         } else {

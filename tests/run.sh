@@ -3,11 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 mkdir -p build/tests
-for name in pose_decode pose_yuv; do
+for name in pose_decode pose_yuv eye; do
   "${CXX:-clang++}" -std=c++17 -O2 -Wall -Wextra -Werror "tests/${name}_test.cpp" -o "build/tests/$name"
   "build/tests/$name"
 done
 "$JAVA_HOME/bin/javac" --release 11 -encoding UTF-8 -d build/tests app/java/{PoseMap,PlayerTracker,FaceSignals,HandContact,PitchAssist}.java sdk/java/{Motion,MotionProcessor,SportSignals,HeadCrop}.java tests/{PoseMapTest,PlayerTrackerTest,MotionTest,FaceSignalsTest,InteractionTest,SportTest,PortraitTest}.java launcher/java/LibraryFocus.java tests/LibraryFocusTest.java shared/sport/PlayerSeat.java tests/PlayerSeatTest.java
+"$JAVA_HOME/bin/javac" --release 11 -cp build/tests -d build/tests shared/java/EyeState.java tests/EyeStateTest.java
+"$JAVA_HOME/bin/java" -cp build/tests com.xeo.EyeStateTest
+python3 -B tests/eye_bridge_test.py
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.PlayerSeatTest
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.LibraryFocusTest
 "$JAVA_HOME/bin/java" -cp build/tests dev.romlive.debug.PortraitTest

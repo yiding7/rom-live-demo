@@ -107,6 +107,11 @@ abstract class Sport extends Game implements Motion.Listener {
             Arrays.fill(pixels,0);pixels=null;
         }
     }
+    // Follow the same seat and re-entry rules as gameplay, including manual confirmation.
+    @Override float gaze(){
+        if(handoff || seat.returning || tracking!=Motion.State.READY || seat.owner<=0)return 0;
+        return offset;
+    }
     @Override public void onFrame(Motion.Frame f){
         if(handoff || tracking!=Motion.State.READY || f.playerId!=seat.owner)return;
         offset=f.lateral;drop=f.drop;

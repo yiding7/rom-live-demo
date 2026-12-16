@@ -37,6 +37,7 @@ else:
 intent='<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>'
 extra=('<queries><intent>'+intent+'</intent></queries>' if home else
        '<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera.any" android:required="false"/><queries><package android:name="com.xeo.launcher"/></queries>')
+extra+='<uses-feature android:name="android.hardware.usb.host" android:required="false"/>'
 alias="""<activity-alias android:name=".Desktop" android:targetActivity="com.xeo.Home" android:enabled="false" android:exported="true">
     <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
 </activity-alias>""" if home else ''

@@ -40,7 +40,13 @@ abstract class Game extends Shell {
         screen=LIVE;begin();open();
     }
     void open(){if(active && screen==LIVE && !running){running=true;connect();}}
-    void close(){if(running){running=false;disconnect();}}
+    float gaze(){return 0;}
+    @Override void eyeFrame(){eye.state.frame(screen==LIVE,screen==RESULT,gaze(),SystemClock.elapsedRealtime());}
+    void close(){
+        // Some guest games set RESULT directly and never call results().
+        if(screen==RESULT && active)eyeFrame();
+        if(running){running=false;disconnect();}
+    }
     void error(String reason){
         Log.w("XeoGame",reason);
         if(screen==LIVE){screen=ERROR;exitChoice=0;close();}

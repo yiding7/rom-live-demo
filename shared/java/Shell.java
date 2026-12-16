@@ -27,6 +27,7 @@ public abstract class Shell extends Activity {
     long now,started,prev;
     float dt;
     boolean active,ready,silent;
+    EyeUsb eye;
     private int hat,repeat;
     private long repeatAt;
     private float downX,downY,zoom=1,ox,oy;
@@ -35,6 +36,7 @@ public abstract class Shell extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        eye=new EyeUsb(getApplicationContext());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root=new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -81,6 +83,7 @@ public abstract class Shell extends Activity {
     void setup() {}
     void enter() {}
     abstract void paint(Canvas c);
+    void eyeFrame(){}
     abstract void key(int k);
     abstract void tap(float x,float y);
     void swipe(int k){key(k);}
@@ -97,6 +100,7 @@ public abstract class Shell extends Activity {
         }
         if(repeat!=0 && now>repeatAt) {key(repeat); repeatAt=now+175;}
         paint(c);
+        if(active)eyeFrame();
         if(now-started<2440) c.drawColor((int)((2440-now+started)*255/240)<<24);
     }
     static float clamp(float a){return Math.max(0,Math.min(1,a));}
@@ -167,9 +171,9 @@ public abstract class Shell extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(5894);
     }
     @Override public void onWindowFocusChanged(boolean b){super.onWindowFocusChanged(b);if(b) fullscreen();}
-    @Override protected void onResume(){super.onResume();fullscreen();active=true;hud.invalidate();}
-    @Override protected void onPause(){active=false;repeat=hat=0;pool.autoPause();super.onPause();}
-    @Override protected void onDestroy(){pool.release();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();fullscreen();active=true;eye.resume();hud.invalidate();}
+    @Override protected void onPause(){active=false;eye.pause();repeat=hat=0;pool.autoPause();super.onPause();}
+    @Override protected void onDestroy(){eye.destroy();pool.release();super.onDestroy();}
     @Override public void onBackPressed(){back();}
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
