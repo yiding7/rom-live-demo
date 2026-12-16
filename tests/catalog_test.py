@@ -14,6 +14,9 @@ for gid,category in (("fruit-rush","Action"),("coast-rally","Sports")):
 punch=next(g for g in games if g["id"]=="pulse-punch")
 assert punch["rightsHolder"]=="Aldis Kong" and punch["trackedBuild"] is True
 assert punch["categories"]==["Sports","Action"] and punch["players"]==punch["simultaneousPlayers"]==1
+angry=next(g for g in games if g["id"]=="angry-me")
+assert angry["rightsHolder"]=="William Wang" and angry["trackedBuild"] is False
+assert angry["categories"]==["Action","Party"] and angry["players"]==angry["simultaneousPlayers"]==1
 expected={"everything-drums":"Yong Liu","radio-fit":"Allen Wang","float-friends":"Simon Wei","half-duel":"Hope Zhou","juggle-pop":"Allen Wang"}
 for gid,owner in expected.items():
     item=next(g for g in games if g["id"]==gid)

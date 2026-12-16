@@ -49,3 +49,7 @@ Original `assets/cover.jpg` from the signed Coast Rally 0.2.0 APK. © Camilla Xu
 ## pulse-punch.jpg
 
 Original `assets/cover.jpg` from the signed Pulse Punch 0.2.0 APK. © Aldis Kong.
+
+## angry-me.jpg
+
+Cover supplied by William Wang in the Angry Me source archive. Identical to `assets/cover.jpg` in the signed 0.2.0 APK.

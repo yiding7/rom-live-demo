@@ -1,12 +1,12 @@
 # XEO 体感游戏演示与 ROM Live 调试台
 
-面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机负责编译和 USB ADB。小屏单独接入 Mac 时，参见 [XEO Eye 小屏指令](#xeo-eye-小屏指令)启动转发。[XEO 演示指南](docs/xeo.md)包含十三个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums、Radio Fit、Float Friends、Half Duel、Juggle Pop!、Fruit Rush、Coast Rally 和 Pulse Punch 的原签名包。运行 `./shared/build.sh all --tracked` 另生成[可并存的本地头像版](docs/xeo.md#本地头像版)。
+面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机负责编译和 USB ADB。小屏单独接入 Mac 时，参见 [XEO Eye 小屏指令](#xeo-eye-小屏指令)启动转发。[XEO 演示指南](docs/xeo.md)包含十四个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums、Radio Fit、Float Friends、Half Duel、Juggle Pop!、Fruit Rush、Coast Rally、Pulse Punch 和 Angry Me 的原签名包。运行 `./shared/build.sh all --tracked` 另生成[可并存的本地头像版](docs/xeo.md#本地头像版)。
 
 **XEO 0.2.0**　[Little X 与 X Dash](docs/x-dash.md) · [给游戏创作者的 SDK 指南](sdk/game-guide.md) · [AI 开发技能](sdk/skills/xeo-motion/SKILL.md) · [更换硬件和 Android 版本](sdk/compatibility.md)
 
 ## 版本与完成情况
 
-截至 2026-12-16，本地发布候选为 **v0.2.0-RC5**，当前使用 **Launcher 0.2.0、Debug 0.9.0、ROM Motion SDK 0.3.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，Juggle Pop! 原版为 0.7.0、LIVE 版为 0.8.0，其余十款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+截至 2026-12-16，本地发布候选为 **v0.2.0-RC5**，当前使用 **Launcher 0.2.0、Debug 0.9.0、ROM Motion SDK 0.3.0、Creator Kit 0.2.0**。Radio Fit 为 0.5.0，Juggle Pop! 原版为 0.7.0、LIVE 版为 0.8.0，其余十一款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- |
@@ -46,8 +46,9 @@
 | 0.2.0 | 0.9.0 | 0.3.0 | **2026-12-16 [v0.8.0-RC4](#准备-github-release)。** 沿用 RC3 的发布主版本，分目录输出常规 APK、SDK、Creator Kit 0.2.0、XEO Eye 0.1.0 固件、仓库源码与内部测试包。 | 16 个标准文件和 7 个内部测试文件校验通过。SDK 重建哈希一致。板端 66 次投篮、80 次保龄球通过，倒瓶补音由 10 次减至 1 次。非增量安装已恢复[重启](docs/environment.md#2026-12-16-安装期间重启)后不可用的保龄球。板端发出 BROWSE 和 IDLE，未枚举小屏，无直连握手证据。 |
 | 0.2.0 | 0.9.0 | 0.3.0 | **2026-12-16 [RC4 同版本整理](#准备-github-release)。** Launcher、XEO Eye 0.1.0 固件、SDK、Creator Kit 0.2.0 和源码 ZIP 保留在根目录，17 个游戏 APK 统一放入 `games/`，Debug 保留在 `extras/`。 | 根目录清单校验 23 个文件通过，除更新的源码 ZIP 外，22 个产物与整理前逐一比对一致。本次未改运行逻辑，未重测硬件。 |
 | 0.2.0 | 0.9.0 | 0.3.0 | **2026-12-16 [v0.2.0-RC5](#准备-github-release)。** 新增 [Pulse Punch 0.2.0](docs/xeo.md#pulse-punch) 原版和 LIVE 版，署名 © Aldis Kong。Creator Kit 0.2.0 保留游戏 ID 和包名。XEO Eye 固件沿用 0.1.0。同步生成 games.zip 和 extras.zip。 | 主机回归、原签名和封面比对、七款 LIVE 版引用检查、发布清单及 ZIP 内容校验通过。板端启动、真人击打和音画同步待验。 |
+| 0.2.0 | 0.9.0 | 0.3.0 | **2026-12-16 [v0.2.0-RC5](#准备-github-release) 同版本重建。** 收录 William Wang 的 [Angry Me 0.2.0](docs/xeo.md#angry-me) 源码和原签名 APK，新增 Action 和 Party 入口。Creator Kit 0.2.0 保留游戏 ID 和包名，XEO Eye 仍为 0.1.0。 | 原包验签、资源比对、源码独立构建和主机回归通过。板端已从大厅启动、切换按键模式、起飞、扇翼并返回。板端未识别到相机，体感和头像拍摄待验。 |
 
-### 十二款游戏完成情况
+### 十三款游戏完成情况
 
 | 游戏 | 玩法 | 已验证与待验证 |
 | --- | --- | --- |
@@ -63,8 +64,9 @@
 | [Fruit Rush](docs/xeo.md#fruit-rush) · © Camilla Xue | Action 分类，单人限时 60 秒挥手切水果 | 0.2.0 原包及 LIVE 版已上板。LIVE 首页和返回通过，首次开局需允许相机，真人体验待验 |
 | [Coast Rally](docs/xeo.md#coast-rally) · © Camilla Xue | Sports 分类，单人网球对战电脑，先得 7 分获胜 | 0.2.0 原包和 LIVE 版已校验，实机与真人体验待验 |
 | [Pulse Punch](docs/xeo.md#pulse-punch) · © Aldis Kong | Sports 和 Action 分类，单人随音乐节拍用左右手击靶 | 0.2.0 原包和 LIVE 版已校验，板端与真人体验待验 |
+| [Angry Me](docs/xeo.md#angry-me) · © William Wang | Action 和 Party 分类，单人展臂起飞，向下扇翼控制高度，三次机会内击落紫毛怪 | 0.2.0 原包已上板，按键模式通过，真人动作待验 |
 
-**游戏知识产权归属**见[作品与权利人](docs/xeo.md#游戏知识产权归属)。八款创作者原包保持原样。除 Half Duel 外，另外七款提供独立 `.tracked` 版，Launcher 优先启动该版本。
+**游戏知识产权归属**见[作品与权利人](docs/xeo.md#游戏知识产权归属)。九款创作者原包保持原样。除 Half Duel 和 Angry Me 外，另外七款提供独立 `.tracked` 版，Launcher 优先启动该版本。
 
 **阶段结论**　三款运动游戏通过固定版本 AAR 的[公开接口](sdk/README.md)读取主玩家动作。Prism Party 复用同一路镜像画面跟踪主玩家，用运动区域做多人共同互动。
 
@@ -207,10 +209,10 @@ python3 -B shared/release.py --tag v0.2.0-RC5
 脚本在新目录构建完成后整体移入目标路径，不覆盖已有候选，不创建 Git 标签或上传。根目录的 `SHA256SUMS` 按相对路径校验整个发布目录。
 
 - 根目录保留 Launcher、小屏合并固件、SDK、Creator Kit 和源码 ZIP。
-- `games/` 收录 12 款常规游戏和 7 款 LIVE 版，打包为 `games.zip`。文件名含 `-tracked-` 的 LIVE 版使用独立包名，仅供内部测试。
+- `games/` 收录 13 款常规游戏和 7 款 LIVE 版，打包为 `games.zip`。文件名含 `-tracked-` 的 LIVE 版使用独立包名，仅供内部测试。
 - `extras/` 存放内部测试用的 Debug APK，打包为 `extras.zip`。
 
-源码包使用仓库当前受版本控制的文件，排除原签名 APK 和符号链接。恢复完整仓库构建时将八款原签名 APK 按 `games/catalog.json` 中的 id 放回 `games/<id>/xeo-<id>.apk`。原包创作者源码、密钥、模型缓存、板端备份和日志不随包提供。
+源码包使用仓库当前受版本控制的文件，排除原签名 APK 和符号链接。恢复完整仓库构建时将九款原签名 APK 按 `games/catalog.json` 中的 id 放回 `games/<id>/xeo-<id>.apk`。源码 ZIP 含 William Wang 提交的 Angry Me 源码和素材。其他原签名游戏的创作者源码、密钥、模型缓存、板端备份和日志不随包提供。
 
 固件刷写前按[小屏文档](docs/xeo-eye.md#更新-xeo-eye)核对设备和备份。合并镜像的起始地址为 0x0，不要用于其他型号。
 

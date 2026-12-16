@@ -8,7 +8,11 @@ TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
 app=${1:-all}
 mode=${2:-}
-[[ -z "$mode" || "$mode" = --tracked ]] || exit 2
+[[ -z "$mode" || "$mode" = --tracked || "$mode" = --from-source ]] || exit 2
+if [ "$mode" = --from-source ]; then
+  [[ "$app" =~ ^[a-z][a-z0-9-]*$ && -d "games/$app/java" && -f "games/$app/xeo-$app.apk" ]] ||
+    { echo "Expected a game with both source and a signed APK" >&2; exit 2; }
+fi
 if [ "$app" = all ]; then
   if [ "$mode" = --tracked ]; then
     games=$(python3 -B shared/catalog.py --tracked)
@@ -24,7 +28,11 @@ out="$(mktemp -d "$PWD/build/xeo.XXXXXX")"
 trap 'rm -rf "$out"' EXIT
 original="games/$app/xeo-$app.apk"
 target="build/xeo-$app.apk"
-if [ "$mode" = --tracked ]; then
+if [ "$mode" = --from-source ]; then
+  # Keep the local signature out of the release and preserve the author's APK.
+  mkdir -p build/from-source
+  target="build/from-source/xeo-$app.apk"
+elif [ "$mode" = --tracked ]; then
   activity=$(python3 -B shared/catalog.py "$app" "$TOOLS" --tracked)
   mkdir -p build/tracked
   target="build/tracked/xeo-$app-tracked.apk"

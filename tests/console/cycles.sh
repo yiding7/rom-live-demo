@@ -27,8 +27,14 @@ for ((i=1;i<=cycles;i++)); do
     board shell input keyevent 22
     sleep .4
     board shell input keyevent 23
-    sleep 3.1
+    # Angry Me starts capture as soon as its splash ends. For a menu check,
+    # confirm its launch and return during the splash.
+    sleep .8
     window=$(focus)
+    if [[ $mode != --menus || $window != *com.xeo.games.angryme/* ]]; then
+        sleep 2.3
+        window=$(focus)
+    fi
     case "$window" in
         *com.xeo.games.prismparty/*) game=prismparty; next=strikeclub ;;
         *com.xeo.games.strikeclub/*) game=strikeclub; next=hooprush ;;
@@ -41,17 +47,18 @@ for ((i=1;i<=cycles;i++)); do
         *com.xeo.games.jugglepop/*|*com.xeo.games.jugglepop.tracked/*) game=jugglepop; next=fruitrush ;;
         *com.xeo.games.fruitrush/*|*com.xeo.games.fruitrush.tracked/*) game=fruitrush; next=coastrally ;;
         *com.xeo.games.coastrally/*|*com.xeo.games.coastrally.tracked/*) game=coastrally; next=pulsepunch ;;
-        *com.xeo.games.pulsepunch/*|*com.xeo.games.pulsepunch.tracked/*) game=pulsepunch; next=prismparty ;;
+        *com.xeo.games.pulsepunch/*|*com.xeo.games.pulsepunch.tracked/*) game=pulsepunch; next=angryme ;;
+        *com.xeo.games.angryme/*) game=angryme; next=prismparty ;;
         *) echo "Unexpected game window $window"; exit 1 ;;
     esac
     [[ -z $last || $last == "$game" ]] || { echo "Expected $last, got $game"; exit 1; }
     last=$next
     if [[ $mode != --menus ]]; then
-        board shell input keyevent 23
+        if [[ $game != angryme ]]; then board shell input keyevent 23; fi
         sleep 1.8
         owner=$(client)
         [[ $owner == *"com.xeo.games.$game"* ]] || { echo "$i $game: camera unavailable ($owner)"; exit 1; }
-        if (( i<=12 )); then sleep 7; fi
+        if (( i<=13 )); then sleep 7; fi
     fi
     board shell input keyevent 4
     sleep 1
