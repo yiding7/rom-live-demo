@@ -2,12 +2,10 @@ package com.xeo;
 
 import android.app.Activity;
 import android.graphics.*;
-import android.media.*;
 import android.os.*;
 import android.view.*;
 import android.widget.FrameLayout;
 import java.io.*;
-import java.util.*;
 
 /** One 1440x810 logical surface. Input and painting use the same letterbox transform. */
 public abstract class Shell extends Activity {
@@ -19,8 +17,7 @@ public abstract class Shell extends Activity {
     private final Path[] mark=new Path[5];
     private final Path temp=new Path();
     private final Matrix spin=new Matrix();
-    private final HashMap<String,Integer> sounds=new HashMap<>();
-    private SoundPool pool;
+    private GameAudio cues;
     private Typeface title,normal;
     FrameLayout root;
     View hud;
@@ -45,16 +42,7 @@ public abstract class Shell extends Activity {
         try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("mark")))) {
             for(int i=0;i<5;i++) mark[i]=Mark.path(r.readLine());
         } catch(IOException e) { throw new IllegalStateException(e); }
-        pool=new SoundPool.Builder().setMaxStreams(8).setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
-        pool.setOnLoadCompleteListener((soundPool,id,status)->{
-            if(status!=0)android.util.Log.w("XeoAudio","Load failed id="+id+" status="+status);
-        });
-        for(String key:("move row ok launch back brand pop miss win beat "+extraSounds()).trim().split(" ")) {
-            try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(key+".wav")) {
-                sounds.put(key,pool.load(fd,1));
-            } catch(IOException e) { throw new IllegalStateException(e); }
-        }
+        cues=new GameAudio(getAssets(),extraSounds(),getPackageName());
         silent=getPreferences(0).getBoolean("mute",false);
         hud=new View(this) {
             @Override public void onDraw(Canvas c) {
@@ -80,16 +68,17 @@ public abstract class Shell extends Activity {
         catch(IOException e) {throw new IllegalStateException(e);}
     }
     String extraSounds(){return "";}
+    void mute(boolean value){silent=value;if(silent)cues.mixer.fade(false);}
     int sound(String name) {return cue(name,.74f,1,false);}
     int cue(String name,float volume,float pitch,boolean loop){
         if(silent)return 0;
-        int stream=pool.play(sounds.get(name),volume,volume,1,loop?-1:0,pitch);
+        int stream=cues.mixer.play(name,volume,pitch,loop);
         if(stream>0 && !extraSounds().isEmpty())android.util.Log.i("XeoAudio","playing "+name);
         if(stream==0)android.util.Log.w("XeoAudio","Playback unavailable: "+name);
         return stream;
     }
-    void volume(int stream,float gain){if(stream!=0)pool.setVolume(stream,gain,gain);}
-    void stopSound(int id) { if(id!=0) pool.stop(id); }
+    void volume(int stream,float gain){if(stream!=0)cues.mixer.volume(stream,gain);}
+    void stopSound(int id) { if(id!=0) cues.mixer.stop(id); }
     void setup() {}
     void enter() {}
     abstract void paint(Canvas c);
@@ -188,9 +177,9 @@ public abstract class Shell extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(5894);
     }
     @Override public void onWindowFocusChanged(boolean b){super.onWindowFocusChanged(b);if(b) fullscreen();}
-    @Override protected void onResume(){super.onResume();fullscreen();active=true;eye.resume();hud.invalidate();}
-    @Override protected void onPause(){active=false;eye.pause();repeat=hat=0;pool.autoPause();super.onPause();}
-    @Override protected void onDestroy(){eye.destroy();pool.release();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();fullscreen();active=true;eye.resume();cues.resume();hud.invalidate();}
+    @Override protected void onPause(){active=false;eye.pause();repeat=hat=0;cues.pause();super.onPause();}
+    @Override protected void onDestroy(){eye.destroy();cues.close();super.onDestroy();}
     @Override public void onBackPressed(){back();}
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();

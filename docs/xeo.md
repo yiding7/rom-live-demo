@@ -165,7 +165,14 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 
 - Hoop Rush 使用独立的 80×48 球面网格，球缝凹陷、颗粒与高光跟随球体旋转。入网时菱形球网拉伸并回弹。出手声随力度变调，碰筐、打板、落地、普通入网和空心入网分别播放。只有球向下过筐且此前未碰筐或碰板才触发空心音效。
 - Strike Club 的出手速度为 5.15～7.25 m/s。前段滑行，10 米后摩擦增大。摆臂方向和左右手影响侧旋，球瓶碰撞后留出倒瓶时间。落球、持续滚动、入沟、首撞和后续倒瓶分别发声，暂停或撞瓶时停止滚动声。
-- [物理层](../shared/physics/world.cpp)按每个子步的接触冲量生成事件，限制持续接触重复发声。[球类音效](../shared/audio/sports.py)在构建时合成。可用 `adb -d logcat -s XeoSport XeoAudio XeoPortrait` 查看实际出手、播放请求及每五秒的头像统计。缺图数、使用上次图像的帧数和图像过期次数分别记录，日志不包含像素。
+- [物理层](../shared/physics/world.cpp)按每个子步的接触冲量生成事件，限制持续接触重复发声。球场实录已经截取并保存在各游戏的 assets 目录，构建不需联网。可用 `adb -d logcat -s XeoSport XeoAudio XeoPortrait` 查看实际出手、播放请求及每五秒的头像统计。缺图数、使用上次图像的帧数和图像过期次数分别记录，日志不包含像素。
+
+#### 实录来源和音频排查
+
+- 篮球使用 [fattirewhitey 的户外投篮](https://freesound.org/people/fattirewhitey/sounds/381410/) 和 [kyles 的打板、落地录音](https://freesound.org/people/kyles/sounds/450722/)。保龄球使用 [driftworks 的球道滚动](https://freesound.org/people/driftworks/sounds/128969/) 和 [juskiddink 的球瓶近场录音](https://freesound.org/people/juskiddink/sounds/82358/)。前三段为 CC0，最后一段按 CC BY 4.0 署名。来源、授权链接和编辑说明随两款 APK 的 `assets/LICENSE-audio.txt` 交付。
+- [剪辑脚本](../shared/audio/sports.py)记录每个片段的起点、长度、高通频率和目标峰值。需要重剪时，用数字 ID 命名 Freesound 的 HQ MP3 预览，在已安装 ffmpeg 的主机执行 `python3 shared/audio/sports.py 录音目录`。碰筐、入沟等反馈按听感选用相近的实录撞击声。滚动声在循环点交叉淡化。
+- [Shell](../shared/java/Shell.java) 在接受输入前加载 24 kHz 单声道 PCM。大厅、自研游戏和 LIVE 外壳共用 [CueMixer](../shared/java/CueMixer.java)，25 ms 内同一音效合并，音量渐变，混合输出峰值限制为 25800。前台使用一条 48 kHz AudioTrack，启动预填充，退到后台时淡出游戏声并保留启动和返回提示音尾部。创作者原签名包与游戏自带的独立播放器保持原样。
+- 查看 `adb -d logcat -s XeoAudio AudioFlinger`。暂停日志的 peak 为输出 PCM 峰值，underruns 是播放期间的缓冲欠载数。输出设备的阻塞、扬声器失真或蓝牙延迟需要另外排查。切换输出设备做对比时保持系统音量一致。
 
 ## 开发与验证
 

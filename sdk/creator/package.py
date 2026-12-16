@@ -26,7 +26,7 @@ for path in [
     "shared/brand/geist-license.txt", "shared/brand/outfit-license.txt",
     "shared/brand/logo_black.svg", "shared/brand/logo_white.svg",
     "shared/res/values/styles.xml", "shared/game/GL.java", "shared/game/Game.java",
-    "shared/java/Mark.java", "shared/java/Shell.java", "shared/java/EyeState.java", "shared/java/EyeUsb.java", "shared/sport/Arena.java",
+    "shared/java/Mark.java", "shared/java/Shell.java", "shared/java/CueMixer.java", "shared/java/GameAudio.java", "shared/java/EyeState.java", "shared/java/EyeUsb.java", "shared/sport/Arena.java",
     "shared/sport/Sport.java", "shared/sport/GuestRound.java", "shared/sport/PlayerBadge.java", "shared/sport/PlayerSession.java", "shared/sport/PortraitState.java", "shared/sport/Physics.java", "shared/sport/lit.frag", "shared/sport/lit.vert",
     "shared/sport/sky.frag", "shared/sport/sky.vert", "shared/sport/FramingView.java"
 ]:

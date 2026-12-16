@@ -1,124 +1,61 @@
-"""Original mono foley. Generate only the cues used by this title."""
+"""Maintainer tool. Trim Freesound HQ MP3 previews, named <id>.mp3. APK builds use the checked-in clips."""
+import array
 import math
 from pathlib import Path
-import random
-import struct
+import subprocess
 import sys
 import wave
 
-out=Path(sys.argv[1])
-rng=random.Random(712)
-rate=24000
-tau=math.tau
+RATE = 24000
+# Original recording, start in seconds, duration, high-pass Hz, peak dBFS.
+CLIPS = {
+    "hoop-rush": {
+        "shoot": (381410, 4.635, .185, 430, -8),
+        "rim": (450722, 2.908, .420, 180, -6),
+        "board": (450722, .540, .510, 65, -5),
+        "bounce": (381410, 3.352, .380, 52, -5),
+        "net": (381410, 7.175, .465, 300, -6),
+        "swish": (381410, .150, .427, 320, -5),
+    },
+    "strike-club": {
+        "wood": (128969, .018, .520, 45, -5),
+        "roll": (128969, .620, 2.86, 58, -8),
+        "pins": (82358, 2.376, 1.195, 110, -5),
+        "clack": (82358, 11.205, .250, 230, -8),
+        "gutter": (82358, 4.318, .485, 75, -7),
+    }
+}
 
-def start(seconds):
-    global samples
-    samples=[0.0]*round(seconds*rate)
+def trim(folder, dest, name, source, start, duration, cutoff, peak):
+    pcm = array.array("h", subprocess.check_output([
+        "ffmpeg", "-v", "error", "-i", folder / f"{source}.mp3", "-ss", str(start), "-t", str(duration),
+        "-af", f"highpass=f={cutoff}", "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"]))
+    if sys.byteorder != "little":
+        pcm.byteswap()
+    if abs(len(pcm)-duration*RATE)>2:
+        raise ValueError(f"Missing audio in {source}")
+    if name == "roll":
+        # Equal-power overlap joins two non-periodic stretches of lane rumble.
+        n = RATE//8
+        for i in range(n):
+            phase = math.pi*.5*i/(n-1)
+            pcm[i] = round(pcm[i-n]*math.cos(phase)+pcm[i]*math.sin(phase))
+        del pcm[-n:]
+    else:
+        for i, sample in enumerate(pcm):
+            fade = min(1, i/(RATE*.004), (len(pcm)-1-i)/(RATE*.055))
+            pcm[i] = round(sample*fade*fade*(3-2*fade))
+    gain = 32767*10**(peak/20)/max(map(abs,pcm))
+    samples = array.array("h", (round(s*gain) for s in pcm))
+    if sys.byteorder != "little":
+        samples.byteswap()
+    with wave.open(str(dest / (name+".wav")), "wb") as output:
+        output.setparams((1,2,RATE,0,"NONE","NONE"))
+        output.writeframes(samples.tobytes())
 
-def save(name):
-    # A soft limiter leaves space for simultaneous game cues.
-    gain=1.9/max(map(abs,samples))
-    pcm=[round(27600*math.tanh(gain*v)) for v in samples]
-    with wave.open(str(out/(name+'.wav')),'wb') as w:
-        w.setparams((1,2,rate,0,'NONE','NONE'))
-        w.writeframes(struct.pack('<%dh'%len(pcm),*pcm))
-
-def tone(at,freq,decay,amp,drop=0,attack=.001):
-    for i in range(round(at*rate),len(samples)):
-        t=i/rate-at
-        phase=t*freq+drop*.035*(1-math.exp(-t/.035))
-        samples[i]+=amp*min(1,max(0,t)/attack)*math.exp(-t/decay)*math.sin(tau*phase)
-
-def air(at,duration,low,high,amp,attack=.03,sweep=0):
-    # Swept band of noise with a smooth attack and a longer turbulent tail.
-    a=b=0.
-    for i in range(round(at*rate),min(len(samples),round((at+duration)*rate))):
-        u=max(0,(i/rate-at)/duration)
-        f=1+sweep*u
-        v=rng.uniform(-1,1)
-        a+=(v-a)*min(1,tau*low*f/rate)
-        b+=(v-b)*min(1,tau*high*f/rate)
-        env=min(1,u/attack)**1.5*(1-max(0,u-attack)/(1-attack))**2
-        samples[i]+=amp*env*(b-a)
-
-def impact(at,root,volume):
-    tone(at,root,.069,volume,root*.72)
-    tone(at,root*2.35,.041,volume*.42,root*.4)
-    air(at,.063,250,3500,volume*.7)
-
-def pin(at,pitch,amp):
-    air(at,.038,550,3800,amp*.95)
-    for freq,vol,decay in [(348,.6,.052),(690,.55,.046),(1355,.38,.03),(2290,.22,.026)]:
-        tone(at,freq*pitch,decay,amp*vol,46)
-
-def laces(at,amp):
-    air(at,.32,620,3800,amp,.24,-.52)
-    for i in range(17):
-        t=at+.046+i*.006+rng.uniform(0,.003)
-        air(t,.029,1400,3900,amp*.53,.08)
-        tone(t,rng.uniform(1050,2100),.008,amp*.048,-130)
-
-if sys.argv[2]=='hoop-rush':
-    start(.56)
-    impact(.008,128,.37)
-    air(.015,.32,210,1350,1.75,.39,1.8)
-    air(.102,.39,490,3500,1.05,.15,-.72)
-    tone(.035,920,.115,.17,-690,.079)
-    tone(.146,340,.087,.065,620,.02)
-    save('shoot')
-    start(.71)
-    impact(.002,186,.72)
-    for f,a,d in [(482,.42,.11),(878,.51,.145),(1229,.27,.10),(1943,.22,.18),(2783,.11,.09)]:
-        tone(.003,f,d,a,13)
-        tone(.039,f*1.009,d,.32*a)
-    save('rim')
-    start(.58)
-    impact(.002,98,1.)
-    for f,a in [(178,.48),(267,.36),(413,.22),(1348,.069)]:tone(.002,f,.105,a,9)
-    air(.017,.12,400,2500,.55)
-    save('board')
-    start(.4)
-    impact(.001,112,.82)
-    tone(.003,171,.055,.48,68)
-    save('bounce')
-    start(.46)
-    laces(.003,1)
-    save('net')
-    start(.74)
-    air(.001,.16,320,1650,.62,.31,1.2)
-    laces(.042,1.4)
-    impact(.123,164,.20)
-    for i,f in enumerate([1174.66,1760,2349.32]):
-        tone(.175+i*.052,f,.103,.12,0,.007)
-    save('swish')
-elif sys.argv[2]=='strike-club':
-    start(.47)
-    air(.002,.23,130,1250,.9,.34)
-    impact(.075,78,1)
-    impact(.158,108,.28)
-    save('wood')
-    start(1.12)
-    air(0,1.12,60,560,.9,.44)
-    # Integer cycles per loop, with amplitude modulated by contact with lane boards.
-    for i in range(len(samples)):
-        t=i/len(samples)
-        samples[i]+=(.77+.16*math.sin(tau*12*t)+.07*math.sin(tau*21*t))*(
-            .13*math.sin(tau*87*t)+.085*math.sin(tau*144*t)+.045*math.sin(tau*199*t))
-    for i in range(1,11):impact(i*.095+rng.random()*.026,95,.046)
-    save('roll')
-    start(.67)
-    impact(.001,106,.84)
-    for i,t in enumerate([.001,.021,.044,.078,.111,.168,.194,.285,.338]):
-        pin(t,rng.uniform(.74,1.44),.92*math.exp(-t*5))
-    save('pins')
-    start(.34)
-    for t in [.002,.046,.12]:pin(t,rng.uniform(.8,1.6),math.exp(-t*8))
-    save('clack')
-    start(.69)
-    for i,t in enumerate([.003,.097,.165,.237,.302,.346]):
-        impact(t,91+6*i,.82**i)
-        tone(t,362,.095,.29*.8**i,-84)
-    air(.004,.62,120,1340,.6)
-    save('gutter')
-else:
-    raise ValueError("Unknown court")
+if __name__ == "__main__":
+    for game, clips in CLIPS.items():
+        assets = Path(__file__).resolve().parents[2]/"games"/game/"assets"
+        assets.mkdir(exist_ok=True)
+        for name, spec in clips.items():
+            trim(Path(sys.argv[1]),assets,name,*spec)

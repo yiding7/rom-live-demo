@@ -118,7 +118,7 @@ public final class Home extends Shell {
     private void menu(){manage=true;choice=listStart=0;focus.row=MANAGE;hoverSide=0;sound("ok");}
     private void toggle() {
         if(choice==0){manage=false;sound("back");}
-        else if(choice==1){silent=!silent;prefs.edit().putBoolean("mute",silent).apply();sound("ok");}
+        else if(choice==1){mute(!silent);prefs.edit().putBoolean("mute",silent).apply();sound("ok");}
         else {
             Card card=apps.get(choice-2);
             prefs.edit().putBoolean(card.component,!included(card)).apply();list();
