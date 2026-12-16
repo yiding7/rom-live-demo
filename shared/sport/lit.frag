@@ -3,10 +3,17 @@ precision highp float;
 in vec3 N,V,local;
 in float depth;
 uniform vec3 tint,mist;
-uniform int material;
+uniform highp int material;
 out vec4 color;
 
 void main(){
+    if(material==8){
+        // Project one soft contact patch on the road, including the lane markings.
+        if(N.y<.9)discard;
+        float radius=length(local.xz)*2.;
+        color=vec4(.105,.04,.28,tint.r*(1.-smoothstep(.05,1.,radius)));
+        return;
+    }
     vec3 normal=normalize(N),viewDir=normalize(V);
     vec3 light=normalize(vec3(-.48,.78,.48));
     vec3 reflection=reflect(-viewDir,normal);
@@ -41,32 +48,45 @@ void main(){
         base=mix(vec3(.055,.028,.019),base*(.94+.22*grain+.12*edge),leather);
         base*=.9+.1*smoothstep(.024,.063,seam);
         shine=mix(.09,.26+.07*grain,leather);
-    } else if(material==3){ // Pearl shell and a physical X-shaped well
-        float inset=max(0.,1.-length(local));
-        float wall=smoothstep(.004,.055,inset);
-        float floorMask=1.-smoothstep(.30,.36,local.z);
-        float r=length(local.xy);
-        float bevel=exp(-abs(inset-.034)*62.);
-        base=mix(tint*.93,vec3(.27,.066,.54),wall);
-        shine=mix(.42,.24,wall);
-        glow=vec3(.17,.22,.36)*fresnel+bevel*vec3(.29,.105,.51);
-        glow+=vec3(.28,.16,.11)*max(-normal.y,0.)*(1.-wall);
-        if(local.z>0. && inset>.004){
-            // Perspective and occlusion come from the mesh. Stars sit behind the violet walls.
-            float band=.5+.5*cos(39.*local.z);
-            glow+=wall*vec3(.16,.025,.37)*(.3+.7*band)*smoothstep(.32,.8,local.z);
+    } else if(material==3){ // Little X: matte, softly lit skin around two inset materials
+        float facing=max(dot(normal,viewDir),0.);
+        float wrap=clamp(.50+.46*dot(normal,light)+.06*normal.y,0.,1.);
+        vec3 skin=mix(vec3(.39,.30,.58),tint*.96,wrap);
+        float rim=pow(1.-min(facing,1.),2.);
+        skin+=vec3(.33,.19,.055)*max(0.,-normal.y);
+        skin+=mix(vec3(.04,.37,.48),vec3(.50,.31,.19),normal.x*.5+.5)*rim;
+        skin+=vec3(.06,.045,.035)*pow(spec,7.);
+        // Fine flecks fade at a distance to keep the running silhouette quiet.
+        vec3 grain=floor(local*112.);
+        float fleck=fract(52.982*fract(dot(grain,vec3(.06711,.00584,.0371))));
+        skin-=(.020*fleck+.082*step(.975,fleck))*(1.-smoothstep(2.,5.,depth));
+
+        float port=length(local.yz-vec2(.035,0.));
+        if(abs(local.x)>.82 && port<.36){
+            float ring=exp(-abs(port-.185)*72.);
+            vec3 iris=vec3(.14,.022,.31)+vec3(.42,.14,.69)*ring;
+            iris+=vec3(.93,.55,1.)*exp(-port*13.)+vec3(.18,.04,.28)*smoothstep(.1,.24,port);
+            skin=mix(skin,iris,1.-smoothstep(.230,.246,port));
+            skin+=vec3(.14,.06,.21)*exp(-abs(port-.255)*42.);
+        }
+        float inset=1.-length(local);
+        if(local.z>0. && inset>.003){
+            float wall=smoothstep(.005,.045,inset);
+            float r=length(local.xy);
+            float bevel=exp(-abs(inset-.039)*58.);
+            vec3 violet=vec3(.16,.025,.32)+vec3(.22,.045,.32)*(.5+.5*cos(36.*local.z));
+            skin=mix(skin,violet,wall)+bevel*vec3(.33,.12,.52);
             vec2 cell=local.xy*31.;
             float seed=fract(sin(dot(floor(cell),vec2(12.9898,78.233)))*43758.5453);
             float dust=step(.83,seed)*(1.-smoothstep(.015,.10,length(fract(cell)-.5)));
-            float star=exp(-r*19.)+exp(-r*10.-min(abs(local.x),abs(local.y))*155.);
+            float star=exp(-r*15.)+exp(-r*9.-min(abs(local.x),abs(local.y))*110.);
             float swirl=sin(34.*r+sin(11.*local.x)*sin(12.*local.y));
-            vec3 nebula=vec3(.048,.012,.16)+vec3(.18,.038,.39)*(.5+.5*swirl)*exp(-r*2.);
-            nebula+=vec3(.87,.57,1.)*(dust*.87+star*2.);
-            float deep=wall*floorMask;
-            base*=1.-deep;
-            shine*=1.-deep;
-            glow=mix(glow,nebula,deep);
+            vec3 nebula=vec3(.055,.018,.19)+vec3(.33,.067,.55)*(.7+.5*swirl)*exp(-r*2.);
+            nebula+=vec3(.96,.60,1.)*(dust*.82+star*2.3);
+            skin=mix(skin,nebula,wall*(1.-smoothstep(.57,.63,local.z)));
         }
+        color=vec4(skin,1.);
+        return;
     } else if(material==4){
         shine=.88;
         glow=vec3(.36,.12,.55)*fresnel;

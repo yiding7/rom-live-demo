@@ -4,6 +4,7 @@ import java.util.Random;
 
 /** Meters along the track. Each row has an obstacle-free lane reachable in at most one step. */
 final class Run {
+    static final float START_SPEED=7.5f, MAX_SPEED=15f;
     static final int COIN=0,LOW=1,HIGH=2;
     static final class Item {
         int lane,type;
@@ -19,7 +20,7 @@ final class Run {
     boolean crouching;
     Run(){for(int i=0;i<items.length;i++)items[i]=new Item();}
     void start(){
-        hearts=3;coins=lane=safe=0;distance=x=duck=invincible=jump=0;next=12;speed=6;crouching=false;
+        hearts=3;coins=lane=safe=0;distance=x=duck=invincible=jump=0;next=12;speed=START_SPEED;crouching=false;
         for(int i=0;i<items.length;i+=4)generate(i);
     }
     private void generate(int i){
@@ -45,7 +46,7 @@ final class Run {
         duck+=((crouching?1:0)-duck)*Math.min(1,dt*19);
         jump=Math.max(0,jump-dt);
         invincible=Math.max(0,invincible-dt);
-        speed=Math.min(12,6+distance/100);
+        speed=Math.min(MAX_SPEED,START_SPEED*(1+distance/600));
         distance+=dt*speed;
         for(int k=0;k<items.length;k+=4){
             if(items[k].at<distance-6)generate(k);

@@ -90,10 +90,9 @@ public final class Dash extends Sport {
                 cameraX,.98f-.91f*t,-.10f-3.22f*t,46+12*t,0xff160f4d);
         a.ball(-1,9,-51,6,0xffc4acff);
         a.draw(RING,-1,-1,9,-51,10,.9f,12,0xffefd8ff,17,2);
-        float shadow=.61f-.14f*(height+LittleX.hover(clock,idle));
-        a.draw(BALL,-1,x,.009f,0,shadow,.009f,shadow*.75f,0xff37206f,0,0);
-        LittleX.draw(a,x,height,180*t-19*idle+idle*10*(float)Math.sin(clock*1.6),
-                1-.26f*t,clock,run.duck,run.lane-run.x,idle);
+        float yaw=180*t+idle*(5+8*(float)Math.sin(clock*1.6))+t*5*(float)Math.sin(clock*1.8);
+        LittleX.draw(a,x,height,yaw,
+                1-.26f*t,clock,run.duck,Math.max(-1,Math.min(1,run.lane-run.x)),idle);
         // Keep adjacent segments underneath the following camera as the track scrolls.
         for(int i=-1;i<10;i++){
             float z=-8*i+d%8;
@@ -122,6 +121,8 @@ public final class Dash extends Sport {
                 }
             }
         }
+        float gap=height+LittleX.hover(clock,idle)-.12f*run.duck;
+        a.shadow(x,0,.88f-.20f*gap,.66f-.24f*gap);
         if(t<.55f){
             a.draw(RING,-1,0,.025f,0,1.55f,.06f,1.55f,0xff9068f0,0,0);
             for(int i=0;i<22;i++){

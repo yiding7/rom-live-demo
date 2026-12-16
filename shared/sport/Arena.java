@@ -128,7 +128,7 @@ class Arena implements GLSurfaceView.Renderer {
         upload(type,buf);
     }
     private void upload(int type,FloatBuffer buf){
-        buf.flip();count[type]=buf.remaining()/6;
+        buf.flip();count[type]=buf.remaining()/(type==BODY?9:6);
         glBindBuffer(GL_ARRAY_BUFFER,vbo[type]);glBufferData(GL_ARRAY_BUFFER,buf.remaining()*4,buf,GL_STATIC_DRAW);
     }
     void group(float x,float y,float z,float yaw,float roll,float scale){
@@ -157,8 +157,24 @@ class Arena implements GLSurfaceView.Renderer {
         glUniformMatrix4fv(transform,1,false,mvp,0);
         glUniform3f(tint,((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f);
         glBindBuffer(GL_ARRAY_BUFFER,vbo[mesh]);
-        glVertexAttribPointer(0,3,GL_FLOAT,false,24,0);glVertexAttribPointer(1,3,GL_FLOAT,false,24,12);
+        int stride=mesh==BODY?36:24;
+        glVertexAttribPointer(0,3,GL_FLOAT,false,stride,0);
+        glVertexAttribPointer(1,3,GL_FLOAT,false,stride,12);
+        if(mesh==BODY){
+            glEnableVertexAttribArray(2);
+            glVertexAttribPointer(2,3,GL_FLOAT,false,stride,24);
+        }
         glDrawArrays(GL_TRIANGLES,0,count[mesh]);
+        if(mesh==BODY)glDisableVertexAttribArray(2);
+    }
+    void shadow(float x,float z,float radius,float intensity){
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(false);
+        surface(CUBE,-1,x,.013f,z,2*radius,.002f,1.6f*radius,
+                Math.round(intensity*255)<<16,0,0,8);
+        glDepthMask(true);
+        glDisable(GL_BLEND);
     }
     void cord(float x,float y,float z,float tx,float ty,float tz,int color){
         float dx=tx-x,dy=ty-y,dz=tz-z;

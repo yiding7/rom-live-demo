@@ -30,6 +30,10 @@ Built-in ImageGen edit of the previous X Dash cover.
 
 Edit this original X Dash cover. Keep the same wide 16:9 composition, violet sky, ringed planet, glass track, golden coins, and cinematic lighting. Redesign Little X as ONE perfectly smooth round pearly ivory bubble hovering above the track, with a clear air gap and a soft shadow below. Remove ALL appendages, arms, hands, legs, feet, boots, crest, side discs and detached orbs completely. The only feature on this beautiful spherical shell is a deep rounded X-shaped opening, with a sculpted beveled lip, shadowed thick violet inner walls and a tiny brilliant star deep in a receding indigo galaxy visible inside. Keep the hero large and centered. No text or UI.
 
+### Little X with a swept crest
+
+ImageGen edit using the previous floating cover and [the original A1 sheet](../little-x-reference.jpg). The current cover keeps the three-lane skyway and gives Little X a soft ivory pear silhouette, a curved crest, a recessed amethyst side core and a star inside the rounded X. No hands or feet.
+
 ## everything-drums.jpg
 
 Original assets/cover.jpg from the signed Everything Drums APK, supplied by its creator.

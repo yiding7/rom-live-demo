@@ -1,7 +1,27 @@
 package com.xeo;
 
 public class RunTest {
+    private static void checkPace(int fps){
+        Run r=new Run();
+        r.start();
+        float dt=1f/fps;
+        if(r.speed!=7.5f)throw new AssertionError("start speed");
+        for(int i=0;i<fps;i++)r.advance(dt,0,false);
+        if(r.distance<7.53f || r.distance>7.56f)throw new AssertionError("opening pace");
+        for(int type:new int[]{Run.LOW,Run.HIGH,Run.COIN}){
+            r.start();
+            r.distance=600;
+            for(Run.Item item:r.items)item.at=700;
+            Run.Item target=r.items[0];
+            target.at=606;target.lane=1;target.type=type;
+            if(type==Run.LOW)r.takeoff();
+            for(int i=0;i<fps/2;i++)r.advance(dt,1,type==Run.HIGH);
+            if(r.speed!=15 || r.x!=1 || !target.done || r.hearts!=3 || r.coins!=(type==Run.COIN?1:0))
+                throw new AssertionError("full speed at "+fps+" FPS, type "+type);
+        }
+    }
     public static void main(String[] args){
+        for(int fps:new int[]{30,60,120})checkPace(fps);
         Run r=new Run();
         r.start();
         for(int i=0;i<60;i++)r.advance(1f/60,1,false);
