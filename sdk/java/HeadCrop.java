@@ -15,13 +15,7 @@ final class HeadCrop {
         float y=(data[l+1]+data[r+1])*.5f+.20f*dx;
         float side=4.4f*span,half=side*.5f;
         if(x<half || x+half>640 || y-top<half || y+half>top+rows)return null;
-        // Do not show another detected head inside the same crop.
-        for(int other=0;other<data.length;other+=PlayerTracker.STRIDE){
-            if(other==p)continue;
-            for(int j=other+5;j<other+20;j+=3)
-                if(PoseMap.valid(data,j,rows) && Math.abs(data[j]-x)<half && Math.abs(data[j+1]-y)<half)
-                    return null;
-        }
+        if(otherHead(data,p,rows,x,y,half,half))return null;
         int n=Portrait.SIZE;
         int[] argb=new int[n*n];
         for(int j=0,k=0;j<n;j++){
@@ -33,5 +27,15 @@ final class HeadCrop {
             }
         }
         return new Portrait(x/640,(y-top)/rows,argb);
+    }
+
+    static boolean otherHead(float[] data,int p,int rows,float x,float y,float rx,float ry){
+        for(int other=0;other<data.length;other+=PlayerTracker.STRIDE){
+            if(other==p)continue;
+            for(int j=other+5;j<other+20;j+=3)
+                if(PoseMap.valid(data,j,rows) && Math.abs(data[j]-x)<=rx && Math.abs(data[j+1]-y)<=ry)
+                    return true;
+        }
+        return false;
     }
 }

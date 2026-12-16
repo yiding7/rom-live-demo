@@ -6,6 +6,15 @@ public final class Motion {
     public enum State { SEARCH, CANDIDATE, CALIBRATING, READY, HOLD }
     public enum Action { HAND_RAISE, HAND_TOUCH, SQUAT, MOVE_LEFT, MOVE_RIGHT, MOUTH_OPEN, MOUTH_CLOSE, JUMP, BOWL_RELEASE, SHOT_RELEASE }
     public enum Hand { NONE, LEFT, RIGHT }
+    /** Optional single-player image accompanying a READY frame. */
+    public enum PlayerView { OFF, HEAD, UPPER_BODY }
+    /** Optional framing aid, independent of READY poses. The borrowed pixels include bystanders.
+     * Draw on the main thread during the callback only. Never store or transmit the scene. */
+    public interface FramingPreview {
+        boolean needed();
+        /** Upright, unmirrored ARGB, without model padding. Cleared on return. */
+        void onPreview(int[] argb,int width,int height,long timeNs);
+    }
     public interface Listener {
         default void onTracking(State state,int playerId,String reason) {}
         /** A lock timed out. Never emitted for stop, reset or a transient HOLD. */
@@ -19,11 +28,16 @@ public final class Motion {
     /** Features are opt-in. The original create overload retains 0.1 wrist semantics. */
     public static final class Options {
         public final boolean face,handArea,sports,portrait;
+        public final PlayerView playerView;
         public Options(boolean face,boolean handArea,boolean sports){
             this(face,handArea,sports,false);
         }
         public Options(boolean face,boolean handArea,boolean sports,boolean portrait){
-            this.portrait=portrait;
+            this(face,handArea,sports,portrait?PlayerView.HEAD:PlayerView.OFF);
+        }
+        public Options(boolean face,boolean handArea,boolean sports,PlayerView playerView){
+            this.playerView=java.util.Objects.requireNonNull(playerView);
+            this.portrait=playerView==PlayerView.HEAD;
             this.face=face;this.handArea=handArea;this.sports=sports;
         }
     }
@@ -83,6 +97,19 @@ public final class Motion {
         public void copyArgb(int[] dst){System.arraycopy(pixels,0,dst,0,pixels.length);}
     }
 
+    /** Upright unmirrored shoulder/hip-anchored view. The center is normalized to the active image. */
+    public static final class UpperBody {
+        public static final int WIDTH=192,HEIGHT=144;
+        public final float x,y;
+        private final int[] pixels;
+        /** Takes ownership of a fresh ARGB array. */
+        public UpperBody(float x,float y,int[] argb){
+            if(argb.length!=WIDTH*HEIGHT)throw new IllegalArgumentException("Upper body size");
+            this.x=x;this.y=y;pixels=argb;
+        }
+        public void copyArgb(int[] dst){System.arraycopy(pixels,0,dst,0,pixels.length);}
+    }
+
     /** Immutable COCO-17 snapshot. Hidden joints have NaN coordinates and zero confidence. */
     public static final class Frame {
         public final int playerId;
@@ -92,6 +119,8 @@ public final class Motion {
         public final float lateral,drop;
         /** Null unless requested and this frame has a reliable crop. */
         public final Portrait portrait;
+        /** Only available with PlayerView.UPPER_BODY. Never contains a prior frame. */
+        public final UpperBody upperBody;
         private final float[] xyz=new float[51];
 
         public Frame(int id,long time,int rows,float[] filtered) {
@@ -101,6 +130,10 @@ public final class Motion {
             this(id,time,rows,filtered,lateral,drop,null);
         }
         public Frame(int id,long time,int rows,float[] filtered,float lateral,float drop,Portrait portrait) {
+            this(id,time,rows,filtered,lateral,drop,portrait,null);
+        }
+        public Frame(int id,long time,int rows,float[] filtered,float lateral,float drop,Portrait portrait,UpperBody upperBody) {
+            this.upperBody=upperBody;
             this.portrait=portrait;
             this.lateral=lateral;this.drop=drop;
             playerId=id;

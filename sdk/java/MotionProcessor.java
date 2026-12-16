@@ -21,6 +21,8 @@ final class MotionProcessor {
     private boolean enabled=true,resetting;
     Frame frame;
     boolean areaEnabled,sportsEnabled;
+    PlayerView playerView=PlayerView.HEAD; // Original preview adapter passes pixels only for head crops.
+    private final UpperBodyCrop upperBody=new UpperBodyCrop();
     private HandContact area;
     private final SportSignals sports=new SportSignals(pending::add);
 
@@ -63,6 +65,7 @@ final class MotionProcessor {
     }
 
     private void interrupt(boolean keepLatch) {
+        upperBody.reset();
         frame=null;
         pending.clear();
         sports.reset();
@@ -107,7 +110,9 @@ final class MotionProcessor {
         PlayerTracker.Baseline b=tracker.baseline;
         frame=new Frame(tracker.id,now,rows,d,(b.center-(d[38]+d[41])/2)/b.width,
                 (b.hipHeight-(d[51]+d[54]-d[39]-d[42])/2)/b.torso,
-                pixels==null?null:HeadCrop.sample(pixels,data,tracker.offset,rows));
+                pixels!=null && playerView==PlayerView.HEAD?HeadCrop.sample(pixels,data,tracker.offset,rows):null,
+                pixels!=null && playerView==PlayerView.UPPER_BODY?
+                        upperBody.sample(pixels,data,tracker,rows,now):null);
         listener.onFrame(frame);
         if(!enabled || frame==null) return;
         if(area!=null)area.update(frame,rows,b.torso);

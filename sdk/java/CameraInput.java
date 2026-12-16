@@ -10,12 +10,13 @@ import dev.romlive.motion.Motion;
 import dev.romlive.motion.MotionCamera;
 import java.util.Objects;
 
-/** Internal Camera2 adapter for games that do not need a camera preview. */
+/** Camera2 adapter with optional downsampled framing from the inference buffer. */
 public final class CameraInput implements MotionCamera,Capture.Listener,Choreographer.FrameCallback {
     private final Capture capture;
     private final MotionProcessor processor;
     private final Motion.Listener listener;
     private final boolean inverted,portraits;
+    private final FramingSampler framing;
     private final FaceStream face;
     private boolean running,closed;
     private long minTime,processed;
@@ -24,11 +25,17 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         this(context,inverted,listener,new Motion.Options(false,false,false));
     }
     public CameraInput(Context context,boolean inverted,Motion.Listener listener,Motion.Options options) {
+        this(context,inverted,listener,options,null);
+    }
+    public CameraInput(Context context,boolean inverted,Motion.Listener listener,Motion.Options options,
+                       Motion.FramingPreview preview) {
         mainThread();
         this.listener=Objects.requireNonNull(listener);
         this.inverted=inverted;
-        portraits=options.portrait;
+        framing=preview==null?null:new FramingSampler(preview);
+        portraits=options.playerView!=Motion.PlayerView.OFF || framing!=null;
         processor=new MotionProcessor(listener);
+        processor.playerView=options.playerView;
         processor.areaEnabled=options.handArea;
         processor.sportsEnabled=options.sports;
         face=options.face?new FaceStream(context.getAssets(),this::mouth):null;
@@ -57,6 +64,7 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         mainThread();
         if(!running) return;
         running=false;
+        if(framing!=null)framing.reset();
         Choreographer.getInstance().removeFrameCallback(this);
         capture.close();
         if(face!=null)face.reset();
@@ -73,6 +81,7 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
     @Override public void resetPlayer() {
         mainThread();
         minTime=SystemClock.elapsedRealtimeNanos();
+        if(framing!=null)framing.reset();
         if(face!=null)face.reset();
         processor.reset();
     }
@@ -91,6 +100,8 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
             if(result!=null && result.received>=minTime && now-result.received<PlayerTracker.STALE) {
                 if(processed++==0) capture.onFrame();
                 processor.update(result.data,result.rows,result.received,result.pixels());
+                if(running && framing!=null && result.received>=minTime)
+                    framing.offer(result.pixels(),result.rows,result.received);
                 if(running && face!=null)face.request(capture.stats(),inverted,processor.tracker,result.rows);
             } else processor.expire(now);
         } finally {

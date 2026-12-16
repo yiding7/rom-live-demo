@@ -48,5 +48,44 @@ public final class PortraitTest implements Motion.Listener {
         m.reset();
         check(observer.lost==1 && m.frame==null,"intentional reset");
         System.out.println("PASS same-frame head crop, ambiguity, HOLD, timeout, re-entry and reset");
+        upperBody(observer,rgb);
+    }
+
+    private static void upperBody(PortraitTest observer,ByteBuffer rgb){
+        check(new Motion.Options(false,true,true,true).playerView==Motion.PlayerView.HEAD,"legacy head option");
+        check(new Motion.Options(false,true,true).playerView==Motion.PlayerView.OFF,"no pixels by default");
+        MotionProcessor m=new MotionProcessor(observer);
+        m.playerView=Motion.PlayerView.UPPER_BODY;
+        float[] a=person(320),b=person(540);
+        for(int t=0;t<=1500;t+=50)m.update(pair(b,a),360,t*MS,rgb);
+        Motion.UpperBody body=m.frame.upperBody;
+        check(body!=null && body.x==.5f && m.frame.portrait==null,"only upper body, matched player");
+        int[] dst=new int[Motion.UpperBody.WIDTH*Motion.UpperBody.HEIGHT];
+        body.copyArgb(dst);
+        check(dst[0]==0xfffff08c && dst[dst.length-1]==0xff00008c,"upright 4:3 RGB without padding");
+        // An arm over the eyes must be visible in the NEW crop, even without head landmarks.
+        float[] raised=person(320);
+        for(int i=0;i<5;i++)raised[7+3*i]=0;
+        raised[32]=320;raised[33]=154;
+        raised[35]=484;raised[36]=240;
+        for(int y=235;y<=245;y++)for(int x=479;x<=489;x++)rgb.put(3*(640*y+x)+1,(byte)201);
+        m.update(pair(raised,b),360,1550*MS,rgb);
+        check(m.frame.upperBody!=null && m.frame.upperBody!=body && m.frame.timeNs==1550*MS,"no freeze on hidden eyes");
+        m.frame.upperBody.copyArgb(dst);
+        check(java.util.Arrays.stream(dst).anyMatch(c->c==0xff00c98c),"extended hand included");
+        check(java.util.Arrays.stream(dst).allMatch(c->(c&255)==140),"no black padding");
+        m.update(pair(a,person(408)),360,1600*MS,rgb);
+        check(m.frame!=null && m.frame.upperBody==null,"no second head");
+        m.update(a,360,1650*MS);
+        check(m.frame.upperBody==null,"no stale pixels");
+        m.update(EMPTY,360,1700*MS,rgb);
+        check(m.frame==null,"no HOLD frame");
+        m.update(a,360,1750*MS,rgb);
+        check(m.frame.upperBody!=null && m.frame.upperBody.y==body.y,"reset framing after HOLD");
+        m.playerView=Motion.PlayerView.OFF;
+        m.update(a,360,1800*MS,rgb);
+        check(m.frame.portrait==null && m.frame.upperBody==null,"disabled");
+        m.reset();
+        System.out.println("PASS upper body, extended wrist, hidden eyes, overlap, HOLD, old options and image opt-out");
     }
 }

@@ -11,6 +11,10 @@ public interface MotionCamera extends AutoCloseable {
     static MotionCamera create(Context context,boolean inverted,Motion.Options options,Motion.Listener listener) {
         return new CameraInput(context,inverted,listener,options);
     }
+    static MotionCamera create(Context context,boolean inverted,Motion.Options options,Motion.Listener listener,
+                               Motion.FramingPreview preview) {
+        return new CameraInput(context,inverted,listener,options,preview);
+    }
     default boolean calibrateFace(){return false;}
     void start();
     void stop();

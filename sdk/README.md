@@ -7,13 +7,13 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 | 需要实现的交互 | 推荐接口 | 使用条件 |
 | --- | --- | --- |
 | 进入、暂停、换人 | `onTracking`、`resetPlayer()` | 仅在 `READY` 时使用输入。主动加入另做持续姿势确认 |
-| 实时头部小图和离场提醒 | `Frame.portrait`、`onPlayerLost` | [头像](#实时头像和离场)需开启 portrait，超时回调独立可用 |
+| 上半身、头图和离场提醒 | `Frame.upperBody`、`Frame.portrait`、`onPlayerLost` | [实时小窗](#实时头像和离场)按需开启，超时回调独立可用 |
 | 飞船跟随、按身体位置换道 | `onFrame` 的 `lateral`、`drop` 或各关节坐标 | 每次有效推理更新，适合连续量和回中判断 |
 | 举手、触碰、下蹲、左移、右移 | `onAction` | 默认启用。触碰需先注册目标，`handArea` 可扩展至估算的手部范围 |
 | 跳跃、保龄挥臂、投篮出手 | `onAction` | 开启 `sports`。出手附带腕点、方向和力度 |
 | 张嘴、闭嘴、嘴部开合度、三轴头姿 | `onAction`、`onFace` | 开启 `face`。只需粗略转头或眼线倾斜时可直接用 `Frame` |
 
-**能力边界**　检测画面中可有多人，公开接口每次只跟踪一人。没有逐人独立骨架、身份识别、整帧图像、手指关节、三维骨骼或真实球速。踢腿、出拳和舞蹈评分没有内置事件。若要自定义动作，可在游戏层组合关节轨迹、持续时间和复位条件。
+**能力边界**　检测画面中可有多人，公开接口每次只跟踪一人。没有逐人独立骨架、身份识别、原始分辨率图像、手指关节、三维骨骼或真实球速。踢腿、出拳和舞蹈评分没有内置事件。若要自定义动作，可在游戏层组合关节轨迹、持续时间和复位条件。
 
 ## 快速接入
 
@@ -25,7 +25,7 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 
 ### Mac 与 Windows 共用发行包
 
-从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取发行包。macOS 和 Windows x64 共用以下文件。已有 Android 工程用 `sdk-0.2.0.zip`，希望直接制作游戏用 `creator-kit-0.2.0.zip`，创作包已包含 SDK。两个包都使用同一份 Android AAR。新增 Windows 工具未改变运行库，已使用哈希前缀 `98285aab` 的 Mac 项目无需替换 AAR。旧版 `dcf9826c` 如需实时头像和离场通知，应同步更新 AAR 与校验文件。完整校验值见[锁定文件](rom-motion-0.2.0.sha256)。
+从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取发行包。macOS 和 Windows x64 共用以下文件。已有 Android 工程用 `sdk-0.2.0.zip`，希望直接制作游戏用 `creator-kit-0.2.0.zip`，创作包已包含 SDK。两个包都使用同一份 Android AAR。本次同版本构建的 AAR 哈希前缀为 `5a7dd5e4`。旧包 `2dfba916` 已有上半身小窗，尚无找人预览。使用 `98285aab` 的项目可继续读取头图。接入上半身小窗时，Mac 和 Windows 都需同步更新 AAR 与校验文件。完整校验值见[锁定文件](rom-motion-0.2.0.sha256)。
 
 更新已有 Creator Kit 时，先在新目录解压，保留旧工程、自己的游戏代码、封面、目录条目和本地签名。两个发行包的文件名和解压目录均带版本号。根目录的 `VERSION.txt` 记录 SDK 版本和 AAR 的 SHA-256，创作包还会列出 Creator Kit 版本。
 
@@ -153,7 +153,7 @@ public final class MotionActivity extends Activity implements Motion.Listener {
 - `MotionCamera.create(Context context, boolean inverted, Motion.Options options, Motion.Listener listener)` 在创建时选择功能。当前倒装镜头用 `inverted=true` 补偿 180°，正装用 `false`。此参数不控制镜像。
 - `new Motion.Options(boolean face, boolean handArea, boolean sports)` 的三个同名字段均为只读。依次开启面部推理、手部区域触碰、运动事件。三者独立。运动游戏常用 `new Motion.Options(false, true, true)`，同时需要面部信号用 `new Motion.Options(true, true, true)`。更换选项时关闭旧实例再新建。
 
-- 2026-12-16 的 0.2.0 构建增加第四个参数 `portrait`。例如 `new Motion.Options(false, true, true, true)` 同时启用手部区域、运动事件和头像。原有构造方法默认关闭头像。
+- 2026-12-16 的 0.2.0 构建增加第四个参数 `portrait`。例如 `new Motion.Options(false, true, true, true)` 同时启用手部区域、运动事件和头像。原有三参数构造方法默认关闭图像。第四个参数也可传入 `Motion.PlayerView.UPPER_BODY`、`HEAD` 或 `OFF`，每帧至多生成一张小图。
 
 | MotionCamera 方法 | 行为与调用时机 |
 | --- | --- |
@@ -196,11 +196,27 @@ public final class MotionActivity extends Activity implements Motion.Listener {
 
 ### 实时头像和离场
 
-使用 [锁定文件](rom-motion-0.2.0.sha256) 对应的 AAR。2026-12-15 的同版本包未包含这组接口。SDK 复用推理输入缓冲，不再申请相机或运行面部模型。只有 READY 才可能收到头像。按当前锁定的原始检测和同帧双眼位置裁剪，双眼无效、越界或裁剪框中出现其他检测的头部关键点时，`frame.portrait` 为 `null`，此时应立即显示图标。关闭功能也返回 `null`。
+找人预览独立于关节和动作。调用 `MotionCamera.create(context, inverted, options, listener, preview)` 可传入 `Motion.FramingPreview`，其他重载默认关闭。主线程在同帧动作处理完成后检查 `needed()`。仅在需要取景时返回 true，最多每秒 20 次通过 `onPreview(argb, width, height, timeNs)` 提供转正、去补边、未镜像的画面。720p 输入时为 320×180，未检测到人时也可显示。此回调不能用于加入、计时或得分。
+
+回调内用 `Bitmap.setPixels` 更新本地显示，返回后 SDK 清空复用数组。画面可能包含旁人，禁止保存和上传。游戏只做一次水平镜像，切换为头像、暂停、退出或断帧 250 毫秒时清空画面。图标模式不传预览回调。示例见 [FramingView](../shared/sport/FramingView.java)。
+
+动作类游戏建议显示上半身。在首页提供上半身、头图和图标三种选项。以下示例只在需要时创建一次目标数组。
+
+```java
+Motion.Options options = new Motion.Options(false, true, true, Motion.PlayerView.UPPER_BODY);
+int[] pixels = new int[Motion.UpperBody.WIDTH * Motion.UpperBody.HEIGHT];
+// onFrame(frame) 内先核对当前席位和 playerId，再复制 frame.upperBody
+```
+
+- 选择 `UPPER_BODY` 后，`frame.upperBody` 只在 READY 且裁剪可用时提供 192×144 的 ARGB 图像，`frame.portrait` 为空。用 `frame.upperBody.copyArgb(pixels)` 复制到复用数组。画面已转正且未镜像，显示时水平翻转一次。中心 `x`、`y` 按有效画面宽高归一化。
+- 取景跟随双肩和髋部，手腕或肘部伸出时扩大，收手后平滑缩回。遮眼不会停止更新手臂画面。另一人的有效头部关键点进入窗口时该帧不返回图像。游戏应处理空值。初次锁定和校准仍需头脚入镜。
+- 选择 `HEAD` 等同于旧版第四个参数传 `true`。选择 `OFF` 时两项图像字段均为空。切换模式时先释放上一会话，清空缓存并重新创建相机。主玩家跟踪、动作和离场事件独立于图像模式。
+
+使用 [锁定文件](rom-motion-0.2.0.sha256) 对应的 AAR。2026-12-15 的同版本包未包含这组接口。SDK 复用推理输入缓冲，不再申请相机或运行面部模型。只有 READY 才可能收到头像。按当前锁定的原始检测和同帧双眼位置裁剪，双眼无效、越界或裁剪框中出现其他检测的头部关键点时，`frame.portrait` 为 `null`，可回退到图标。关闭功能也返回 `null`。
 
 - `Motion.Portrait.SIZE` 为 64。以 `portrait.copyArgb(int[] dst)` 复制 4096 个按行排列的 ARGB 像素，可用 `bitmap.setPixels(dst, 0, 64, 0, 0, 64, 64)` 更新小图。来源为转正后 640×360 的有效区域，远距离清晰度受限。
 - `portrait.x`、`portrait.y` 是未镜像的裁剪中心，范围 0～1。所属帧的 `playerId` 和 `timeNs` 同时标识图像和骨骼。位置条可用双髋 11、12 的平均 x，镜像时取 `1 - x`，头像也仅水平翻转一次。
-- 进入 HOLD 立即隐藏图像、暂停回合。锁定超时可能来自离场、遮挡、多人靠近或采集停顿，不能据此断言玩家已离开。收到 `onPlayerLost` 后等待重新校准和主动确认。不要将新 ID 自动归给原席位。
+- 进入 HOLD 立即暂停输入与回合。XEO 游戏在同一锁定内遇到短暂缺图或头图模式下手臂遮脸时，只显示最近 600 ms 内的清晰头像。进入 HOLD 后最多延续 220 ms，换人、锁定释放、暂停或关闭时立即清空。显示缓冲不改变 SDK 回调或计分资格。锁定超时可能来自离场、遮挡、多人靠近或采集停顿，不能据此断言玩家已离开。收到 `onPlayerLost` 后等待重新校准和主动确认。不要将新 ID 自动归给原席位。
 - 游戏应提供图标选项。头像仅在板端内存中使用，禁用、暂停、换人或结束时丢弃帧并清空图像，不写盘、不上传。[Sport](../shared/sport/Sport.java) 和 [PlayerSeat](../shared/sport/PlayerSeat.java) 展示了选项、回合绑定和重新确认。
 
 ## 骨骼与连续输入
@@ -399,7 +415,7 @@ targetRadius = radiusPx / H
 ./tests/run.sh          # 主机合成动作、跟踪和几何等回归
 ```
 
-当前 [SHA-256 锁定值](rom-motion-0.2.0.sha256) 为 `98285aabc6917e1e8b48e13b1d1b4f3a608c9d72450f51497fcc30dff851f6a4`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
+当前 [SHA-256 锁定值](rom-motion-0.2.0.sha256) 为 `5a7dd5e4f30c8062c5864bf5172d472b2b5fb0c6556561cf9b9481f58be26694`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
 
 ### 排查常见问题
 
