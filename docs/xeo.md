@@ -18,6 +18,7 @@
 | xeo-juggle-pop.apk | com.xeo.games.jugglepop | Party 分类，单人杂耍 |
 | xeo-fruit-rush.apk | com.xeo.games.fruitrush | Action 分类，单人限时切水果，保留创作者原签名 |
 | xeo-coast-rally.apk | com.xeo.games.coastrally | Sports 分类，单人网球对战电脑，保留创作者原签名 |
+| xeo-pulse-punch.apk | com.xeo.games.pulsepunch | Sports 和 Action 分类，单人节奏拳击，保留创作者原签名 |
 
 在仓库的 build 目录或演示包解压目录执行。下列命令适用于仅连接一台 USB 板的环境，多台时把 `-d` 换成 `-s 序列号`。首次通过 Android 界面安装时，在进入玩法后允许使用摄像头。带 `-g` 的调试安装命令会授予相机权限。Radio Fit 首次使用时在板端确认授权。
 
@@ -35,10 +36,11 @@ adb -d install --no-incremental -r xeo-half-duel.apk
 adb -d install --no-incremental -r xeo-juggle-pop.apk
 adb -d install --no-incremental -r xeo-fruit-rush.apk
 adb -d install --no-incremental -r xeo-coast-rally.apk
+adb -d install --no-incremental -r xeo-pulse-punch.apk
 adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ```
 
-每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。十一款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
+每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。十二款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
 
 ## 本版变化
 
@@ -64,14 +66,15 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 | Juggle Pop! | Allen Wang | [0.7.0](../games/juggle-pop/xeo-juggle-pop.apk) |
 | Fruit Rush | Camilla Xue | [0.2.0](../games/fruit-rush/xeo-fruit-rush.apk) |
 | Coast Rally | Camilla Xue | [0.2.0](../games/coast-rally/xeo-coast-rally.apk) |
+| Pulse Punch | Aldis Kong | [0.2.0](../games/pulse-punch/xeo-pulse-punch.apk) |
 
-大厅卡片的署名来自 [games/catalog.json](../games/catalog.json) 的 `rightsHolder`。七款原 APK 的签名和内容保持不变，封面取自各自原包。对外发布或分发改编版前需向相应权利人确认授权。
+大厅卡片的署名来自 [games/catalog.json](../games/catalog.json) 的 `rightsHolder`。八款原 APK 的签名和内容保持不变，封面取自各自原包。对外发布或分发改编版前需向相应权利人确认授权。
 
 ## 本地头像版
 
-Prism Party、Strike Club、Hoop Rush 和 X Dash 的常规安装包直接提供主玩家追踪与头像。Everything Drums、Float Friends、Radio Fit、Fruit Rush、Coast Rally 和 Juggle Pop! 另有本地头像版。Half Duel 保留原作双人相机。只装原版时，Launcher 仍能启动原版。两版并存时，Launcher 在同一卡片标注 **LIVE** 并优先打开头像版，系统桌面可分别打开。新包使用本地调试签名，独立保存数据、相机权限和偏好设置。
+Prism Party、Strike Club、Hoop Rush 和 X Dash 的常规安装包直接提供主玩家追踪与头像。Everything Drums、Float Friends、Radio Fit、Fruit Rush、Coast Rally、Pulse Punch 和 Juggle Pop! 另有本地头像版。Half Duel 保留原作双人相机。只装原版时，Launcher 仍能启动原版。两版并存时，Launcher 在同一卡片标注 **LIVE** 并优先打开头像版，系统桌面可分别打开。新包使用本地调试签名，独立保存数据、相机权限和偏好设置。
 
-从仓库根目录构建。本机使用 Android Studio 内置的 dexlib2 和 Guava，可通过 `ANDROID_STUDIO_HOME` 指向安装包的 Contents 目录。脚本先核对原包哈希、签名、16 KB 对齐、启动入口和封面，再把作品特有的 Java 字节码和资源与当前 XEO 游戏外壳、固定 AAR 一起打包。其中 Juggle Pop! 使用下文列出的固定源码和原包资源，其他五款使用原包中的游戏代码。更新原包时须检查游戏接口，优先使用创作者提供的源码重新构建。
+从仓库根目录构建。本机使用 Android Studio 内置的 dexlib2 和 Guava，可通过 `ANDROID_STUDIO_HOME` 指向安装包的 Contents 目录。脚本先核对原包哈希、签名、16 KB 对齐、启动入口和封面，再把作品特有的 Java 字节码和资源与当前 XEO 游戏外壳、固定 AAR 一起打包。其中 Juggle Pop! 使用下文列出的固定源码和原包资源，其他六款使用原包中的游戏代码。更新原包时须检查游戏接口，优先使用创作者提供的源码重新构建。
 
 ```sh
 ./shared/build.sh
@@ -83,13 +86,14 @@ adb -d install --no-incremental -r build/tracked/xeo-radio-fit-tracked.apk
 adb -d install --no-incremental -r build/tracked/xeo-juggle-pop-tracked.apk
 adb -d install --no-incremental -r build/tracked/xeo-fruit-rush-tracked.apk
 adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
+adb -d install --no-incremental -r build/tracked/xeo-pulse-punch-tracked.apk
 ```
 
-六款本地头像版与三款自研运动游戏在找人和站立校准时先显示完整取景。让头和脚都入画，站在四个角标之间，站稳约一秒。就绪后默认切换到上半身小窗。短时遮挡先保留小窗最多 220 毫秒，持续丢失时恢复取景。图标模式关闭这两种图像。预览可能包含旁人，只留在板端内存。
+七款本地头像版与三款自研运动游戏在找人和站立校准时先显示完整取景。让头和脚都入画，站在四个角标之间，站稳约一秒。就绪后默认切换到上半身小窗。短时遮挡先保留小窗最多 220 毫秒，持续丢失时恢复取景。图标模式关闭这两种图像。预览可能包含旁人，只留在板端内存。
 
 首页按 Menu 或点 **View** 切换上半身、头图和图标。Prism Party 已显示完整镜像，保留 **Live portrait** 开关。小窗只跟随当前主玩家，位置条按镜像方向标记所在位置。锁定超时后回到中央，举右手齐肩 1 秒或按 OK 确认，再按游戏自己的提示继续。头像仅保留在板端内存。Radio Fit 保留原作的联网权限和明文 HTTP 设置，头像接入适用于 RK3588S 的外接 USB 摄像头路径。独立的手机前置相机模式未改动。
 
-## 十一款游戏
+## 十二款游戏
 
 ### Prism Party
 
@@ -140,6 +144,12 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 
 原游戏的 `Match.pause()` 会清除加入状态和待处理的挥拍。Coast Rally 和 Fruit Rush 的 LIVE 版通过 [GuestRound](../shared/sport/GuestRound.java) 适配已校验的原包。原游戏仍会清除旧手势。SDK 0.3.0 的 [PlayerRecovery](../sdk/README.md#短时遮挡与回合恢复) 判定同一玩家恢复后，首帧只重建输入，再恢复本局的加入标记。升级任一原包时需复核游戏字段并重跑 `tests/console/tracked.py`。
 
+### Pulse Punch
+
+在 All Games、Sports 或 Action 选择 Pulse Punch。单人举右拳至肩高保持 1 秒加入，跟随《Neon Jab》的节奏，在圆环收拢时用对应的手击靶。结算页显示准确率和最高连击。
+
+[Pulse Punch 0.2.0 原包](../games/pulse-punch/xeo-pulse-punch.apk) 版权归 Aldis Kong 所有，入口为 `com.xeo.PulsePunchGame`。运行 `./shared/build.sh pulse-punch` 校验并复制原包，追加 `--tracked` 构建独立 LIVE 版。两版使用各自的相机权限和游戏记录。
+
 ### Radio Fit
 
 在 All Games 或 Sports 选择 Radio Fit。收录的是[创作者原包 0.5.0](../games/radio-fit/xeo-radio-fit.apk)，入口为 `com.xeo.RadioFitGame`。清单声明相机和联网权限，并允许明文 HTTP。尚未验证实际网络行为。运行 `./shared/build.sh radio-fit` 会校验并复制原包，更新卡片还需重建 Launcher。
@@ -185,7 +195,7 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 ./sdk/verify-game.sh
 ./shared/package.sh
 ./tests/console/run.sh 设备序列号
-./tests/console/cycles.sh 设备序列号 11 --menus
+./tests/console/cycles.sh 设备序列号 12 --menus
 ./tests/console/cycles.sh 设备序列号 20
 ./tests/console/filters.sh 设备序列号
 ```
@@ -194,7 +204,7 @@ adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
 - [派对相机](../games/prism-party/java/Mirror.java)处理 Camera2 和 OpenGL ES 3。[预览适配器](../sdk/preview/PreviewTracking.java) 在镜像流关闭 Image 前提交同帧像素，由 AAR 的 LivePose 与 MotionProcessor 处理。该适配器依赖固定版本的内部接口，仅随 Prism Party 编译。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.3.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
 - [AAR 锁定文件](../sdk/rom-motion-0.3.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
-- 测试前确保十一款游戏在大厅可用，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。
+- 测试前确保十二款游戏在大厅可用，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。
 - cycles.sh 加 `--menus` 时逐项检查启动入口、Back 返回和相机空闲状态。默认模式还会进入玩法并检查相机归属和释放，需要先在板上授权。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。

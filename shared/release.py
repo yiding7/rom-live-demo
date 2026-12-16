@@ -36,6 +36,20 @@ def stage_apk(tools, apk, package, destination):
     shutil.copyfile(apk, destination / f"{apk.stem}-{match[2]}.apk")
 
 
+def apk_zip(folder):
+    apks = sorted(folder.glob("*.apk"))
+    if not apks:
+        raise ValueError(f"No APKs in {folder}")
+    path = folder.with_suffix(".zip")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for apk in apks:
+            archive.write(apk, f"{folder.name}/{apk.name}")
+    with zipfile.ZipFile(path) as archive:
+        for apk in apks:
+            if archive.read(f"{folder.name}/{apk.name}") != apk.read_bytes():
+                raise ValueError(f"APK mismatch in {path}: {apk.name}")
+
+
 def source_zip(path, tag):
     # Export only repository sources. Creator APKs are delivered separately.
     names = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
@@ -54,7 +68,7 @@ def source_zip(path, tag):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tag", default="v0.8.0-RC4")
+    parser.add_argument("--tag", default="v0.2.0-RC5")
     tag = parser.parse_args().tag
     if not re.fullmatch(r"v\d+\.\d+\.\d+-RC[1-9]\d*", tag):
         parser.error("Expected vX.Y.Z-RCN")
@@ -90,6 +104,8 @@ def package_release(build, tools, release):
             stage_apk(tools,build/(base+".apk"),package,games)
             if game.get("trackedBuild"):
                 stage_apk(tools,build/"tracked"/(base+"-tracked.apk"),package+".tracked",games)
+        apk_zip(games)
+        apk_zip(extras)
 
         versions = json.loads(Path("sdk/creator/versions.json").read_text())
         for product in ("sdk", "creator-kit"):

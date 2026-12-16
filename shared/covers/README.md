@@ -45,3 +45,7 @@ Original `assets/cover.jpg` from the signed Fruit Rush 0.2.0 APK. © Camilla Xue
 ## coast-rally.jpg
 
 Original `assets/cover.jpg` from the signed Coast Rally 0.2.0 APK. © Camilla Xue.
+
+## pulse-punch.jpg
+
+Original `assets/cover.jpg` from the signed Pulse Punch 0.2.0 APK. © Aldis Kong.

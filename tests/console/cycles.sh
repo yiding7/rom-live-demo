@@ -40,7 +40,8 @@ for ((i=1;i<=cycles;i++)); do
         *com.xeo.games.halfduel/*) game=halfduel; next=jugglepop ;;
         *com.xeo.games.jugglepop/*|*com.xeo.games.jugglepop.tracked/*) game=jugglepop; next=fruitrush ;;
         *com.xeo.games.fruitrush/*|*com.xeo.games.fruitrush.tracked/*) game=fruitrush; next=coastrally ;;
-        *com.xeo.games.coastrally/*|*com.xeo.games.coastrally.tracked/*) game=coastrally; next=prismparty ;;
+        *com.xeo.games.coastrally/*|*com.xeo.games.coastrally.tracked/*) game=coastrally; next=pulsepunch ;;
+        *com.xeo.games.pulsepunch/*|*com.xeo.games.pulsepunch.tracked/*) game=pulsepunch; next=prismparty ;;
         *) echo "Unexpected game window $window"; exit 1 ;;
     esac
     [[ -z $last || $last == "$game" ]] || { echo "Expected $last, got $game"; exit 1; }
@@ -50,7 +51,7 @@ for ((i=1;i<=cycles;i++)); do
         sleep 1.8
         owner=$(client)
         [[ $owner == *"com.xeo.games.$game"* ]] || { echo "$i $game: camera unavailable ($owner)"; exit 1; }
-        if (( i<=11 )); then sleep 7; fi
+        if (( i<=12 )); then sleep 7; fi
     fi
     board shell input keyevent 4
     sleep 1
