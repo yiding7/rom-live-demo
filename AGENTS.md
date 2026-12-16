@@ -36,7 +36,7 @@
 ./tests/run.sh          # 主机 C++ 和 Java 回归
 ./sdk/build.sh          # 只生成 SDK AAR
 ./build.sh              # 复用已有 AAR，缺失时构建。共享源码改动需先运行上一行
-./shared/build.sh       # XEO 五个独立 APK。运动游戏校验 sdk/rom-motion-0.2.0.sha256
+./shared/build.sh       # XEO 七个独立 APK。运动游戏校验 sdk/rom-motion-0.2.0.sha256
 adb devices -l
 ./check-board.sh        # 只读检查，连接多台设备时传入目标 USB 序列号
 ```
@@ -55,6 +55,8 @@ adb -d logcat -d -s RomLive RomPlayer RomEvent RomPose
 - 合成关节、样图、板端实拍和真人反馈分别记录。控件测试也会打印合成事件。真人动作验收需记录正反例、漏判、误触和重复触发。
 
 ## 交付
+
+- **每次更新都要在 [README.md 的「版本与完成情况」](README.md#版本与完成情况) 表格中登记。** 写明日期、实际使用的 Launcher、Debug、SDK 及涉及模块的版本、更新内容、已验证和待验证范围。未改版本号时沿用现有号码并标明同版本更新。保留历史记录，提交前核对本次变更与表格一致。
 
 - 版本变更同步检查 `app/AndroidManifest.xml`、两个 Activity 的版本文字、构建脚本中的 AAR 文件名、README 版本表及 SDK 接入文档。Launcher、Debug 和 SDK 分别编号。查询或对齐版本时，在 README 中列出实际使用的组合，保留历史验证范围。仅在明确要求改号时调整对应模块的版本。
 - 首次构建由 `prepare-pose.sh` 和 `prepare-face.sh` 校验依赖哈希。保留本地调试签名，避免提交 `build/`、`.local/`、密钥、模型缓存和现场日志。对外分发前核实 [模型与运行库授权](docs/pose-v04.md)。

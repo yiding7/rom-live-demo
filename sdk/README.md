@@ -23,6 +23,16 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 - 每次打开时选择首个 `EXTERNAL` 摄像头，固定请求 1280×720 的 `YUV_420_888`。不依赖固定 Camera ID 或设备节点。换板、系统、摄像头或 USB 口时按[兼容性说明](compatibility.md)复测。
 - 接入已有 AAR 无需重新编译原生库。包内含 Java 类、JNI、RKNN 和 TensorFlow Lite 运行库、骨骼及面部模型、许可文件与 [ProGuard 规则](proguard.txt)。避免再次打包同名模型、类或原生库。当前为内部验证版，对外分发前请核实[骨骼模型与运行库](../docs/pose-v04.md)和[面部依赖](../docs/face-v07.md)的授权。
 
+### Mac 与 Windows 共用发行包
+
+两个平台按用途选择同一套文件。已有 Android 工程用 `sdk.zip`，希望直接制作游戏用 `creator-kit.zip`，创作包已包含 SDK。两个包都使用同一份 Android AAR。新增 Windows 工具未改变运行库，已使用哈希前缀 `98285aab` 的 Mac 项目无需替换 AAR。旧版 `dcf9826c` 如需实时头像和离场通知，应同步更新 AAR 与校验文件。完整校验值见[锁定文件](rom-motion-0.2.0.sha256)。
+
+更新已有 Creator Kit 时，先在新目录解压，保留旧工程、自己的游戏代码、封面、目录条目和本地签名。旧文件名 `xeo-creator-kit-0.2.0.zip` 仅供兼容，和本次 `creator-kit.zip` 内容相同。
+
+### Windows 开发机
+
+解压 `sdk.zip` 后，在 ROM-Motion-SDK 目录运行 `.\sdk\verify-game.cmd` 校验 AAR。另可运行 `.\sdk\verify-game.cmd example`，使用 JDK 21 和 Android SDK Platform 36.1 编译 PlayerInput。示例会读取 JAVA_HOME 和 ANDROID_HOME，也可使用 Android Studio 默认安装目录。Mac 与 Windows 开发机共用同一份预编译 AAR，游戏仍在 Android 板端运行。使用 `creator-kit.zip` 自助制作游戏时已附带 AAR。
+
 ### 添加依赖
 
 将已验证的 `rom-motion-0.2.0.aar` 放入 Android 应用模块的 `libs/`。以下为该模块 `build.gradle.kts` 的相关配置。已采用更高 Java 版本的项目可保留现有设置。

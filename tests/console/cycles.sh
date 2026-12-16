@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exercise the 1920x1080 USB board with all five games installed and CAMERA allowed.
+# Exercise the 1920x1080 USB board with all six games installed and CAMERA allowed.
 set -euo pipefail
 . "$(dirname "$0")/board.sh"
 cycles=${2:-20}
@@ -32,7 +32,8 @@ for ((i=1;i<=cycles;i++)); do
         *com.xeo.games.strikeclub/*) game=strikeclub; next=hooprush ;;
         *com.xeo.games.hooprush/*) game=hooprush; next=skydash ;;
         *com.xeo.games.skydash/*) game=skydash; next=everythingdrums ;;
-        *com.xeo.games.everythingdrums/*) game=everythingdrums; next=prismparty ;;
+        *com.xeo.games.everythingdrums/*) game=everythingdrums; next=radiofit ;;
+        *com.xeo.games.radiofit/*) game=radiofit; next=prismparty ;;
         *) echo "Unexpected game window $window"; exit 1 ;;
     esac
     [[ -z $last || $last == "$game" ]] || { echo "Expected $last, got $game"; exit 1; }
@@ -41,7 +42,7 @@ for ((i=1;i<=cycles;i++)); do
     sleep 1.8
     owner=$(client)
     [[ $owner == *"com.xeo.games.$game"* ]] || { echo "$i $game: camera unavailable ($owner)"; exit 1; }
-    if (( i<=5 )); then sleep 7; fi
+    if (( i<=6 )); then sleep 7; fi
     board shell input keyevent 4
     sleep 1
     require_focus "$home"

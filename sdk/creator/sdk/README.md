@@ -1,6 +1,6 @@
 # ROM Motion 0.2.0 · 内部试用
 
-随包的 build/rom-motion-0.2.0.aar 由 sdk/rom-motion-0.2.0.sha256 校验。面向 RK3588S、arm64-v8a、Camera2 外接 USB 摄像头，默认 1280×720、倒装 180°。示例使用 shared/sport/Sport.java，它负责权限后的采集、追踪状态、倒计时和结果页面，生命周期由 shared/game/Game.java 管理。离场暂停，返回重新确认。可选主玩家头像，仍不支持多路独立骨架或身份识别。
+随包的 build/rom-motion-0.2.0.aar 由 sdk/rom-motion-0.2.0.sha256 校验。Windows x64 可在根目录执行 `.\tools\xeo.cmd check`，Mac 用 `bash tools/xeo.sh check`。面向 RK3588S、arm64-v8a、Camera2 外接 USB 摄像头，默认 1280×720、倒装 180°。示例使用 shared/sport/Sport.java，它负责权限后的采集、追踪状态、倒计时和结果页面，生命周期由 shared/game/Game.java 管理。离场暂停，返回重新确认。可选主玩家头像，仍不支持多路独立骨架或身份识别。
 
 - 公开接口签名见 api/Motion.java 与 api/MotionCamera.java。不要重复编译它们。example/PlayerInput.java 展示单独接入，继承 Sport 后不要再打开第二个相机。
 - 当前外壳启用 handArea、sports，关闭 face。Frame.lateral 是相对站立位置的横移量，以肩宽为单位，向玩家右边为正。drop 是相对躯干长度的下蹲幅度。关节坐标是转正后的未镜像坐标，左上为原点。无效点返回 NaN，须先检查分数和有效性。

@@ -1,6 +1,6 @@
 # XEO 游戏机演示 0.2.0
 
-本次交付适用于 Orange Pi 5B（RK3588S、Android 12、arm64-v8a）、横屏 1920×1080 和倒装 USB 摄像头。打开 **XEO** 进入全屏大厅，原生 Launcher3 继续负责系统 Home。系统启动页保留 Android 默认行为，随后显示黑底、粒子和 XEO 标志。六个应用使用 2.2 秒片头，X 先加速再减速转两圈。
+本次交付适用于 Orange Pi 5B（RK3588S、Android 12、arm64-v8a）、横屏 1920×1080 和倒装 USB 摄像头。打开 **XEO** 进入全屏大厅，原生 Launcher3 继续负责系统 Home。系统启动页保留 Android 默认行为，随后显示黑底、粒子和 XEO 标志。大厅和仓库内的自研游戏使用 2.2 秒片头，X 先加速再减速转两圈。
 
 ## 安装和启动
 
@@ -12,8 +12,9 @@
 | xeo-hoop-rush.apk | com.xeo.games.hooprush | 1～3 人限时投篮 |
 | xeo-x-dash.apk | com.xeo.games.skydash | Little X 单人追尾视角跑酷 |
 | xeo-everything-drums.apk | com.xeo.games.everythingdrums | Party 分类，单人自由演奏，保留创作者原签名 |
+| xeo-radio-fit.apk | com.xeo.games.radiofit | Sports 分类，单人，保留创作者原签名 |
 
-在仓库的 build 目录或演示包解压目录执行。下列命令适用于仅连接一台 USB 板的环境，多台时把 `-d` 换成 `-s 序列号`。首次通过 Android 界面安装时，在进入玩法后允许使用摄像头。调试安装命令为游戏预先授予相机权限。
+在仓库的 build 目录或演示包解压目录执行。下列命令适用于仅连接一台 USB 板的环境，多台时把 `-d` 换成 `-s 序列号`。首次通过 Android 界面安装时，在进入玩法后允许使用摄像头。带 `-g` 的调试安装命令会授予相机权限。Radio Fit 首次使用时在板端确认授权。
 
 ```sh
 adb devices -l
@@ -23,10 +24,11 @@ adb -d install --no-incremental -r -g xeo-strike-club.apk
 adb -d install --no-incremental -r -g xeo-hoop-rush.apk
 adb -d install --no-incremental -r -g xeo-x-dash.apk
 adb -d install --no-incremental -r -g xeo-everything-drums.apk
+adb -d install --no-incremental -r xeo-radio-fit.apk
 adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ```
 
-每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。五款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
+每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。六款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
 
 ## 本版变化
 
@@ -41,7 +43,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 - 点右上角、按 Menu 或 Start，或在顶部选中 Manage Apps 再确认，打开 **Manage Apps**。Add 和 Remove 只控制 **My Apps** 的快捷入口，保留第三方应用与数据。增删操作静音，移动、分类切换、确认、启动和返回各有独立声音。Sound Effects 控制大厅音效。
 - 可选默认桌面入口为 `com.xeo.launcher/.Desktop`，出厂配置禁用。需要桌面模式时可单独执行 `adb -d shell pm enable com.xeo.launcher/.Desktop`，随后在 Android 默认应用设置中选 XEO。恢复时先在系统内选回 Launcher3，再执行 `adb -d shell pm disable com.xeo.launcher/.Desktop`。本轮没有切换默认桌面，也没有锁定系统导航。
 
-## 五款游戏
+## 六款游戏
 
 ### Prism Party
 
@@ -59,6 +61,10 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ### Everything Drums
 
 在 All Games 或 Party 选择 Everything Drums，进入后依照提示选音色、举右手加入。该作品独立安装，使用创作者提交时内置的 SDK 和游戏界面，本轮未重打包。
+
+### Radio Fit
+
+在 All Games 或 Sports 选择 Radio Fit。收录的是[创作者原包 0.5.0](../games/radio-fit/xeo-radio-fit.apk)，入口为 `com.xeo.RadioFitGame`。清单声明相机和联网权限，并允许明文 HTTP。尚未验证实际网络行为。运行 `./shared/build.sh radio-fit` 会校验并复制原包，更新卡片还需重建 Launcher。
 
 ### 三款运动游戏
 
@@ -95,7 +101,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
 - [派对相机](../games/prism-party/java/Mirror.java)单独处理 Camera2 和 OpenGL ES 3。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.2.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
 - [AAR 锁定文件](../sdk/rom-motion-0.2.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
-- 测试前先安装上述六个 APK，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。cycles.sh 会在 1080p 板端轮流打开游戏、检查相机归属、按 Back 并检查前台窗口和相机释放。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
+- 测试前先安装上述七个 APK，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。cycles.sh 会在 1080p 板端轮流打开游戏、检查相机归属、按 Back 并检查前台窗口和相机释放。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。
 
@@ -103,7 +109,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 
 - [Everything Drums 原包](../games/everything-drums/xeo-everything-drums.apk) 保存在游戏目录。构建时核对目录中的 SHA-256、APK 签名、16 KB 对齐、包名、入口 `com.xeo.EverythingDrumsGame` 和内置封面。运行 `./shared/build.sh everything-drums` 单独复制，或运行全量构建。只安装 Launcher 会显示 Coming Soon。
 - 主机合成输入验证顶部导航、跟踪换序、无效头像、锁定超时、重返和换人。使用 SwiftShader 在 OpenGL ES 3 离屏检查 Little X 的正面、侧转、背面，未测板端帧率。
-- 待实机验证五款游戏启动与返回、头像清晰度和镜像方向、双人交叉、掉帧、出画提醒与换人，确认暂停时不计时计分。下方板端记录只覆盖当时的旧构建。
+- 收录 Radio Fit 前，已在板端验证其余五款游戏从大厅启动并返回。板端当时未识别摄像头，头像、重入和换人待验证。Radio Fit 仅完成主机校验。
 
 ## 2026-12-15 XEO 0.2.0 板端短测
 

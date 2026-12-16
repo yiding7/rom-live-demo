@@ -1,7 +1,8 @@
 """Generate app-specific manifest, adaptive artwork and Android paths from XEO's original SVG."""
-import sys,pathlib,xml.etree.ElementTree as ET
+import sys,pathlib,subprocess,xml.etree.ElementTree as ET
 out=pathlib.Path(sys.argv[1])
 app=sys.argv[2]
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from catalog import read_games
 games=read_games()
 meta=''
@@ -28,5 +29,4 @@ x,outer=paths[1].split('Z',1)
 (out/'assets/mark').write_text('\n'.join([x+'Z',outer,paths[0],paths[2],paths[3]]))
 icon=out/'res/drawable'
 icon.mkdir(exist_ok=True,parents=True)
-import subprocess
-subprocess.run(['sips','-c','720','720','-z','192','192','-s','format','png',f'shared/covers/{app}.jpg','--out',str(icon/'icon.png')],check=True,stdout=subprocess.DEVNULL)
+subprocess.run(["java","-Djava.awt.headless=true","shared/Icon.java",f"shared/covers/{app}.jpg",icon/"icon.png"], check=True)

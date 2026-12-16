@@ -2,8 +2,7 @@
 import json
 from pathlib import Path
 import re
-import subprocess
-import shutil
+import struct
 
 CATEGORIES = ("Party", "Sports", "Action")
 
@@ -20,8 +19,10 @@ def validate(games, covers=Path("shared/covers")):
                                ("name", r"[A-Za-z0-9][A-Za-z0-9 !'.-]{0,23}")):
             if not re.fullmatch(pattern, g[field]) or g[field].strip() != g[field]:
                 raise ValueError(f"Invalid {field}: {g[field]}")
-        if g["package"] in {"launcher","skydash","xdash","prismparty","hooprush","strikeclub"} or g["id"] in {"all","prism-party","strike-club","hoop-rush","sky-dash","x-dash"} or g["icon"] != g["id"]+".jpg":
+        if g["package"] in {"launcher","skydash","xdash","prismparty","hooprush","strikeclub","everythingdrums","radiofit"} or g["id"] in {"all","prism-party","strike-club","hoop-rush","sky-dash","x-dash","everything-drums","radio-fit"} or g["icon"] != g["id"]+".jpg":
             raise ValueError("Expected a unique game ID and <id>.jpg cover")
+        if re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]",g["id"]):
+            raise ValueError("Reserved Windows filename")
         n, simultaneous = g["players"], g["simultaneousPlayers"]
         if type(n) != int or type(simultaneous) != int or not 1 <= simultaneous <= n <= 4:
             raise ValueError("Expected 1 <= simultaneousPlayers <= players <= 4")
@@ -35,13 +36,23 @@ def validate(games, covers=Path("shared/covers")):
 def check_image(path):
     if not path.is_file():
         raise ValueError(f"Missing cover: {path}")
-    if not shutil.which("sips"):
-        print("Cover dimensions not checked, verify on macOS before building",file=__import__("sys").stderr)
-        return
-    meta = subprocess.check_output(["sips","-g","format","-g","pixelWidth","-g","pixelHeight",str(path)],text=True)
-    if "format: jpeg" not in meta:
-        raise ValueError(f"{path} must be JPEG")
-    w,h = [int(re.search(k+r": (\d+)",meta)[1]) for k in ("pixelWidth","pixelHeight")]
+    # Read the JPEG frame header without depending on sips or Pillow.
+    with path.open("rb") as src:
+        if src.read(2)!=b"\xff\xd8":
+            raise ValueError(f"{path} must be JPEG")
+        while True:
+            if src.read(1)!=b"\xff":
+                raise ValueError(f"Invalid JPEG header: {path}")
+            marker=src.read(1)
+            while marker==b"\xff":
+                marker=src.read(1)
+            size=int.from_bytes(src.read(2),"big")
+            if size<2 or marker in (b"\xda",b"\xd9"):
+                raise ValueError(f"No JPEG dimensions: {path}")
+            if marker in (b"\xc0",b"\xc1",b"\xc2"):
+                h,w=struct.unpack(">xHH",src.read(5))
+                break
+            src.seek(size-2,1)
     if w < 1152 or h < 720 or not 1.59 <= w/h <= 1.79:
         raise ValueError(f"{path} needs at least 1152 x 720, 16:10 to 16:9")
 

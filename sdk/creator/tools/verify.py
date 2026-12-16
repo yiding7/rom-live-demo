@@ -12,9 +12,10 @@ game = next(g for g in json.loads(Path("games/catalog.json").read_text()) if g["
 tools = Path(os.environ["XEO_TOOLS"])
 apk = Path("build") / f"xeo-{game_id}.apk"
 source = Path("build") / f"{game_id}-source.zip"
-subprocess.run([tools/"apksigner", "verify", apk], check=True)
-subprocess.run([tools/"zipalign", "-c", "-P", "16", "4", apk], check=True)
-metadata = subprocess.check_output([tools/"aapt2", "dump", "badging", apk], text=True)
+exe = ".exe" if os.name=="nt" else ""
+subprocess.run(["java","-jar",tools/"lib/apksigner.jar", "verify", apk], check=True)
+subprocess.run([tools/("zipalign"+exe), "-c", "-P", "16", "4", apk], check=True)
+metadata = subprocess.check_output([tools/("aapt2"+exe), "dump", "badging", apk], encoding="utf-8")
 for value in [f"package: name='com.xeo.games.{game['package']}'",
               f"launchable-activity: name='com.xeo.{game['activity']}'",
               "android.permission.CAMERA", "arm64-v8a"]:

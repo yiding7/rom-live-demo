@@ -1,12 +1,12 @@
 # XEO 体感游戏演示与 ROM Live 调试台
 
-面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。[XEO 演示指南](docs/xeo.md)包含六个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums 原签名包。
+面向 Orange Pi 5B 的 Android 体感游戏原型。USB 摄像头直接接板，开发机只负责构建和 USB ADB。[XEO 演示指南](docs/xeo.md)包含七个独立 APK 的安装和操作方法、SDK 版本、板端验证与待测项目。运行 `./shared/build.sh` 可构建全屏 Launcher、Prism Party、Strike Club、Hoop Rush 和 X Dash，并校验和复制 Everything Drums 和 Radio Fit 的原签名包。
 
 **XEO 0.2.0**　[Little X 与 X Dash](docs/x-dash.md) · [给游戏创作者的 SDK 指南](sdk/game-guide.md) · [AI 开发技能](sdk/skills/xeo-motion/SKILL.md) · [更换硬件和 Android 版本](sdk/compatibility.md)
 
 ## 版本与完成情况
 
-截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0**，五款游戏均为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+截至 2026-12-16，当前使用 **Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0**。Radio Fit 为 0.5.0，其余五款游戏为 0.2.0。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- |
@@ -22,8 +22,11 @@
 | [0.1.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **首版游戏大厅与运动接入。** 全屏启动、X 动画、分类浏览、鼠标、触屏和手柄导航、应用管理及操作音效。首批游戏为 Prism Party、Strike Club、Hoop Rush 和 Sky Dash。SDK 新增嘴部事件、开合度、三轴头姿、手部范围触碰、跳跃、保龄出手和投篮出手。回调提供横向偏移、下蹲幅度、出手方向与力度。调试台可筛选十类事件。 | 合成动作、两轮无预览启停、面部样图、300 帧回放和控件回归通过。三款运动游戏完成板端模拟结算。相机启停与返回大厅连续通过 16 轮，第 17 轮板端冻结，原因待查。 |
 | **[0.2.0](docs/xeo.md)** | **0.8.0** | **[0.2.0](sdk/README.md)** | **XEO 视觉和游戏创作。** 大厅改用紫色星轨背景，支持游戏名称、封面、总人数、同时游玩人数和多分类。Sky Dash 升级为 X Dash，新增 Little X 待机、转身和跟随视角。两款球类游戏更新材质与光照。提供 AI 游戏开发技能。 | 五个 APK 已上板。三款运动游戏合成输入结算通过，短时渲染采样约 52～60 FPS。新游戏及双分类大厅隔离构建通过。未重跑完整 20 轮。 |
 | [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#实时头像和离场) | **12 月 16 日同版本更新。** 大厅顶部横向导航、悬浮 Little X、可选主玩家头像与锁定超时通知，收录 Everything Drums。 | 主机回归、六个 APK 打包和 Little X 离屏渲染通过。本轮未连接板，实机启动、相机负载和真人重入待验。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#windows-开发机) | **2026-12-16 同版本更新。** 新增 Windows x64 开发入口，交付 [SDK 和 Creator Kit](sdk/game-guide.md#windows-x64) 两个压缩包。创作包共用跨平台编译和签名脚本。AGENTS.md 要求每次更新登记版本与内容。 | macOS 解压、SDK 示例编译、两款游戏签名打包、许可和损坏文件检查通过。Windows 原生命令与首次自动安装待实测。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md) | **2026-12-16 同版本上板。** Orange Pi 5B 更新 Launcher、Debug 和四款原有游戏，新增 Everything Drums。五款游戏均为 0.2.0，保留系统默认桌面 Launcher3。 | 七个 APK 的 SHA-256 与本地一致。五款游戏均从大厅打开首页并按 Back 返回。板端报告 0 台相机，实时头像、离场提醒、重入及演奏待接摄像头验证。 |
+| [0.2.0](docs/xeo.md) | 0.8.0 | [0.2.0](sdk/README.md#windows-开发机) | **2026-12-16 同版本更新。** 收录 [Radio Fit 0.5.0](docs/xeo.md#radio-fit) 原签名 APK，在 All Games 和 Sports 提供单人入口。确认 Mac 与 Windows 共用同一份 SDK 和同一份 Creator Kit。 | 原包签名、对齐、封面、入口和演示包一致性校验通过。Radio Fit 未上板，联网行为与真人体验待验。 |
 
-### 五款游戏完成情况
+### 六款游戏完成情况
 
 | 游戏 | 玩法 | 已验证与待验证 |
 | --- | --- | --- |
@@ -31,7 +34,8 @@
 | Strike Club | 1～4 人轮流进行十瓶保龄球，支持全中、补中、第十局奖励球及并列排名 | 满分 300、全补中 150 和四人 80 次模拟出手通过。真人挥臂与瞄准待验 |
 | Hoop Rush | 1～3 人轮流投篮，每人 60 秒，最后 15 秒每球 3 分，支持压哨球、命中数、出手数和连中记录 | 三人 62 次模拟出手及并列结算通过。真人出手灵敏度待验 |
 | [X Dash](docs/x-dash.md) | 单人三跑道，侧移换道、跳矮栏、蹲避高门、收集金币，三颗心和本机最高分 | 已核对实机正面待机、背面跑动和模拟结算。真人跳蹲与避障时机待验 |
-| Everything Drums | 单人自由演奏，在 Party 分类选择游戏 | 已校验原签名、入口和封面，待板端验证 |
+| Everything Drums | 单人自由演奏，在 Party 分类选择游戏 | 已校验原签名、入口和封面，板端已从大厅启动并返回，真人演奏待验 |
+| [Radio Fit](docs/xeo.md#radio-fit) | Sports 分类的单人游戏 | 原签名 APK 已纳入演示包，实机待验 |
 
 **阶段结论**　三款运动游戏通过固定版本 AAR 的[公开接口](sdk/README.md)读取主玩家动作。Prism Party 单独读取镜像画面，用画面内的运动区域做多人共同互动。
 

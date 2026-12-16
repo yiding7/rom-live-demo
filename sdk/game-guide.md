@@ -2,9 +2,22 @@
 
 ## 创作者自助打包
 
-没有完整仓库的内部创作者可以使用 [XEO Creator Kit](creator/先读我.txt)。在 Mac 上解压自助打包版，用 Codex 打开整个 `XEO-Creator-Kit`，直接描述游戏创意。项目自带 [AI 工作说明](creator/AGENTS.md.in)和 [Skill](creator/SKILL.md.in)。AI 负责检查环境、按需准备工具、制作游戏并生成 APK。首次下载可能需要本人确认 [Android SDK 许可](https://developer.android.com/studio/terms)。流程不涉及实机操作。
+没有完整仓库的内部创作者可以使用 [XEO Creator Kit](creator/先读我.txt)。在 Windows x64 或 Mac 上解压 creator-kit.zip，用 Codex 打开整个 `XEO-Creator-Kit`，直接描述游戏创意。项目自带 [AI 工作说明](creator/AGENTS.md.in)和 [Skill](creator/SKILL.md.in)。AI 负责检查环境、按需准备工具、制作游戏并生成 APK。首次下载可能需要本人确认 [Android SDK 许可](https://developer.android.com/studio/terms)。流程不涉及实机操作。
 
-维护者在本仓库运行 `python3 -B sdk/creator/package.py`，生成 `build/xeo-creator-kit-0.2.0.zip`。脚本使用固定 AAR 和文件清单，排除签名、缓存与其他作品。运行 `bash tests/console/creator-kit.sh` 可在已配置的 Mac 上验证解压、示例和新游戏打包、许可提示、归档校验与解压。压缩包含 SDK 模型和运行库，仅限获授权人员内部使用。
+维护者在本仓库运行 `python3 -B sdk/creator/package.py`，生成 `build/creator-kit.zip` 和单独的 `build/sdk.zip`，同时保留旧文件名 `build/xeo-creator-kit-0.2.0.zip`。脚本使用固定 AAR 和文件清单，排除签名、缓存与其他作品。运行 `bash tests/console/creator-kit.sh` 可在已配置的 Mac 上验证解压、示例和新游戏打包、许可提示、归档校验与解压。压缩包含 SDK 模型和运行库，仅限获授权人员内部使用。
+
+### Windows x64
+
+在解压后的 XEO-Creator-Kit 目录打开 PowerShell。环境检查优先复用 Python 3.9+、JDK 21、Android SDK Platform 36.1 和 Build Tools 37.0.0。缺少的工具通过 prepare 放到项目的 `.local/toolchain`。自动下载使用 curl.exe 和 Windows PowerShell，下载后校验归档。提示 ANDROID_LICENSE_REQUIRED 时，只有本人同意许可后才能在 prepare 后追加 `--android-license-agreed`。
+
+```powershell
+.\tools\xeo.cmd check
+.\tools\xeo.cmd prepare
+.\tools\xeo.cmd test
+.\tools\xeo.cmd deliver star-scoop
+```
+
+输出为 `build/xeo-star-scoop.apk` 和 `build/star-scoop-source.zip`。维护者可用 `python tests/console/portable-kit.py` 在已配置的开发机验证两个压缩包、示例编译、创建游戏、签名校验和许可检查。Windows 走 cmd 入口，Mac 调用同一 Python 构建逻辑。完整仓库的原生 SDK、Debug 和 Launcher 构建仍使用原有 Mac 工具链。
 
 ## 使用完整仓库
 

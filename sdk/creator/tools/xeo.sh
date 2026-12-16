@@ -2,16 +2,16 @@
 # Entry point for the agent. Nothing is installed outside the unzipped kit.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[[ $(uname -s) == Darwin ]] || { echo "此版打包需要 macOS"; exit 2; }
-for cmd in curl tar unzip zip sips shasum; do
+[[ $(uname -s) == Darwin ]] || { echo "Windows 请使用 tools/xeo.cmd"; exit 2; }
+for cmd in curl tar unzip zip shasum; do
     command -v "$cmd" >/dev/null || { echo "缺少 macOS 工具 $cmd"; exit 2; }
 done
 bash sdk/verify-game.sh
 cache="$PWD/.local/toolchain"
 action=${1:-check}
 case "$action" in
-    check|prepare|new|deliver|run) shift || true ;;
-    *) echo "Usage: bash tools/xeo.sh check | prepare [--android-license-agreed] | new ... | deliver GAME_ID | run COMMAND ..."; exit 2 ;;
+    check|prepare|new|deliver|run|test) shift || true ;;
+    *) echo "Usage: bash tools/xeo.sh check | prepare [--android-license-agreed] | new ... | test | deliver GAME_ID | run COMMAND ..."; exit 2 ;;
 esac
 
 # Use the full JDK and avoid invoking macOS's placeholder executables on a fresh Mac.
@@ -59,6 +59,7 @@ python3 -B shared/catalog.py >/dev/null
 "$tools/apksigner" version >/dev/null
 echo "READY · 可以本地打包"
 case "$action" in
+    test) bash tools/test.sh ;;
     new) python3 -B sdk/skills/xeo-motion/scripts/create_game.py "$@" ;;
     run) "$@" ;;
     deliver)

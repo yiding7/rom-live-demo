@@ -33,3 +33,7 @@ Edit this original X Dash cover. Keep the same wide 16:9 composition, violet sky
 ## everything-drums.jpg
 
 Original assets/cover.jpg from the signed Everything Drums APK, supplied by its creator.
+
+## radio-fit.jpg
+
+Original assets/cover.jpg from the signed Radio Fit 0.5.0 APK, supplied by its creator.
