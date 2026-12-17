@@ -15,7 +15,7 @@ board shell dumpsys window | grep 'mCurrentFocus=.*com.xeo.launcher/com.xeo.Home
 board shell input tap 797 86
 sleep .4
 board shell input keyevent 23
-sleep 3.2
+sleep 4.3
 # Party remembers the previous selection. Advance at most four times to reach Prism Party.
 for attempt in 1 2 3 4; do
     if in_game; then break; fi
@@ -26,7 +26,7 @@ for attempt in 1 2 3 4; do
     board shell input keyevent 22
     sleep .4
     board shell input keyevent 23
-    sleep 3.2
+    sleep 4.3
 done
 in_game
 trap back EXIT

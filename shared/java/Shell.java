@@ -57,7 +57,6 @@ public abstract class Shell extends Activity {
         root.addView(hud,-1,-1);
         setContentView(root);
         setup();
-        started=SystemClock.elapsedRealtime();
     }
     private Typeface font(String name,int weight) {
         return new Typeface.Builder(getAssets(),name+"-VariableFont_wght.ttf")
@@ -93,13 +92,16 @@ public abstract class Shell extends Activity {
     void swipe(int k){key(k);}
     void hover(float x,float y) {}
     void back() { sound("back"); finish(); }
+    static final int SETTLED_MS=1900, HOLD_MS=1250, FADE_OUT_MS=210, FADE_IN_MS=240;
+    static final int INTRO_MS=SETTLED_MS+HOLD_MS+FADE_OUT_MS;
     private void frame(Canvas c) {
         now=SystemClock.elapsedRealtime();
+        if(started==0)started=now; // Count visible frames from the first draw, regardless of setup time.
         dt=Math.min(.06f,(now-prev)/1000f); prev=now;
+        long t=now-started;
         if(!ready) {
-            long t=now-started;
-            if(!brandPlayed && t>250){sound("brand"); brandPlayed=true;}
-            if(t<2200) { intro(c,t); return; }
+            if(!brandPlayed && t>=250 && t<INTRO_MS){sound("brand"); brandPlayed=true;}
+            if(t<INTRO_MS) { intro(c,t); return; }
             ready=true; enter();
         }
         if(repeat!=0 && now>repeatAt) {key(repeat); repeatAt=now+175;}
@@ -108,7 +110,7 @@ public abstract class Shell extends Activity {
         c.restoreToCount(saved);
         afterPaint(c);
         if(active)eyeFrame();
-        if(now-started<2440) c.drawColor((int)((2440-now+started)*255/240)<<24);
+        if(t<INTRO_MS+FADE_IN_MS) c.drawColor((int)((INTRO_MS+FADE_IN_MS-t)*255/FADE_IN_MS)<<24);
     }
     static float clamp(float a){return Math.max(0,Math.min(1,a));}
     static float ease(float a){a=clamp(a);return a*a*(3-2*a);}
@@ -124,18 +126,24 @@ public abstract class Shell extends Activity {
     void intro(Canvas c,long t) {
         c.drawColor(Color.BLACK);
         float phase=ease((t-450)/1200f);
-        float v=clamp((t-1650)/250f);
+        float v=clamp((t-(SETTLED_MS-250))/250f);
         float wave=1-(1-v)*(1-v);
         float angle=720*phase+5*(float)Math.sin(2*Math.PI*v)*(1-v);
-        float a=ease((t-120)/310f)*(1-ease((t-1990)/210f));
+        float fade=1-ease((t-SETTLED_MS-HOLD_MS)/(float)FADE_OUT_MS);
+        float a=ease((t-120)/310f)*fade;
+        // Let the burst coast while the mark stays completely still.
+        float hold=clamp((t-SETTLED_MS)/(float)HOLD_MS);
+        float drift=hold*(2-hold);
         for(int i=0;i<92;i++) {
-            double r=i*2.39996+phase*2.4;
-            float dist=(130+(i*43%400)*(1-.86f*ease(t/700f))+wave*(i*9%535));
+            double r=i*2.39996+phase*2.4+.04*drift;
+            float dist=130+(i*43%400)*(1-.86f*ease(t/700f))+wave*(i*9%535)+drift*(14+i%31);
             float x=566+(float)Math.cos(r)*dist,y=405+(float)Math.sin(r)*dist;
-            if(x>480 && x<964 && Math.abs(y-405)<88) continue;
+            float clearance=Math.max(Math.abs(x-720)-240,Math.abs(y-405)-88);
+            if(clearance<=0)continue;
             p.setColor(i%3==0?0xff65edff:i%3==1?0xffa578ff:0xffff7db9);
-            p.setAlpha((int)(180*ease(t/300f)*(1-v)));
-            c.drawCircle(x,y,1+i%3,p);
+            float glow=180*(1-v)+v*(85+i%4*12)*(1-.62f*drift);
+            p.setAlpha((int)(glow*ease(t/300f)*ease(clearance/18)*fade));
+            c.drawCircle(x,y,(1+i%3)*(1-.23f*v),p);
             p.setStrokeWidth(2);
             float tail=phase*(1-phase)*65;
             c.drawLine(x,y,x+tail*(float)Math.sin(r),y-tail*(float)Math.cos(r),p);

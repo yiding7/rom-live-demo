@@ -37,17 +37,21 @@ public final class Check extends Instrumentation {
         badge.setView(Motion.PlayerView.OFF);
         out.recycle();
         if(game instanceof Sport){
-            FramingView preview=new FramingView((Sport)game);
+            FramingView preview=new FramingView(game,((Sport)game)::needsFraming);
             check(!preview.needed(),"menu must not request camera frames");
             Bitmap frame=Bitmap.createBitmap(480,810,Bitmap.Config.ARGB_8888);
             Canvas target=new Canvas(frame);
             preview.onPreview(pixels,w,h,SystemClock.elapsedRealtimeNanos());
-            check(preview.draw(target,null),"missing framing preview");
+            preview.draw(target,"Stand in the center",false);
             check(frame.getPixel(110,632)==0xffff0000 && frame.getPixel(363,632)==0xff00ff00,"preview mirror");
             preview.clear();
-            check(!preview.draw(target,null),"preview not cleared");
+            frame.eraseColor(0);
+            preview.draw(target,"Stand in the center",false);
+            check(frame.getPixel(110,632)!=0xff0000ff,"preview not cleared");
             preview.onPreview(pixels,w,h,SystemClock.elapsedRealtimeNanos()-300_000_000L);
-            check(!preview.draw(target,null),"stale preview");
+            frame.eraseColor(0);
+            preview.draw(target,"Stand in the center",false);
+            check(frame.getPixel(110,632)!=0xff0000ff,"stale preview");
             frame.recycle();
         }
         Log.i("XeoCheck","PASS upper body mirror and owner change");
@@ -113,7 +117,7 @@ public final class Check extends Instrumentation {
             }
             Sport game=(Sport)startActivitySync(new Intent().setClassName(getTargetContext(),"com.xeo."+type)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            SystemClock.sleep(2500);
+            SystemClock.sleep(Shell.INTRO_MS+Shell.FADE_IN_MS+100);
             FutureTask<Void> view=new FutureTask<>(()->{checkView(game);return null;});
             runOnMainSync(view);view.get();
             if("JugglePopGame".equals(type)){

@@ -15,7 +15,7 @@ require_focus(){
 }
 home=com.xeo.launcher/com.xeo.Home
 board shell am start -W -n "$home"
-sleep 3
+sleep 4
 require_focus "$home"
 owner=$(client)
 [[ -z $owner ]] || { echo "Camera already in use"; exit 1; }
@@ -32,7 +32,7 @@ for ((i=1;i<=cycles;i++)); do
     sleep .8
     window=$(focus)
     if [[ $mode != --menus || $window != *com.xeo.games.angryme*/* ]]; then
-        sleep 2.3
+        sleep 3.5
         window=$(focus)
     fi
     case "$window" in
