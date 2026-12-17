@@ -31,16 +31,20 @@ final class PlayerSession implements Motion.Listener {
         if(resume)seat.suspend();
         else seat.reset();
         if(legacy!=null)legacy.clear();
+        guide.reset();
         state=SEARCH;
         lateral=0;
         playing=false;
         display.clear();
     }
+    final PositionGuide guide=new PositionGuide();
+    Motion.State state(){return state;}
+    boolean visible(){return state==READY;}
     boolean ready(){return seat.active();}
     boolean playing(){return playing && ready();}
     String prompt(){
         if(seat.needsConfirmation())return state==READY?"Raise right hand for 1 s or press OK":"Return to the center";
-        if(state==HOLD)return "Tracking paused";
+        if(state==HOLD)return PositionGuide.CENTER;
         if(state==CALIBRATING)return "Stand still";
         return ready()?"":"Step into the center";
     }
@@ -79,6 +83,7 @@ final class PlayerSession implements Motion.Listener {
             game.onTracking(HOLD,f.playerId,"frame gap");
             if(step==RESUMED)game.onTracking(READY,f.playerId,"frame resumed");
         }
+        if(f.playerId==seat.playerId() && state==READY)guide.observe(f);
         if(step==BLOCKED)return;
         playing=step==ACTIVE;
         if(step==CONFIRMED){

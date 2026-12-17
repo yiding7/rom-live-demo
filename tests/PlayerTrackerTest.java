@@ -96,6 +96,11 @@ public final class PlayerTrackerTest {
             check(t.state==SEARCH && t.offset==-1 && t.baseline==null,"manual clear");
         }
         t=ready(20);
+        float[] core=person(320);
+        for(int i=0;i<17;i++)if(i!=5 && i!=6 && i!=11 && i!=12)core[7+3*i]=0;
+        for(int ms=1520;ms<=4120;ms+=20)frame(t,core,ms);
+        check(t.state==READY && t.id==1 && t.valid==4,"calibrated torso remains playable");
+        t=ready(20);
         int wrist=5+9*3;
         float[] moved=person(320);
         moved[wrist]+=3;

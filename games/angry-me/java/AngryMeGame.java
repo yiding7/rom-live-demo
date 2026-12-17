@@ -29,6 +29,12 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
     private WebView scene;
     private MotionCamera camera;
     private boolean wanted, startedCamera, takingPhoto, asking, destroyed, loaded;
+    private boolean joined;
+    private final PositionGuide guide=new PositionGuide();
+    private final FramingView framing=new FramingView(this,this::needsFraming);
+    private boolean needsFraming(){
+        return active && startedCamera && (state!=Motion.State.READY || (!takingPhoto && !joined));
+    }
     private int owner;
     private long lastPortrait;
     private Motion.State state = Motion.State.SEARCH;
@@ -64,7 +70,7 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
             });
             root.addView(scene,-1,-1);
             scene.loadDataWithBaseURL("https://flap.invalid/",html,"text/html","UTF-8",null);
-            hud.setVisibility(View.GONE);
+            hud.bringToFront();
         } catch(Exception e) {
             android.util.Log.e("AngryMe","Unable to open the bundled scene",e);
             if (scene!=null) scene.setVisibility(View.GONE);
@@ -74,6 +80,18 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
     }
     @Override void paint(Canvas c) {
         if(scene==null)text(c,"Angry Me   /   正在载入或 WebView 不可用   /   Loading or WebView unavailable",720,405,30,WHITE);
+    }
+    @Override void afterPaint(Canvas c){
+        if(!startedCamera || !active)return;
+        if(!takingPhoto)guide.update(state==Motion.State.READY,now);
+        if(needsFraming()){
+            if(takingPhoto || !guide.waiting() || guide.warning(now) || state==Motion.State.CALIBRATING){
+                String cue=state==Motion.State.READY?"Hold both hands at your chest":
+                        state==Motion.State.CALIBRATING?"Stand straight and hold still":PositionGuide.CENTER;
+                framing.draw(c,cue,!takingPhoto && guide.paused(now));
+            }
+        }else framing.clear();
+        if(!takingPhoto && !guide.paused(now))FramingView.banner(this,c,guide.cue(now));
     }
     private void js(String source){
         if(!destroyed && scene!=null)scene.evaluateJavascript(source,null);
@@ -95,10 +113,13 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
         @JavascriptInterface public void send(String command){
             runOnUiThread(()->{
                 if(destroyed)return;
+                if("joined".equals(command)){if(startedCamera)joined=true;return;}
+                if("join".equals(command)){joined=false;return;}
                 if("stop".equals(command)){stopCapture();return;}
                 if(!"photo".equals(command)&&!"motion".equals(command))return;
                 wanted=true;
                 takingPhoto="photo".equals(command);
+                if(takingPhoto)guide.reset();
                 if(active)beginCapture();
             });
         }
@@ -111,12 +132,13 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
             return;
         }
         try{
-            if(camera==null)camera=MotionCamera.create(this,Game.INVERTED_MOUNT,new Motion.Options(false,true,true,true),this);
+            if(camera==null)camera=MotionCamera.create(this,Game.INVERTED_MOUNT,new Motion.Options(false,true,true,true),this,framing);
             state=Motion.State.SEARCH;owner=0;lastPortrait=0;
             startedCamera=true;camera.start();
         }catch(RuntimeException ex){onError("open");}
     }
     private void stopCapture(){
+        framing.clear();guide.reset();joined=false;
         wanted=takingPhoto=false;owner=0;state=Motion.State.SEARCH;
         if(startedCamera){startedCamera=false;if(camera!=null)camera.stop();}
     }
@@ -130,7 +152,8 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
     }
     @Override public void onTracking(Motion.State next,int id,String reason){
         if(!startedCamera)return;
-        if(next!=Motion.State.READY||id!=owner)input("{ready:false}");
+        if(next==Motion.State.HOLD && id==owner)input("{ready:false,hold:true}");
+        else if(next!=Motion.State.READY||id!=owner)input("{ready:false}");
         state=next;owner=id;
     }
     @Override public void onPlayerLost(int id){
@@ -153,6 +176,7 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
     }
     @Override public void onFrame(Motion.Frame f){
         if(!active || !startedCamera || state!=Motion.State.READY || f.playerId!=owner)return;
+        guide.observe(f);
         StringBuilder data=new StringBuilder("{ready:true,id:").append(f.playerId)
             .append(",t:").append(f.timeNs/1e9).append(",j:[");
         for(int i=5;i<=10;i++){

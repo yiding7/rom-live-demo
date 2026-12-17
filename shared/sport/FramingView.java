@@ -4,16 +4,18 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.SystemClock;
 import dev.romlive.motion.Motion;
+import java.util.function.BooleanSupplier;
+import static com.xeo.Shell.*;
 
-/** The scene belongs to the camera, never to a player or a score. */
+/** Mirrored, camera-owned framing. Only the current foreground scene is retained. */
 final class FramingView implements Motion.FramingPreview {
-    private final Sport game;
+    private final Shell game;
+    private final BooleanSupplier requested;
     private Bitmap scene;
     private long received;
     private boolean drawn;
-
-    FramingView(Sport game){this.game=game;}
-    @Override public boolean needed(){return game.needsFraming();}
+    FramingView(Shell game,BooleanSupplier requested){this.game=game;this.requested=requested;}
+    @Override public boolean needed(){return requested.getAsBoolean();}
     @Override public void onPreview(int[] pixels,int width,int height,long time){
         if(scene==null || scene.getWidth()!=width || scene.getHeight()!=height){
             clear();
@@ -27,27 +29,38 @@ final class FramingView implements Motion.FramingPreview {
         scene=null;
         drawn=false;
     }
-    boolean draw(Canvas c,String prompt){
-        if(scene==null)return false;
-        if(SystemClock.elapsedRealtimeNanos()-received>=250_000_000L){clear();return false;}
-        // Keep the entire view, including both feet. Mark the central half used for acquisition.
-        float scale=Math.min(416f/scene.getWidth(),234f/scene.getHeight());
-        float w=scene.getWidth()*scale,h=scene.getHeight()*scale;
-        game.rect(c,22,507,432,288,23,0xf2181238);
-        c.save();
-        c.scale(-1,1,238,632);
-        game.cover(c,scene,238,632,w,h,16);
-        c.restore();
-        for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2){
-            float a=238+x*w/4,b=632+y*(h/2-12);
-            game.rect(c,a-(x>0?19:0),b,23,4,2,Shell.ACCENT);
-            game.rect(c,a,b-(y>0?15:0),4,19,2,Shell.ACCENT);
+    static void banner(Shell game,Canvas c,String cue){
+        if(cue==null)return;
+        game.rect(c,477,112,486,62,31,0xf5181238);
+        game.dot(c,511,143,7,0xffffc352);
+        game.text(c,cue,729,143,27,WHITE);
+    }
+    void draw(Canvas c,String prompt,boolean full){
+        if(scene!=null && SystemClock.elapsedRealtimeNanos()-received>=250_000_000L)clear();
+        float x=full?720:238,y=full?413:632;
+        float w=full?960:416,h=w*9/16;
+        if(full){
+            game.rect(c,0,0,1440,810,0,0xff120e2b);
+            game.text(c,"Game paused",720,66,46,WHITE);
+            game.text(c,"Return to the center of the camera view",720,112,25,ACCENT);
         }
-        game.text(c,prompt==null?"Keep your head and feet in view":prompt,238,771,19,Shell.WHITE);
-        if(!drawn){
-            drawn=true;
-            android.util.Log.i("XeoFraming","Preview drawn "+scene.getWidth()+"x"+scene.getHeight());
+        game.rect(c,x-w/2-8,y-h/2-8,w+16,h+(full?16:54),23,0xf2181238);
+        if(scene!=null){
+            float scale=Math.min(w/scene.getWidth(),h/scene.getHeight());
+            w=scene.getWidth()*scale;h=scene.getHeight()*scale;
+            c.save();c.scale(-1,1,x,y);
+            game.cover(c,scene,x,y,w,h,16);
+            c.restore();
+            if(!drawn){
+                drawn=true;
+                android.util.Log.i("XeoFraming","Preview drawn "+scene.getWidth()+"x"+scene.getHeight());
+            }
+        }else game.text(c,"Waiting for camera…",x,y,23,WHITE);
+        for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
+            float a=x+i*w/4,b=y+j*(h/2-12);
+            game.rect(c,a-(i>0?19:0),b,23,4,2,ACCENT);
+            game.rect(c,a,b-(j>0?15:0),4,19,2,ACCENT);
         }
-        return true;
+        game.text(c,prompt,x,full?740:771,full?29:19,WHITE);
     }
 }

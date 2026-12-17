@@ -67,12 +67,21 @@ for item in json.loads(Path("games/catalog.json").read_text()):
         else:
             guest=tool("dexdump","-d",live.extract("classes2.dex",tmp))
             linked=check_linkage(runtime,guest)
-            # These two guest fields are accessed by the LIVE compatibility adapter.
-            if gid in ("fruit-rush","coast-rally"):
-                field,model=("r","Rush") if gid=="fruit-rush" else ("m","Match")
-                desc="Lcom/xeo/"+model+";"
-                assert (field,desc) in linked["Lcom/xeo/"+item["activity"]+";"][1]
-                assert ("joined","Z") in linked[desc][1]
-                assert "Lcom/xeo/GuestRound;" in runtime
-        assert "Lcom/xeo/"+item["activity"]+";" in linked
+        # JoinPreview reads the game's real join bit, including games that do not
+        # forward tracking callbacks to Sport. Verify layouts against the built APK.
+        entry="Lcom/xeo/"+item["activity"]+";"
+        assert entry in linked and "Lcom/xeo/JoinPreview;" in runtime
+        if gid=="pulse-punch":
+            assert ("state","I") in linked[entry][1]
+        else:
+            field,model={
+                "bag-dodge":("m","Match"),"coast-rally":("m","Match"),
+                "float-friends":("gesture","Gesture"),"fruit-rush":("r","Rush"),
+                "everything-drums":("s","DrumSession"),"radio-fit":("session","Session"),
+                "juggle-pop":("playerPose","Performer")
+            }[gid]
+            desc="Lcom/xeo/"+model+";"
+            assert (field,desc) in linked[entry][1]
+            assert ("playing" if gid=="everything-drums" else "joined","Z") in linked[desc][1]
+        assert "Lcom/xeo/GuestRound;" in runtime
         print("PASS",gid,len(linked),"game classes, SDK linkage, assets, package, signature, alignment")

@@ -11,7 +11,6 @@ abstract class Sport extends Game implements Motion.Listener {
     private MotionCamera camera;
     private Motion.State tracking=Motion.State.SEARCH;
     private float countdown;
-    private long holdSince;
     private boolean handoff;
     private final PlayerRecovery seat=new PlayerRecovery();
     private PlayerRecovery.Step step=PlayerRecovery.Step.BLOCKED;
@@ -22,11 +21,13 @@ abstract class Sport extends Game implements Motion.Listener {
     private PlayerSession guest;
     private boolean streaming;
     private final PlayerBadge badge=new PlayerBadge(this);
-    private final FramingView framing=new FramingView(this);
+    private final FramingView framing=new FramingView(this,this::needsFraming);
+    private final PositionGuide guide=new PositionGuide();
+    private JoinPreview join;
+    boolean joining(){return join!=null && join.joining();}
     boolean needsFraming(){
-        if(!streaming || screen!=LIVE || !badge.enabled() || badge.holding())return false;
-        if(guest!=null)return !guest.ready();
-        return !handoff && (seat.needsConfirmation() || tracking!=Motion.State.READY);
+        return streaming && screen==LIVE && !handoff &&
+                (!(guest==null?seat.active():guest.ready()) || joining());
     }
     int players,player;
     float offset,drop;
@@ -41,14 +42,17 @@ abstract class Sport extends Game implements Motion.Listener {
         gl.setRenderer(arena);
         gl.setRenderMode(android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         // The original Creator Kit activities can override every callback without calling super.
-        if(getPackageName().endsWith(".tracked"))guest=new PlayerSession(this,badge);
+        if(getPackageName().endsWith(".tracked")){
+            guest=new PlayerSession(this,badge);
+            join=new JoinPreview(this);
+        }
         if((playerBadge || guest!=null) && getPreferences(0).getBoolean("photo",true))
             badge.setView(getPreferences(0).getBoolean("upperBody",true)?UPPER_BODY:HEAD);
         createCamera();
     }
     private void createCamera(){
         camera=MotionCamera.create(this,INVERTED_MOUNT,new Motion.Options(false,true,true,badge.view()),
-                guest==null?this:guest,badge.enabled()?framing:null);
+                guest==null?this:guest,framing);
     }
     private void togglePhoto(){
         badge.setView(badge.view()==UPPER_BODY?HEAD:badge.view()==HEAD?OFF:UPPER_BODY);
@@ -56,9 +60,21 @@ abstract class Sport extends Game implements Motion.Listener {
         camera.close();createCamera();sound("move");
     }
     @Override void afterPaint(Canvas c){
-        if(needsFraming()){
-            if(framing.draw(c,guest==null?null:guest.prompt()))return;
-        }else framing.clear();
+        if(streaming && screen==LIVE && !handoff){
+            boolean visible=guest==null?tracking==Motion.State.READY:guest.visible();
+            PositionGuide g=guest==null?guide:guest.guide;
+            g.update(visible,now);
+            if(needsFraming()){
+                boolean calibrating=(guest==null?tracking:guest.state())==Motion.State.CALIBRATING;
+                String help=visible?(joining()?"Follow the gesture on screen":"Raise your right hand or press OK"):
+                        calibrating?"Stand straight and hold still":"Stand in the center of the frame";
+                if(!g.waiting() || g.warning(now) || calibrating)framing.draw(c,help,g.paused(now));
+                if(!g.paused(now))FramingView.banner(this,c,g.cue(now));
+                return;
+            }
+            FramingView.banner(this,c,g.cue(now));
+        }
+        framing.clear();
         if(guest==null)return;
         if(screen==LIVE && streaming)badge.single(c,guest,666);
         if(screen==MENU_SCREEN)photoOption(c);
@@ -94,7 +110,7 @@ abstract class Sport extends Game implements Motion.Listener {
     abstract void inputs(Motion.Event event);
     abstract void overlay(Canvas canvas);
     @Override void begin(){
-        seat.reset();badge.clear();
+        seat.reset();guide.reset();badge.clear();
         if(guest!=null)guest.reset(false);
         player=0;players=selection+1;handoff=false;countdown=2.5f;messageTime=0;
         Arrays.fill(scores,0);
@@ -109,6 +125,7 @@ abstract class Sport extends Game implements Motion.Listener {
     }
     @Override void disconnect(){
         streaming=false;
+        guide.reset();
         framing.clear();
         if(guest!=null)guest.reset(screen==LIVE);
         if(screen==LIVE)seat.suspend();
@@ -124,7 +141,6 @@ abstract class Sport extends Game implements Motion.Listener {
     }
     @Override public void onError(String reason){error(reason);}
     @Override public void onTracking(Motion.State state,int id,String reason){
-        if(state==Motion.State.HOLD)holdSince=android.os.SystemClock.elapsedRealtimeNanos();
         if(guest==null && id!=seat.playerId())badge.clear();
         tracking=state;
         if(!handoff && guest==null)seat.onTracking(state,id);
@@ -147,6 +163,7 @@ abstract class Sport extends Game implements Motion.Listener {
         if(handoff || tracking!=Motion.State.READY)return;
         if(guest==null){
             step=seat.onFrame(f);
+            if(f.playerId==seat.playerId())guide.observe(f);
             if(step==PlayerRecovery.Step.BLOCKED)return;
             if(step!=PlayerRecovery.Step.ACTIVE)onRecovery(f,step==PlayerRecovery.Step.CONFIRMED);
             if(playerBadge)badge.update(f);
@@ -162,7 +179,7 @@ abstract class Sport extends Game implements Motion.Listener {
     }
     void nextPlayer(){
         player=(player+1)%players;
-        if(players>1){handoff=true;countdown=2.5f;seat.reset();badge.clear();offset=drop=0;}
+        if(players>1){handoff=true;countdown=2.5f;seat.reset();guide.reset();badge.clear();offset=drop=0;}
     }
     String playerStats(int i){return "P"+(i+1)+"    "+scores[i];}
     void standings(){
@@ -197,21 +214,17 @@ abstract class Sport extends Game implements Motion.Listener {
         if(screen!=LIVE)return;
         overlay(c);
         if(playerBadge && !needsFraming())badge.draw(c,player,tracked && !handoff && !seat.needsConfirmation(),35,badge.view()==UPPER_BODY?547:669,1);
-        if(!handoff && !seat.needsConfirmation() && tracking==Motion.State.HOLD &&
-                android.os.SystemClock.elapsedRealtimeNanos()-holdSince<PortraitState.HOLD_AGE)return;
-        if(handoff || seat.needsConfirmation() || !tracked || countdown>0) {
+        if(!handoff && !tracked)return; // FramingView owns acquisition and loss prompts.
+        if(handoff || seat.needsConfirmation() || countdown>0) {
             c.save();c.translate(0,promptOffset());
             rect(c,300,304,840,190,38,0xee141030);
             String prompt=handoff?"Player "+(player+1)+"   /   Press OK to start":
-                    seat.needsConfirmation()?"P"+(player+1)+(tracked?"   /   Ready to resume?":"   /   Return to the center"):
-                    tracking==Motion.State.HOLD?"P"+(player+1)+"   /   Tracking paused":
-                    tracked?"Ready   "+Math.max(1,(int)Math.ceil(countdown)):
-                    tracking==Motion.State.CALIBRATING?"Stand still":
-                    "Step into the center";
+                    seat.needsConfirmation()?"P"+(player+1)+"   /   Ready to resume?":
+                    "Ready   "+Math.max(1,(int)Math.ceil(countdown));
             if(handoff && messageTime>0)pill(c,message,720,238,360,true);
             text(c,prompt,720,368,42,WHITE);
             String help=tracked && seat.needsConfirmation()?"Hold your right hand up for 1 second or press OK":
-                    tracked || handoff?instruction:"Keep your head and both feet in view";
+                    instruction;
             text(c,help,720,437,23,ACCENT);
             if(tracked && seat.needsConfirmation())rect(c,470,468,500*clamp(seat.progress()),7,4,ACCENT);
             c.restore();

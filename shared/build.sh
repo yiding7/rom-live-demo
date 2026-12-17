@@ -57,12 +57,24 @@ cp -R shared/res "$out/"
 cp shared/brand/*{ttf,txt} "$out/assets/"
 python3 -B shared/manifest.py "$out" "$app" "$mode"
 python3 shared/audio/compose.py "$out/assets"
+if [ "$mode" = --tracked ] || [ "$mode" = --board ]; then
+  studio="${ANDROID_STUDIO_HOME:-/Applications/Android Studio.app/Contents}"
+  libs=("$studio"/plugins/android/lib/smali-dexlib2-*.jar)
+  classpath="${libs[0]}:$studio/lib/module-intellij.libraries.guava.jar"
+fi
 extra=()
 deps=()
 dir="games/$app"
 if [ "$mode" = --board ] && [ "$app" = half-duel ]; then
   unzip -oq "$original" 'assets/*' 'lib/*' classes.dex -d "$out"
   python3 -B shared/tracked/half_mount.py "$out/classes.dex"
+  dir=shared/tracked/half
+  mkdir -p "$out/adapter"
+  javac -proc:none -cp "$classpath" -d "$out/tool" "$dir/LinkDuel.java"
+  javac --release 11 -cp "$JAR" -d "$out/classes" sdk/java/Motion.java shared/sport/PositionGuide.java "$dir/Api.java" "$dir/DuelRecovery.java"
+  "$TOOLS/d8" --lib "$JAR" --classpath "$out/classes" --min-api 29 --output "$out/adapter" "$out/classes/com/xeo/DuelRecovery.class"
+  java -cp "$out/tool:$classpath" LinkDuel "$out/classes.dex" "$out/adapter/classes.dex" "$out/linked.dex"
+  mv "$out/linked.dex" "$out/classes.dex"
 elif [ "$app" = launcher ]; then
   dir=launcher
   extra+=("$out/Catalog.java")
@@ -78,9 +90,6 @@ else
     python3 -B shared/tracked/juggle.py "$out/juggle"
     extra+=("$out"/juggle/*.java)
   elif [ "$mode" = --tracked ]; then
-    studio="${ANDROID_STUDIO_HOME:-/Applications/Android Studio.app/Contents}"
-    libs=("$studio"/plugins/android/lib/smali-dexlib2-*.jar)
-    classpath="${libs[0]}:$studio/lib/module-intellij.libraries.guava.jar"
     javac -proc:none -cp "$classpath" -d "$out/tool" shared/tracked/GameDex.java
     java -cp "$out/tool:$classpath" GameDex "$original" "$activity" "$out/tool/guest.dex"
   fi
@@ -90,7 +99,7 @@ else
   cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
   deps+=("$out/motion/classes.jar")
   if [ "$app" = prism-party ]; then
-    extra+=(shared/sport/{PlayerBadge,GuestRound,PlayerSession,PortraitState}.java sdk/preview/PreviewTracking.java)
+    extra+=(shared/sport/{PlayerBadge,GuestRound,PlayerSession,PositionGuide,FramingView,PortraitState}.java sdk/preview/PreviewTracking.java)
   else
     extra+=(shared/sport/*.java)
     cp shared/sport/*.{vert,frag} "$out/assets/"

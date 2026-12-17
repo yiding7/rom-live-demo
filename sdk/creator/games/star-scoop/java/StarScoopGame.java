@@ -35,6 +35,7 @@ public final class StarScoopGame extends Sport {
         startHold=last=0;
         if(confirmed)join();
     }
+    @Override boolean joining(){return !playing;}
     private void join(){
         playing=true;
         instruction="Step left or right to catch the stars!";

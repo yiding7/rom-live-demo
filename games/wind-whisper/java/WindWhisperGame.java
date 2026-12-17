@@ -69,6 +69,7 @@ public final class WindWhisperGame extends Sport {
         if(count!=a.fired)sound("loose");
         if(tip!=a.tip || act!=a.act)sound("move");
     }
+    @Override boolean joining(){return !pointer && hands!=null && (!hands.joined || a.interlude);}
     @Override void drawLive(Canvas c){
         if(pointer){advance(dt);if(screen==LIVE)overlay(c);}
         else super.drawLive(c);
@@ -250,7 +251,7 @@ public final class WindWhisperGame extends Sport {
         rect(c,316,686,770,108,14,GLASS);
         text(c,hint,701,718,25,GOLD);
         instruction=pointer?"瞄准后按住下拖 200 像素，松手发射   /   滚轮或点右下换箭":
-                !hands.joined?"全身入镜后加入":!hands.nocked?"胸前合手搭箭   /   举高右手换箭":"左手调高低，转头瞄准，双手拉开后右手快速回收";
+                !hands.joined?"站到中央，举右手加入":!hands.nocked?"胸前合手搭箭   /   举高右手换箭":"左手调高低，转头瞄准，双手拉开后右手快速回收";
         if(pointer)text(c,instruction,701,761,20,WHITE);
         if(a.feedback>0 && a.flight<=0){
             rect(c,564,126,312,52,12,GLASS);text(c,a.note,720,152,25,a.misses==0?GOLD:WHITE);

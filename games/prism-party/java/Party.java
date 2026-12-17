@@ -17,7 +17,18 @@ public final class Party extends Game implements Motion.Listener {
     @Override void paint(Canvas c){
         super.paint(c);
         if(screen==MENU_SCREEN)pill(c,"Menu   /   Live portrait   "+(badge.enabled()?"On":"Off"),1200,754,384,false);
-        if(screen==LIVE && mirror.seen!=0)badge.single(c,session,selection==0?24:602);
+        if(screen==LIVE && mirror.seen!=0){
+            if(selection==0 || session.ready())badge.single(c,session,selection==0?24:602);
+            if(selection==0)return;
+            PositionGuide guide=session.guide;
+            guide.update(session.visible(),now);
+            if(guide.paused(now)){
+                rect(c,0,0,1440,810,0,0x88120e2b);
+                text(c,"Game paused",720,92,47,WHITE);
+                text(c,"Return to the center of the camera view",720,720,32,WHITE);
+            }else if(!session.ready() && !guide.waiting())FramingView.banner(this,c,session.prompt());
+            else FramingView.banner(this,c,guide.cue(now));
+        }
     }
     @Override void key(int k){
         if(screen==MENU_SCREEN && k==MENU){

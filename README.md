@@ -56,6 +56,8 @@
 | 0.2.0 | 0.9.0 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-16 同版本精简板端安装。** Orange Pi 5B 保留 [7 款 LIVE 版](docs/xeo.md#本地头像版)（Radio Fit 0.5.0、Juggle Pop! 0.8.0，其余 0.2.0）及 6 款单版本游戏 0.2.0。用 `pm uninstall -k` 卸载对应的 7 个原版，保留其数据和缓存。RC5 发布包未变。 | 已核对大厅与 13 款游戏的 SHA-256 和启动入口。实机逐张检查 All Games，13 张卡片均显示 **Play**，其中 7 张标注 **LIVE**，无重复或 **Coming Soon**。默认桌面仍为 Launcher3。未逐款试玩或验证原版数据恢复，板端未识别到相机，真人体感待验。 |
 | 0.2.0 | 0.9.0 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-17 同版本上板。** 新增 [Bag Dodge 0.2.0](docs/xeo.md#bag-dodge) 原包及 LIVE 版（© Leo Yan）、[Wind Whisper 0.2.0《风语者·关山》](docs/xeo.md#wind-whisper) 体感与触屏三幕。新安装方向关闭倒装补偿，保留镜像。更新四款既有自研游戏、八款 LIVE 版及 Half Duel、Angry Me 板端版。沿用固定 AAR 和 Creator Kit 0.2.0。 | 主机回归、签名、八款 LIVE 引用及 macOS Creator Kit 隔离构建通过。大厅、Debug 与大厅首选的 15 个游戏 APK 已核对板端哈希。大厅显示两款新游戏，射箭触屏三箭命中进入风谷。Bag Dodge LIVE 实机预览和 Angry Me 板端版相机启停已确认。实机对比见[方向复测](docs/xeo.md#相机安装方向)。方向对比期间未进入 READY。Bag Dodge 取景后出现一次外接相机服务退出及错误 4，随后系统相机重连。真人操作、逐款预览和稳定性待验。 |
 | 0.2.0 | 0.9.0 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-17 同版本署名更新。** [Wind Whisper 0.2.0](docs/xeo.md#wind-whisper) 的大厅卡片、游戏首页与作品清单署名 © Oscar Xu。 | 目录回归、Launcher 和游戏构建及 APK 署名检查通过。署名版未重新上板。 |
+| 0.2.0 | 0.9.0 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-17 同版本上板。** 更新大厅和 Wind Whisper 0.2.0 的 Oscar Xu 署名版。[Half Duel 0.2.0 板端版](docs/xeo.md#half-duel) 三种同屏玩法分别保存两侧锁定与校准，短时遮挡自动恢复，超时只需离场方重新确认。保留创作者原包。 | 主机回归、固定 AAR、八款 LIVE 检查和板端三种玩法合成双人回归通过。大厅、Debug 和大厅首选的 15 款游戏均核对 SHA-256。新版 Half Duel 实机冷启动，相机连续连接 24 秒，Back 返回大厅后释放。真人双人长局与外接相机稳定性待验。 |
+| 0.2.0 | 0.9.0 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-17 同版本更新。** 15 款游戏更新[校准取景与站位提示](docs/xeo.md#校准与站位提示)。图标模式也显示校准画面。有效输入中断先提示，持续 2 秒再全屏引导。Half Duel 两侧独立恢复窗口从 800 毫秒延长到 2 秒。同步 Creator Kit 0.2.0。Radio Fit 0.5.0、Juggle Pop! LIVE 0.8.0，其余板端游戏 0.2.0。 | 主机回归、固定 AAR、创作包和模板隔离构建、八款 LIVE 引用检查通过。大厅、Debug 和 15 款首选游戏的板端 SHA-256 已核对。15 款游戏逐款实测相机启停，13 款记录到取景绘制，射箭覆盖三种头像设置。Half Duel 三种玩法通过合成头腿出框、分侧提示和超时恢复测试。真人长局、距离提示准确性和逐款离场体验待验。 |
 
 ### XEO Eye 小屏固件迭代
 
@@ -80,7 +82,7 @@
 | [Everything Drums](docs/xeo.md#everything-drums) · © Yong Liu | 单人自由演奏，在 Party 分类选择游戏 | 已校验原签名、入口和封面，板端已从大厅启动并返回，真人演奏待验 |
 | [Radio Fit](docs/xeo.md#radio-fit) · © Allen Wang | Sports 分类的单人游戏 | 原签名 APK 已纳入演示包，本地头像版上半身画面已实机短测 |
 | [Float Friends](docs/xeo.md#float-friends) · © Simon Wei | 单人拍气球，在 Party 分类选择游戏 | 原包签名、入口、单人元数据和封面已核对，头像版已从大厅启动并返回 |
-| [Half Duel](docs/xeo.md#half-duel) · © Hope Zhou | 双人同屏对战，Party 和 Action 分类 | 新版 0.2.0 保留独立双人相机，旧版启动记录不覆盖本次更新 |
+| [Half Duel](docs/xeo.md#half-duel) · © Hope Zhou | 双人同屏对战，Party 和 Action 分类 | 0.2.0 板端版保留独立双人相机，两侧分别锁定、校准和恢复 |
 | [Juggle Pop!](docs/xeo.md#juggle-pop) · © Allen Wang | 单人杂耍，Party 分类 | 0.7.0 原包与 0.8.0 LIVE 版并存。两种模式均通过板端合成遮挡、恢复和换人测试。真人接球待验 |
 | [Fruit Rush](docs/xeo.md#fruit-rush) · © Camilla Xue | Action 分类，单人限时 60 秒挥手切水果 | 0.2.0 原包及 LIVE 版已上板。LIVE 首页和返回通过，首次开局需允许相机，真人体验待验 |
 | [Coast Rally](docs/xeo.md#coast-rally) · © Camilla Xue | Sports 分类，单人网球对战电脑，先得 7 分获胜 | 0.2.0 原包和 LIVE 版已校验，实机与真人体验待验 |

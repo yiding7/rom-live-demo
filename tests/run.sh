@@ -7,7 +7,7 @@ for name in pose_decode pose_yuv eye; do
   "${CXX:-clang++}" -std=c++17 -O2 -Wall -Wextra -Werror "tests/${name}_test.cpp" -o "build/tests/$name"
   "build/tests/$name"
 done
-"$JAVA_HOME/bin/javac" --release 11 -encoding UTF-8 -d build/tests app/java/{RecoveryStats,PoseMap,PlayerTracker,FaceSignals,HandContact,PitchAssist}.java sdk/java/{Motion,PlayerRecovery,MotionProcessor,SportSignals,HeadCrop,UpperBodyCrop,FramingSampler}.java tests/{RecoveryStatsTest,PoseMapTest,PlayerTrackerTest,MotionTest,PlayerRecoveryTest,FaceSignalsTest,InteractionTest,SportTest,PortraitTest,FramingTest}.java launcher/java/LibraryFocus.java tests/LibraryFocusTest.java shared/sport/{GuestRound,PlayerSession,PortraitState}.java tests/{GuestRoundTest,PlayerSessionTest,PortraitStateTest}.java
+"$JAVA_HOME/bin/javac" --release 11 -encoding UTF-8 -d build/tests app/java/{RecoveryStats,PoseMap,PlayerTracker,FaceSignals,HandContact,PitchAssist}.java sdk/java/{Motion,PlayerRecovery,MotionProcessor,SportSignals,HeadCrop,UpperBodyCrop,FramingSampler}.java tests/{RecoveryStatsTest,PoseMapTest,PlayerTrackerTest,MotionTest,PlayerRecoveryTest,FaceSignalsTest,InteractionTest,SportTest,PortraitTest,FramingTest}.java launcher/java/LibraryFocus.java tests/LibraryFocusTest.java shared/sport/{GuestRound,PlayerSession,PositionGuide,PortraitState}.java tests/{PositionGuideTest,GuestRoundTest,PlayerSessionTest,PortraitStateTest}.java
 "$JAVA_HOME/bin/javac" --release 11 -cp build/tests -d build/tests shared/java/{EyeState,CueMixer}.java tests/{EyeStateTest,CueMixerTest}.java
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.EyeStateTest
 python3 -B tests/eye_bridge_test.py
@@ -15,6 +15,7 @@ mkdir -p build/tests/cues
 python3 -B shared/audio/compose.py build/tests/cues
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.CueMixerTest build/tests/cues games/{hoop-rush,strike-club}/assets
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.PortraitStateTest
+"$JAVA_HOME/bin/java" -cp build/tests com.xeo.PositionGuideTest
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.PlayerSessionTest
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.GuestRoundTest
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.LibraryFocusTest

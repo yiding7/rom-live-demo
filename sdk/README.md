@@ -225,7 +225,7 @@ if (turn.allows(event)) handleAction(event);
 
 找人预览独立于关节和动作。调用 `MotionCamera.create(context, inverted, options, listener, preview)` 可传入 `Motion.FramingPreview`，其他重载默认关闭。主线程在同帧动作处理完成后检查 `needed()`。仅在需要取景时返回 true，最多每秒 20 次通过 `onPreview(argb, width, height, timeNs)` 提供转正、去补边、未镜像的画面。720p 输入时为 320×180，未检测到人时也可显示。此回调不能用于加入、计时或得分。
 
-回调内用 `Bitmap.setPixels` 更新本地显示，返回后 SDK 清空复用数组。画面可能包含旁人，禁止保存和上传。游戏只做一次水平镜像，切换为头像、暂停、退出或断帧 250 毫秒时清空画面。图标模式不传预览回调。示例见 [FramingView](../shared/sport/FramingView.java)。
+回调内用 `Bitmap.setPixels` 更新本地显示，返回后 SDK 清空复用数组。画面可能包含旁人，禁止保存和上传。游戏只做一次水平镜像，切换为头像、暂停、退出或断帧 250 毫秒时清空画面。XEO 图标模式只关闭头像。校准、加入和离场恢复时仍传预览回调。示例见 [FramingView](../shared/sport/FramingView.java)。
 
 动作类游戏可按[取景和布局建议](#实时画面怎么取景和摆放)选择画面，在首页提供上半身、头图和图标三种选项。以下示例只在需要时创建一次目标数组。
 

@@ -28,7 +28,7 @@ for path in [
     "shared/res/values/styles.xml", "shared/game/GL.java", "shared/game/Game.java",
     "shared/java/Mark.java", "shared/java/Shell.java", "shared/java/CueMixer.java", "shared/java/GameAudio.java", "shared/java/EyeState.java", "shared/java/EyeUsb.java", "shared/sport/Arena.java",
     "shared/sport/Sport.java", "shared/sport/GuestRound.java", "shared/sport/PlayerBadge.java", "shared/sport/PlayerSession.java", "shared/sport/PortraitState.java", "shared/sport/Physics.java", "shared/sport/lit.frag", "shared/sport/lit.vert",
-    "shared/sport/sky.frag", "shared/sport/sky.vert", "shared/sport/FramingView.java"
+    "shared/sport/sky.frag", "shared/sport/sky.vert", "shared/sport/FramingView.java", "shared/sport/PositionGuide.java", "shared/sport/JoinPreview.java"
 ]:
     files[path] = (root / path).read_bytes()
 for name in ("Motion.java", "MotionCamera.java", "PlayerRecovery.java"):

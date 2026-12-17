@@ -9,7 +9,7 @@ import java.util.Set;
  * The complete XEO shell and ROM Motion runtime are compiled separately from this repo.
  */
 public final class GameDex {
-    private static final Set<String> SHARED=Set.of("Arena","Game","GL","Mark","Physics","Shell","CueMixer","GameAudio","Sport","PlayerSeat","GuestRound","PlayerSession","PlayerBadge","PortraitState","FramingView","EyeState","EyeUsb");
+    private static final Set<String> SHARED=Set.of("Arena","Game","GL","Mark","Physics","Shell","CueMixer","GameAudio","Sport","PlayerSeat","GuestRound","PlayerSession","PlayerBadge","PortraitState","FramingView","PositionGuide","JoinPreview","EyeState","EyeUsb");
     public static void main(String[] args) throws Exception {
         var dex=DexFileFactory.loadDexFile(args[0],Opcodes.forApi(29));
         var games=new DexPool(dex.getOpcodes());
