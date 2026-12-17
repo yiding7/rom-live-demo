@@ -58,7 +58,8 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 
 - 鼠标停在侧边封面上可把它移到中央，点击中央封面或 Play 启动。触屏水平滑动切换游戏，垂直滑动切换分类，也可点选顶部分类。
 - 大卡片上按 D-pad 左右切游戏，按上聚焦当前分类，按下保持原位。顶部左右依次经过各分类和 **Manage Apps**，移到分类即更新卡片。按下或在分类上按确认回到大卡片。确认支持 Android 的 BUTTON_A、DPAD_CENTER、Enter 和空格。DualSense 的叉键和 Xbox 的 A 键依赖设备映射为 BUTTON_A。Back、Esc 或手柄 B 从游戏返回 XEO。长按方向键可连续选择。
-- 点右上角、按 Menu 或 Start，或在顶部选中 Manage Apps 再确认，打开 **Manage Apps**。Add 和 Remove 只控制 **My Apps** 的快捷入口，保留第三方应用与数据。增删操作静音，移动、分类切换、确认、启动和返回各有独立声音。Sound Effects 控制大厅音效。
+- 点右上角、按 Menu 或 Start，或在顶部选中 Manage Apps 再确认，打开 **Manage Apps**。Add 和 Remove 只控制 **My Apps** 的快捷入口，保留第三方应用与数据。增删操作静音，移动、分类切换、确认、启动和返回各有独立声音。
+- **Sound Effects** 控制大厅操作音，**Music** 控制大厅配乐，分别保存。首次更新时沿用已有的静音偏好。两个开关均不改变 Android 系统音量或独立游戏设置。
 - 可选默认桌面入口为 `com.xeo.launcher/.Desktop`，出厂配置禁用。需要桌面模式时可单独执行 `adb -d shell pm enable com.xeo.launcher/.Desktop`，随后在 Android 默认应用设置中选 XEO。恢复时先在系统内选回 Launcher3，再执行 `adb -d shell pm disable com.xeo.launcher/.Desktop`。本轮没有切换默认桌面，也没有锁定系统导航。
 
 ## 游戏知识产权归属
@@ -254,6 +255,14 @@ adb -d install --no-incremental -r build/board/xeo-half-duel-board.apk
 - Hoop Rush 使用独立的 80×48 球面网格，球缝凹陷、颗粒与高光跟随球体旋转。入网时菱形球网拉伸并回弹。出手声随力度变调，碰筐、打板、落地、普通入网和空心入网分别播放。只有球向下过筐且此前未碰筐或碰板才触发空心音效。
 - Strike Club 的出手速度为 5.15～7.25 m/s。前段滑行，10 米后摩擦增大。摆臂方向和左右手影响侧旋，球瓶碰撞后留出倒瓶时间。落球、持续滚动、入沟、首撞和后续倒瓶分别发声，暂停或撞瓶时停止滚动声。首撞录音已包含整组球瓶倒下的声音，开始倒瓶 0.8 秒后至多补一次较轻的尾声。
 - [物理层](../shared/physics/world.cpp)按每个子步的接触冲量生成事件，限制持续接触重复发声。球场实录已经截取并保存在各游戏的 assets 目录，构建不需联网。可用 `adb -d logcat -s XeoSport XeoAudio XeoPortrait` 查看实际出手、播放请求及每五秒的头像统计。缺图数、使用上次图像的帧数和图像过期次数分别记录，日志不包含像素。
+
+#### 大厅配乐与操作音
+
+- [《Violet Drift》](../shared/audio/lobby.py) 是为紫色星轨大厅创作的 16 小节循环配乐。电钢琴、合成器铺底、贝斯和轻鼓点均在构建时合成，无外部录音、采样或 MIDI。速度为 96 BPM，40 秒一轮。延迟和尾音跨循环点叠加，仅 Launcher 打包 `lobby.wav`。
+- [X 开场动画](../shared/java/Shell.java) 在第 250 毫秒触发 [品牌音效](../shared/audio/compose.py)。前 200 毫秒留白，随后两次掠过声跟随 X 的两圈旋转，光环展开时以 D 大调和弦收尾。按混音时间计算，声音在开场后 2.11 秒结束。实际声画同步还受播放设备延迟影响。
+- 开场动画结束后，音乐用 750 毫秒淡入。进入游戏或切到后台时在 120 毫秒内淡出。返回同一大厅实例时从上次位置续播。配乐增益在 [CueMixer](../shared/java/CueMixer.java) 的 `LOBBY_LEVEL` 设置。
+- [共用提示音](../shared/audio/compose.py) 使用 14 毫秒起音，翻卡为 92 毫秒的 330 Hz 单音，确认采用 294、440 Hz 两个上行音。板端版和 LIVE 版在提取游戏资源后再写入提示音。Bag Dodge 只替换导航和品牌声，保留自带的启动、节拍和玩法反馈。
+- `./tests/run.sh` 检查混音峰值、循环边界、淡入淡出、续播与独立开关。`python3 -B tests/console/tracked.py` 检查八款 LIVE 包的共用音效和创作者资源。板端听感需在相同音量下对比连续翻卡、切换分类、确认和进出游戏。
 
 #### 实录来源和音频排查
 

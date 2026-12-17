@@ -13,6 +13,7 @@ done
 python3 -B tests/eye_bridge_test.py
 mkdir -p build/tests/cues
 python3 -B shared/audio/compose.py build/tests/cues
+python3 -B shared/audio/lobby.py build/tests/cues
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.CueMixerTest build/tests/cues games/{hoop-rush,strike-club}/assets
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.PortraitStateTest
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.PositionGuideTest

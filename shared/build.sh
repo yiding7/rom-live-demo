@@ -56,7 +56,6 @@ mkdir -p "$out"/{assets,classes,lib/arm64-v8a}
 cp -R shared/res "$out/"
 cp shared/brand/*{ttf,txt} "$out/assets/"
 python3 -B shared/manifest.py "$out" "$app" "$mode"
-python3 shared/audio/compose.py "$out/assets"
 if [ "$mode" = --tracked ] || [ "$mode" = --board ]; then
   studio="${ANDROID_STUDIO_HOME:-/Applications/Android Studio.app/Contents}"
   libs=("$studio"/plugins/android/lib/smali-dexlib2-*.jar)
@@ -77,6 +76,7 @@ if [ "$mode" = --board ] && [ "$app" = half-duel ]; then
   mv "$out/linked.dex" "$out/classes.dex"
 elif [ "$app" = launcher ]; then
   dir=launcher
+  python3 shared/audio/lobby.py "$out/assets"
   extra+=("$out/Catalog.java")
 else
   cp shared/covers/"$app".jpg "$out/assets/cover.jpg"
@@ -109,6 +109,12 @@ else
       cp .local/xeo/bullet/LICENSE.txt "$out/assets/LICENSE-bullet"
     fi
   fi
+fi
+# Install shared cues after extracting Creator Kit assets, keeping Bag Dodge's authored sounds.
+if [[ "$mode" = --tracked && "$app" = bag-dodge ]]; then
+  python3 shared/audio/compose.py "$out/assets" --navigation
+else
+  python3 shared/audio/compose.py "$out/assets"
 fi
 "$TOOLS/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" "$out/res.zip"

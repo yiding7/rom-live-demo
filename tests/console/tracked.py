@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import sys
 import zipfile
 
 os.chdir(Path(__file__).resolve().parents[2])
@@ -41,6 +42,11 @@ def check_linkage(runtime,guest):
     assert "Lcom/xeo/PlayerSession;" in base and "Ldev/romlive/motion/Motion$Portrait;" in base
     return app
 
+# Author content must match the signed input. Only replace known XEO shell cues.
+with tempfile.TemporaryDirectory() as folder:
+    subprocess.run([sys.executable,"shared/audio/compose.py",folder],check=True)
+    cues={"assets/"+path.name:path.read_bytes() for path in Path(folder).glob("*.wav")}
+navigation={"assets/"+name+".wav" for name in ("move","row","ok","back","brand")}
 for item in json.loads(Path("games/catalog.json").read_text()):
     if not item.get("trackedBuild"):continue
     gid=item["id"]
@@ -54,8 +60,12 @@ for item in json.loads(Path("games/catalog.json").read_text()):
     assert f"package: name='com.xeo.games.{item['package']}.tracked'" in info
     assert f"launchable-activity: name='com.xeo.{item['activity']}'" in info
     with zipfile.ZipFile(original) as initial,zipfile.ZipFile(apk) as live,tempfile.TemporaryDirectory() as tmp:
+        replacements=navigation if gid=="bag-dodge" else set(cues)
+        assert "assets/lobby.wav" not in live.namelist()
+        for name in replacements:
+            assert live.read(name)==cues[name],(gid,name)
         for name in initial.namelist():
-            if name.startswith("assets/") and not name.endswith((".frag",".vert")):
+            if name not in replacements and name.startswith("assets/") and not name.endswith((".frag",".vert")):
                 assert initial.read(name)==live.read(name),name
         runtime=tool("dexdump",live.extract("classes.dex",tmp))
         assert "Lcom/xeo/FramingView;" in runtime

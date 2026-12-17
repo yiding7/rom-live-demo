@@ -7,16 +7,17 @@ import java.util.*;
 /** Short 24 kHz mono clips mixed into one 48 kHz output. No allocations in the audio loop. */
 final class CueMixer {
     static final int RATE=48000;
+    static final float LOBBY_LEVEL=.30f;
     private static final int RAMP=RATE/100;
     private final Map<String,short[]> clips=new HashMap<>();
     private final ArrayList<Voice> voices=new ArrayList<>();
     private int sequence;
-    private float gain=1;
+    private float gain=1, musicPosition;
     private static final class Voice {
         short[] pcm;
         int id,age;
         float volume,target,position,speed;
-        boolean loop,transition,stopping;
+        boolean loop,transition,stopping,music;
         void stop(){target=0;stopping=true;}
     }
     void load(String name,InputStream input) throws IOException {
@@ -54,6 +55,8 @@ final class CueMixer {
         v.id=++sequence;
         v.pcm=pcm;
         v.loop=loop;
+        v.music=loop && name.equals("lobby");
+        if(v.music)v.position=musicPosition;
         v.target=level;
         v.speed=Math.max(.5f,Math.min(2,pitch))*.5f;
         v.transition=name.equals("launch") || name.equals("back");
@@ -66,6 +69,9 @@ final class CueMixer {
     synchronized void stop(int id){
         for(Voice v:voices)if(id==v.id)v.stop();
     }
+    synchronized void fadeEffects(){
+        for(Voice v:voices)if(!v.music)v.stop();
+    }
     synchronized void fade(boolean allowTransition){
         for(Voice v:voices)if(!allowTransition || !v.transition || v.loop)v.stop();
     }
@@ -76,11 +82,13 @@ final class CueMixer {
         for(int j=voices.size()-1;j>=0;j--){
             Voice v=voices.get(j);
             short[] pcm=v.pcm;
+            // A music bed ramps in over 750 ms and out over 120 ms at its nominal level.
+            float ramp=v.music?LOBBY_LEVEL/(v.stopping?RATE*.12f:RATE*.75f):1f/RAMP;
             for(int i=0;i<output.length;i++){
                 int p=(int)v.position;
                 int q=p+1<pcm.length?p+1:v.loop?0:p;
                 float sample=pcm[p]+(pcm[q]-pcm[p])*(v.position-p);
-                v.volume+=Math.max(-1f/RAMP,Math.min(1f/RAMP,v.target-v.volume));
+                v.volume+=Math.max(-ramp,Math.min(ramp,v.target-v.volume));
                 sum[i]+=sample*v.volume;
                 v.position+=v.speed;
                 v.age++;
@@ -90,6 +98,7 @@ final class CueMixer {
                     break;
                 }
             }
+            if(v.music && !v.stopping)musicPosition=v.position;
         }
         // Limit the combined signal with fast attack and a gradual release, leaving 2 dB headroom.
         for(int i=0;i<output.length;i++){

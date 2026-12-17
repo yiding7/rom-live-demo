@@ -68,7 +68,8 @@ public abstract class Shell extends Activity {
         catch(IOException e) {throw new IllegalStateException(e);}
     }
     String extraSounds(){return "";}
-    void mute(boolean value){silent=value;if(silent)cues.mixer.fade(false);}
+    void mute(boolean value){silent=value;if(silent)cues.mixer.fadeEffects();}
+    int startLobbyMusic(){return cues.mixer.play("lobby",CueMixer.LOBBY_LEVEL,1,true);}
     int sound(String name) {return cue(name,.74f,1,false);}
     int cue(String name,float volume,float pitch,boolean loop){
         if(silent)return 0;

@@ -26,7 +26,23 @@ public final class Home extends Shell {
     private SharedPreferences prefs;
     private int tab,index,choice,listStart,hoverSide;
     private final LibraryFocus focus=new LibraryFocus();
-    private boolean manage,opening;
+    private boolean manage,opening,musicOn;
+    private int musicStream;
+    private static final int FIRST_APP=3; // Done, Sound Effects, Music
+    @Override String extraSounds(){return "lobby";}
+    private void syncMusic(){
+        if(active && ready && musicOn){
+            if(musicStream==0)musicStream=startLobbyMusic();
+        }else{
+            stopSound(musicStream);
+            musicStream=0;
+        }
+    }
+    @Override void enter(){syncMusic();}
+    @Override protected void onPause(){
+        super.onPause();
+        musicStream=0; // GameAudio drains the loop on pause.
+    }
     private long transition,hoverTime;
     private float hx,hy,travel;
     private int oldA=TOP[0],oldB=BOTTOM[0];
@@ -35,6 +51,7 @@ public final class Home extends Shell {
     };
     @Override void setup() {
         prefs=getPreferences(0);
+        musicOn=prefs.getBoolean("music",!silent);
         for(int i=0;i<games.length;i++) {
             Card card=games[i]=new Card();
             card.theme=i%4; card.title=GAMES[i]; card.tag=TAGS[i]; card.holder=HOLDERS[i];
@@ -47,7 +64,7 @@ public final class Home extends Shell {
         if(android.os.Build.VERSION.SDK_INT>=33)registerReceiver(changes,f,Context.RECEIVER_EXPORTED);
         else registerReceiver(changes,f);
     }
-    @Override protected void onResume(){super.onResume(); opening=false;hoverSide=0;refresh();}
+    @Override protected void onResume(){super.onResume(); opening=false;hoverSide=0;refresh();syncMusic();}
     @Override protected void onDestroy(){unregisterReceiver(changes);super.onDestroy();}
     private boolean registered(String name){
         for(int i=0;i<PACKAGES.length;i++){
@@ -79,7 +96,7 @@ public final class Home extends Shell {
             apps.add(card);
         }
         apps.sort(Comparator.comparing(a->a.title));
-        choice=Math.min(choice,apps.size()+1);
+        choice=Math.min(choice,apps.size()+FIRST_APP-1);
         reveal();
         list();
     }
@@ -119,9 +136,10 @@ public final class Home extends Shell {
     private void menu(){manage=true;choice=listStart=0;focus.row=MANAGE;hoverSide=0;sound("ok");}
     private void toggle() {
         if(choice==0){manage=false;sound("back");}
-        else if(choice==1){mute(!silent);prefs.edit().putBoolean("mute",silent).apply();sound("ok");}
+        else if(choice==1){mute(!silent);prefs.edit().putBoolean("mute",silent).putBoolean("music",musicOn).apply();sound("ok");}
+        else if(choice==2){musicOn=!musicOn;prefs.edit().putBoolean("music",musicOn).apply();syncMusic();sound("ok");}
         else {
-            Card card=apps.get(choice-2);
+            Card card=apps.get(choice-FIRST_APP);
             prefs.edit().putBoolean(card.component,!included(card)).apply();list();
         }
     }
@@ -134,7 +152,7 @@ public final class Home extends Shell {
         if(manage){
             if(k==MENU)back();
             else if(k==OK)toggle();
-            else {choice=Math.floorMod(choice+((k==UP || k==LEFT)?-1:1),apps.size()+2);reveal();sound("move");}
+            else {choice=Math.floorMod(choice+((k==UP || k==LEFT)?-1:1),apps.size()+FIRST_APP);reveal();sound("move");}
         } else if(k==MENU || (k==OK && focus.row==MANAGE))menu();
         else if(k==OK && focus.row==CARDS)go();
         else if(k==UP || k==DOWN || k==OK){
@@ -166,17 +184,17 @@ public final class Home extends Shell {
     private boolean manageAt(float x,float y){return x>=1156 && x<=1390 && y>=28 && y<=102;}
     private int first(){return listStart;}
     private void reveal(){
-        int item=choice-2;
+        int item=choice-FIRST_APP;
         listStart=Math.max(0,Math.min(Math.max(item-6,Math.min(listStart,item)),apps.size()-7));
     }
     private int entry(float x,float y) {
         if(x<355 || x>1085 || y<132)return 0;
         if(y>694 && y<768 && x>963)return -2;
         if(y>694 && y<768 && x<476)return -3;
-        if(y>=147 && y<=207)return 1;
+        if(y>=147 && y<=207)return x<720?1:2;
         if(y<225 || y>694)return -1;
         int i=(int)((y-225)/68);
-        return i>=0 && i<7 && first()+i<apps.size()?first()+i+2:-1;
+        return i>=0 && i<7 && first()+i<apps.size()?first()+i+FIRST_APP:-1;
     }
     private int side(float x,float y){return y>=237 && y<=508?(x<394?-1:x>1046?1:0):0;}
     @Override void hover(float x,float y) {
@@ -193,7 +211,7 @@ public final class Home extends Shell {
             if(n>=0){choice=n;toggle();}
             else if(n<=-2 && apps.size()>7){
                 listStart=Math.max(0,Math.min(apps.size()-7,listStart+(n==-2?7:-7)));
-                choice=listStart+2;
+                choice=listStart+FIRST_APP;
             }
             return;
         }
@@ -285,20 +303,28 @@ public final class Home extends Shell {
         if(item.holder!=null && !item.holder.isEmpty())text(c,"© "+item.holder,720,784,18,0xffe5dcff);
         if(manage)panel(c);
     }
+    private void audioSetting(Canvas c,int left,String label,int index,boolean on){
+        boolean selected=choice==index;
+        rect(c,left,147,332,60,17,selected?WHITE:0x20ffffff);
+        text(c,label,left+115,177,22,selected?DARK:WHITE);
+        text(c,on?"On":"Off",left+274,177,21,selected?0xff6737cb:ACCENT);
+    }
     private void panel(Canvas c) {
         c.drawColor(0xba10082c);
         rect(c,345,49,750,713,38,0xff24194a);
         text(c,"Manage Apps",720,100,38,WHITE);
         pill(c,"Done",1000,97,115,choice==0);
-        for(int j=-1;j<7;j++) {
-            if(j>=0 && first()+j>=apps.size())break;
-            int y=j<0?177:256+j*68;
-            boolean sel=choice==(j<0?1:first()+j+2);
-            Card a=j<0?null:apps.get(first()+j);
+        audioSetting(c,381,"Sound Effects",1,!silent);
+        audioSetting(c,727,"Music",2,musicOn);
+        for(int j=0;j<7;j++) {
+            if(first()+j>=apps.size())break;
+            int y=256+j*68;
+            boolean sel=choice==first()+j+FIRST_APP;
+            Card a=apps.get(first()+j);
             rect(c,381,y-30,678,60,17,sel?WHITE:0x20ffffff);
-            if(a!=null)cover(c,a.art,425,y,44,44,10);
-            text(c,a==null?"Sound Effects":shorten(a.title,24),648,y,22,sel?DARK:WHITE);
-            text(c,a==null?(silent?"Off":"On"):included(a)?"Remove":"Add",968,y,21,sel?0xff6737cb:ACCENT);
+            cover(c,a.art,425,y,44,44,10);
+            text(c,shorten(a.title,24),648,y,22,sel?DARK:WHITE);
+            text(c,included(a)?"Remove":"Add",968,y,21,sel?0xff6737cb:ACCENT);
         }
         if(apps.size()>7){arrow(c,410,728,-90,WHITE);arrow(c,1020,728,90,WHITE);}
         text(c,"Changes only affect your XEO library",720,726,18,0xffd5caff);
