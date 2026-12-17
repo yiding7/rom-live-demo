@@ -1,6 +1,6 @@
 # ROM Motion 0.3.0 设备适配
 
-已实测基线是 Orange Pi 5B、RK3588S、arm64-v8a、Android 12 API 32、USB Host 口上的 DCXIN Camera（1bcf:2d50）。这套设备在 1280×720、倒装补偿 180° 下工作。详情见[设备记录](../docs/environment.md)。最低 API 29 是安装下限，其他组合尚需验证。
+已实测基线是 Orange Pi 5B、RK3588S、arm64-v8a、Android 12 API 32、USB Host 口上的 DCXIN Camera（1bcf:2d50）。这套设备使用 1280×720。2026-12-17 更换安装方向后关闭了原有的 180° 倒装补偿，见[实机对比](../docs/xeo.md#相机安装方向)。详情见[设备记录](../docs/environment.md)。最低 API 29 是安装下限，其他组合尚需验证。
 
 ## 哪些改动有影响
 

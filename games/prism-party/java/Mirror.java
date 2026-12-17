@@ -41,7 +41,7 @@ final class Mirror implements GLSurfaceView.Renderer {
             if(external==null){game.error("No USB camera");return;}
             ImageReader stream=ImageReader.newInstance(1280,720,ImageFormat.YUV_420_888,3);
             synchronized(this){
-                tracking=new PreviewTracking(game.getAssets(),true,game.badge.enabled(),game.session);
+                tracking=new PreviewTracking(game.getAssets(),Game.INVERTED_MOUNT,game.badge.enabled(),game.session);
                 reader=stream;
             }
             stream.setOnImageAvailableListener(r->game.gl.requestRender(),main);
@@ -129,6 +129,7 @@ final class Mirror implements GLSurfaceView.Renderer {
             }
             glUniform1i(glGetUniformLocation(program,"stepU"),planes[1].getPixelStride());
             glUniform1i(glGetUniformLocation(program,"stepV"),planes[2].getPixelStride());
+            glUniform1i(glGetUniformLocation(program,"inverted"),Game.INVERTED_MOUNT?1:0);
             glUniform1i(glGetUniformLocation(program,"mode"),mode);
             glUniform1f(glGetUniformLocation(program,"time"),(time%600000)/1000f);
             glDrawArrays(GL_TRIANGLES,0,3);
@@ -144,7 +145,8 @@ final class Mirror implements GLSurfaceView.Renderer {
         ByteBuffer bytes=y.getBuffer();
         int sum=0;
         for(int j=0,i=0;j<H;j++)for(int x=0;x<W;x++,i++){
-            int v=bytes.get((710-j*20)*y.getRowStride()+x*20+10)&255;
+            int row=Game.INVERTED_MOUNT?H-1-j:j, col=Game.INVERTED_MOUNT?x:W-1-x;
+            int v=bytes.get((row*20+10)*y.getRowStride()+(col*20+10)*y.getPixelStride())&255;
             diff[i]=v-last[i];sum+=diff[i];last[i]=v;
         }
         int bias=sum/last.length;

@@ -66,7 +66,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private String poseFailure;
     private float unit;
     private int resolution = 1, rate, retries;
-    private boolean mirror=true, grid, correct=true, invertedMount=true, analyze=true;
+    private boolean mirror=true, grid, correct=true, invertedMount=false, analyze=true;
     private boolean paused, foreground, requested, live;
     private int sensorDegrees;
     private Switch correction;
@@ -93,6 +93,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         DisplayMetrics dm = getResources().getDisplayMetrics();
         unit = Math.min(dm.widthPixels / 1280f, dm.heightPixels / 680f);
+        invertedMount = getIntent().getBooleanExtra("inverted", false);
         paused = getIntent().getBooleanExtra("paused", false);
         LinearLayout root = column();
         root.setBackgroundColor(DARK);
@@ -721,7 +722,6 @@ public final class MainActivity extends Activity implements Capture.Listener,
         if(w==0 || h==0) return;
         Size s=SIZES[resolution];
         // On this board TextureView applies the external HAL's sensor orientation.
-        // Fixed mounting puts the subject upside down in the YUV frame.
         // Mount correction is independent of the HAL orientation and screen-space mirror.
         int rotation=(invertedMount?180:0)-(correct?sensorDegrees:0);
         boolean swap=rotation%180!=0;

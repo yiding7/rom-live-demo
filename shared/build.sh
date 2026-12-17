@@ -8,12 +8,16 @@ TOOLS="$SDK/build-tools/37.0.0"
 JAR="$SDK/platforms/android-36.1/android.jar"
 app=${1:-all}
 mode=${2:-}
-[[ -z "$mode" || "$mode" = --tracked || "$mode" = --from-source ]] || exit 2
+[[ -z "$mode" || "$mode" = --tracked || "$mode" = --board || "$mode" = --from-source ]] || exit 2
 if [ "$mode" = --from-source ]; then
   [[ "$app" =~ ^[a-z][a-z0-9-]*$ && -d "games/$app/java" && -f "games/$app/xeo-$app.apk" ]] ||
     { echo "Expected a game with both source and a signed APK" >&2; exit 2; }
 fi
 if [ "$app" = all ]; then
+  if [ "$mode" = --board ]; then
+    for item in half-duel angry-me; do ./shared/build.sh "$item" --board; done
+    exit
+  fi
   if [ "$mode" = --tracked ]; then
     games=$(python3 -B shared/catalog.py --tracked)
     for item in $games; do ./shared/build.sh "$item" --tracked; done
@@ -36,6 +40,11 @@ elif [ "$mode" = --tracked ]; then
   activity=$(python3 -B shared/catalog.py "$app" "$TOOLS" --tracked)
   mkdir -p build/tracked
   target="build/tracked/xeo-$app-tracked.apk"
+elif [ "$mode" = --board ]; then
+  [[ "$app" = half-duel || "$app" = angry-me ]] || exit 2
+  python3 -B shared/catalog.py "$app" "$TOOLS"
+  mkdir -p build/board
+  target="build/board/xeo-$app-board.apk"
 elif [ -f "$original" ]; then
   python3 -B shared/catalog.py "$app" "$TOOLS"
   cp "games/$app/xeo-$app.apk" "$out/signed.apk"
@@ -51,7 +60,10 @@ python3 shared/audio/compose.py "$out/assets"
 extra=()
 deps=()
 dir="games/$app"
-if [ "$app" = launcher ]; then
+if [ "$mode" = --board ] && [ "$app" = half-duel ]; then
+  unzip -oq "$original" 'assets/*' 'lib/*' classes.dex -d "$out"
+  python3 -B shared/tracked/half_mount.py "$out/classes.dex"
+elif [ "$app" = launcher ]; then
   dir=launcher
   extra+=("$out/Catalog.java")
 else
@@ -91,14 +103,16 @@ else
 fi
 "$TOOLS/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" "$out/res.zip"
-if [ "$mode" != --tracked ]; then extra+=("$dir"/java/*.java); fi
-javac --release 11 -encoding UTF-8 -classpath "$JAR:${deps[*]-}" -d "$out/classes" shared/java/*.java ${extra[@]+"${extra[@]}"}
-jar cf "$out/game.jar" -C "$out/classes" .
-"$TOOLS/d8" --lib "$JAR" --min-api 29 --output "$out" "$out/game.jar" ${deps[@]+"${deps[@]}"}
-if [ -f "$out/tool/guest.dex" ]; then
-  # D8 removes previous classes*.dex files in its output directory on every invocation.
-  test ! -e "$out/classes2.dex"
-  mv "$out/tool/guest.dex" "$out/classes2.dex"
+if [ ! -f "$out/classes.dex" ]; then
+  if [ "$mode" != --tracked ]; then extra+=("$dir"/java/*.java); fi
+  javac --release 11 -encoding UTF-8 -classpath "$JAR:${deps[*]-}" -d "$out/classes" shared/java/*.java ${extra[@]+"${extra[@]}"}
+  jar cf "$out/game.jar" -C "$out/classes" .
+  "$TOOLS/d8" --lib "$JAR" --min-api 29 --output "$out" "$out/game.jar" ${deps[@]+"${deps[@]}"}
+  if [ -f "$out/tool/guest.dex" ]; then
+    # D8 removes previous classes*.dex files in its output directory on every invocation.
+    test ! -e "$out/classes2.dex"
+    mv "$out/tool/guest.dex" "$out/classes2.dex"
+  fi
 fi
 (cd "$out" && zip -q -0 -r base.apk classes*.dex assets lib)
 "$TOOLS/zipalign" -P 16 -f 4 "$out/base.apk" "$out/aligned.apk"

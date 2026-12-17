@@ -4,6 +4,7 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D luma,cb,cr,history,older;
 uniform float time;
+uniform bool inverted;
 uniform int mode,stepU,stepV;
 
 float channel(sampler2D plane,ivec2 at,int stride) {
@@ -17,8 +18,8 @@ vec3 camera(vec2 q) {
     return vec3(y+1.596*v,y-.392*u-.813*v,y+2.017*u);
 }
 void main() {
-    // Inverted mount + horizontal mirror maps screen bottom-left to raw top-left.
-    vec2 q=uv, p=(q-.5)*vec2(1.778,1.);
+    // GL bottom-up UV to top-down camera rows, then horizontal mirror.
+    vec2 q=inverted?uv:1.-uv, p=(q-.5)*vec2(1.778,1.);
     float r=length(p);
     float motion=smoothstep(.06,.29,abs(texture(history,q).r-texture(luma,q).r));
     if(mode==0) q.y=.5+(q.y-.5)*.61;

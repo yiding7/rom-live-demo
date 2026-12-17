@@ -1,6 +1,6 @@
 # XEO 游戏机演示 0.2.0
 
-本次交付适用于 Orange Pi 5B（RK3588S、Android 12、arm64-v8a）、横屏 1920×1080 和倒装 USB 摄像头。打开 **XEO** 进入全屏大厅，原生 Launcher3 继续负责系统 Home。系统启动页保留 Android 默认行为，随后显示黑底、粒子和 XEO 标志。大厅和仓库内的自研游戏使用 2.2 秒片头，X 先加速再减速转两圈。
+本次交付适用于 Orange Pi 5B（RK3588S、Android 12、arm64-v8a）、横屏 1920×1080 和USB 摄像头（[当前安装方向](#相机安装方向)）。打开 **XEO** 进入全屏大厅，原生 Launcher3 继续负责系统 Home。系统启动页保留 Android 默认行为，随后显示黑底、粒子和 XEO 标志。大厅和仓库内的自研游戏使用 2.2 秒片头，X 先加速再减速转两圈。
 
 ## 安装和启动
 
@@ -20,6 +20,8 @@
 | xeo-coast-rally.apk | com.xeo.games.coastrally | Sports 分类，单人网球对战电脑，保留创作者原签名 |
 | xeo-pulse-punch.apk | com.xeo.games.pulsepunch | Sports 和 Action 分类，单人节奏拳击，保留创作者原签名 |
 | xeo-angry-me.apk | com.xeo.games.angryme | Action 和 Party 分类，单人扇翼飞行，支持按键模式 |
+| xeo-bag-dodge.apk | com.xeo.games.bagdodge | Sports 分类，单人闪避沙包 |
+| xeo-wind-whisper.apk | com.xeo.games.windwhisper | Sports 和 Action 分类，单人体感射箭 |
 
 在仓库的 build 目录或演示包解压目录执行。下列命令适用于仅连接一台 USB 板的环境，多台时把 `-d` 换成 `-s 序列号`。首次通过 Android 界面安装时，在进入玩法后允许使用摄像头。带 `-g` 的调试安装命令会授予相机权限。Radio Fit 首次使用时在板端确认授权。
 
@@ -39,10 +41,12 @@ adb -d install --no-incremental -r xeo-fruit-rush.apk
 adb -d install --no-incremental -r xeo-coast-rally.apk
 adb -d install --no-incremental -r xeo-pulse-punch.apk
 adb -d install --no-incremental -r xeo-angry-me.apk
+adb -d install --no-incremental -r xeo-bag-dodge.apk
+adb -d install --no-incremental -r -g xeo-wind-whisper.apk
 adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 ```
 
-每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。十三款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
+每个 APK 都能单独覆盖安装或卸载。请保留本地调试签名以便后续更新。十五款游戏固定显示封面，缺少对应包时显示 **Coming Soon**，安装后恢复 **Play**。构建时已把所需库打进游戏，无需另装 Debug 或 AAR。
 
 ## 本版变化
 
@@ -59,7 +63,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 
 ## 游戏知识产权归属
 
-| 游戏 | 知识产权归属 | 创作者原包 |
+| 游戏 | 知识产权归属 | 原包或源码 |
 | --- | --- | --- |
 | Float Friends | Simon Wei | [0.2.0](../games/float-friends/xeo-float-friends.apk) |
 | Everything Drums | Yong Liu | [0.2.0](../games/everything-drums/xeo-everything-drums.apk) |
@@ -70,14 +74,37 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 | Coast Rally | Camilla Xue | [0.2.0](../games/coast-rally/xeo-coast-rally.apk) |
 | Pulse Punch | Aldis Kong | [0.2.0](../games/pulse-punch/xeo-pulse-punch.apk) |
 | Angry Me | William Wang | [0.2.0](../games/angry-me/xeo-angry-me.apk) |
+| Bag Dodge | Leo Yan | [0.2.0](../games/bag-dodge/xeo-bag-dodge.apk) |
+| Wind Whisper | Oscar Xu | [0.2.0 源码](../games/wind-whisper/java/WindWhisperGame.java) |
 
-大厅卡片的署名来自 [games/catalog.json](../games/catalog.json) 的 `rightsHolder`。九款原 APK 的签名和内容保持不变，封面取自各自原包。对外发布或分发改编版前需向相应权利人确认授权。
+大厅卡片的署名来自 [games/catalog.json](../games/catalog.json) 的 `rightsHolder`。十款原 APK 的签名和内容保持不变，封面取自各自原包。对外发布或分发改编版前需向相应权利人确认授权。
+
+## 相机安装方向
+
+2026-12-17 摄像头相对前一次安装转了 180°。外接 DCXIN Camera 的 HAL 仍报 90°。Debug 预览抵消 HAL 旋转，默认关闭「倒装补偿」。游戏统一按正立 YUV 输入，只有显示层做水平镜像。Prism Party 的着色器、运动分区和跟踪输入同步切换。SDK 0.3.0 AAR 没有改动。
+
+同一块 Orange Pi 通过无线 ADB，先后用 Debug 启动参数 `--ez inverted true`、`--ez inverted false` 各采集约 7 秒。旧方向五次逐秒抽样的有效关节总数为 3、2、1、0、1，新方向为 30、26、30、30、33，预览约 60 FPS。新方向检测到 3～4 人，以上为所有检测结果合计。两轮均未进入 READY，不能作为单人全身关节有效率或动作准确率。现场只读数值，未导出相机画面。后续板端记录显示 Angry Me 板端版打开并释放相机，Bag Dodge LIVE 以 `inverted=false` 启动 RKNN，取景绘制为 320×180。17:02:06，系统报告外接相机服务 external/0-4 退出，Bag Dodge 收到相机错误 4。同秒设备重新枚举，17:02:17 系统相机再次连接。服务退出原因和长时间稳定性待查。
+
+**按当前板端方向安装**时使用下列组合。原包仍保留提交时的方向。Launcher 在同一卡片优先选择本地适配版本。Half Duel 的独立双人相机使用固定原包中 `inverted` 偏好的新默认值，构建时校验原包摘要和唯一指令。Angry Me 由仓库源码编译。两款使用单独的 `.board` 包名和数据目录，系统桌面直接打开原包仍沿用原方向。
+
+```sh
+./shared/build.sh
+./shared/build.sh all --tracked
+./shared/build.sh all --board
+adb -d install --no-incremental -r build/xeo-launcher.apk
+for id in prism-party strike-club hoop-rush x-dash wind-whisper; do
+    adb -d install --no-incremental -r "build/xeo-$id.apk"
+done
+for apk in build/tracked/xeo-*-tracked.apk build/board/xeo-*-board.apk; do
+    adb -d install --no-incremental -r "$apk"
+done
+```
 
 ## 本地头像版
 
-Prism Party、Strike Club、Hoop Rush 和 X Dash 的常规安装包直接提供主玩家追踪与头像。Everything Drums、Float Friends、Radio Fit、Fruit Rush、Coast Rally、Pulse Punch 和 Juggle Pop! 另有本地头像版。Half Duel 保留原作双人相机。Angry Me 使用自带的体感和头像拍摄功能。只装原版时，Launcher 仍能启动原版。两版并存时，Launcher 在同一卡片标注 **LIVE** 并优先打开头像版，系统桌面可分别打开。新包使用本地调试签名，独立保存数据、相机权限和偏好设置。
+Prism Party、Strike Club、Hoop Rush 和 X Dash 的常规安装包直接提供主玩家追踪与头像。Everything Drums、Float Friends、Radio Fit、Fruit Rush、Coast Rally、Pulse Punch、Bag Dodge 和 Juggle Pop! 另有本地头像版。Half Duel 保留原作双人相机。Angry Me 使用自带的体感和头像拍摄功能。只装原版时，Launcher 仍能启动原版。两版并存时，Launcher 在同一卡片标注 **LIVE** 并优先打开头像版，系统桌面可分别打开。新包使用本地调试签名，独立保存数据、相机权限和偏好设置。
 
-从仓库根目录构建。本机使用 Android Studio 内置的 dexlib2 和 Guava，可通过 `ANDROID_STUDIO_HOME` 指向安装包的 Contents 目录。脚本先核对原包哈希、签名、16 KB 对齐、启动入口和封面，再把作品特有的 Java 字节码和资源与当前 XEO 游戏外壳、固定 AAR 一起打包。其中 Juggle Pop! 使用下文列出的固定源码和原包资源，其他六款使用原包中的游戏代码。更新原包时须检查游戏接口，优先使用创作者提供的源码重新构建。
+从仓库根目录构建。本机使用 Android Studio 内置的 dexlib2 和 Guava，可通过 `ANDROID_STUDIO_HOME` 指向安装包的 Contents 目录。脚本先核对原包哈希、签名、16 KB 对齐、启动入口和封面，再把作品特有的 Java 字节码和资源与当前 XEO 游戏外壳、固定 AAR 一起打包。其中 Juggle Pop! 使用下文列出的固定源码和原包资源，其他七款使用原包中的游戏代码。更新原包时须检查游戏接口，优先使用创作者提供的源码重新构建。
 
 ```sh
 ./shared/build.sh
@@ -90,13 +117,28 @@ adb -d install --no-incremental -r build/tracked/xeo-juggle-pop-tracked.apk
 adb -d install --no-incremental -r build/tracked/xeo-fruit-rush-tracked.apk
 adb -d install --no-incremental -r build/tracked/xeo-coast-rally-tracked.apk
 adb -d install --no-incremental -r build/tracked/xeo-pulse-punch-tracked.apk
+adb -d install --no-incremental -r build/tracked/xeo-bag-dodge-tracked.apk
 ```
 
-七款本地头像版与三款自研运动游戏在找人和站立校准时先显示完整取景。让头和脚都入画，站在四个角标之间，站稳约一秒。就绪后默认切换到上半身小窗。短时遮挡先保留小窗最多 220 毫秒，持续丢失时恢复取景。图标模式关闭这两种图像。预览可能包含旁人，只留在板端内存。
+八款本地头像版与四款自研运动游戏在找人和站立校准时先显示完整取景。让头和脚都入画，站在四个角标之间，站稳约一秒。就绪后默认切换到上半身小窗。短时遮挡先保留小窗最多 220 毫秒，持续丢失时恢复取景。图标模式关闭这两种图像。预览可能包含旁人，只留在板端内存。
 
 首页按 Menu 或点 **View** 切换上半身、头图和图标。Prism Party 已显示完整镜像，保留 **Live portrait** 开关。小窗只跟随当前主玩家，位置条按镜像方向标记所在位置。锁定超时后回到中央，举右手齐肩 1 秒或按 OK 确认，再按游戏自己的提示继续。头像仅保留在板端内存。Radio Fit 保留原作的联网权限和明文 HTTP 设置，头像接入适用于 RK3588S 的外接 USB 摄像头路径。独立的手机前置相机模式未改动。
 
-## 十三款游戏
+## 十五款游戏
+
+### Bag Dodge
+
+在 All Games 或 Sports 打开 **Bag Dodge**。站在画面中央，右手举至肩高保持一秒，左右移动躲避沙包。Leo Yan 提供的 0.2.0 原签名包和封面保存在仓库，大厅在当前板子上打开 `com.xeo.games.bagdodge.tracked`。
+
+### Wind Whisper
+
+**《风语者·关山》**（© Oscar Xu）在 All Games、Sports 和 Action 中显示为 Wind Whisper。入口为 `com.xeo.WindWhisperGame`，构建用 `./shared/build.sh wind-whisper`。选择弓种（左右或数字键 1～4）、磅数（点击磅数或按加减键），可直接开始，或点「配置箭袋」选择预设和调整配比。预设空位用靶头补齐。
+
+- **体感**。全身入镜站定，右手举至肩高一秒加入。双手在胸前靠近搭箭，向两侧拉开，转头左右瞄准、左手控制高低，右手向内快速回收撒放。举高右手切换箭头。每次射击或遮挡后重新合手。SDK 只提供二维关节，游戏用肩宽估算拉距，无法直接测量米数和手指松弦。
+- **鼠标或触屏**。在目标上按住并向下拖约 200 像素拉满，松开发射。滚轮或点右下切换箭头。此模式不启动相机。
+- **守关**。靶场三箭后，举右手一秒、按 OK 或点击过场继续。风谷每波 20 秒，宽刃射疾行兽，破甲锥攻石甲兽。三波累计击杀至少六只过关。关山之主有 660 点生命，瞄准眼睛或胸口发光处，咆哮时用钝击或射中核心打断。城墙耗尽或箭袋打空则失败。出箭后按 Back 提前结算，再按 Back 回大厅。
+- **试玩范围**。本版实现四把弓各三档磅数、四种箭头和自动幕间补给，按设定公式处理破甲和伤害。数值表与平衡清单有冲突，例如 70 磅清弓配靶头满弓破甲值为 54，仍可穿透护甲 50。保留公式结果，未强制特定装备。只记录本机最高分。暂未提供索箭位移、独立试拉、幕间换弓或完整排行榜。
+
 
 ### Prism Party
 
@@ -215,7 +257,7 @@ adb -d install --no-incremental -r build/tracked/xeo-pulse-punch-tracked.apk
 - [大厅](../launcher/java/Home.java)、[通用输入与动效](../shared/java/Shell.java)、[封面及生成提示词](../shared/covers/README.md)和[合成音效](../shared/audio/compose.py)独立维护。品牌标志取自提供的 XEO SVG，字体为 Outfit 和 Geist。
 - [派对相机](../games/prism-party/java/Mirror.java)处理 Camera2 和 OpenGL ES 3。[预览适配器](../sdk/preview/PreviewTracking.java) 在镜像流关闭 Image 前提交同帧像素，由 AAR 的 LivePose 与 MotionProcessor 处理。该适配器依赖固定版本的内部接口，仅随 Prism Party 编译。三款运动游戏通过[共有的运动游戏基类](../shared/sport/Sport.java)消费 [ROM Motion 0.3.0](../sdk/README.md) 公开回调。为节省运算，游戏关闭面部推理。SDK 由 Debug 0.8.0 单独验证。
 - [AAR 锁定文件](../sdk/rom-motion-0.3.0.sha256)记录本次联调包。若不同工具链或目录的 Debug 原生库导致重建哈希不同，优先复用已验证的 AAR。升级 SDK 时分开构建，核查差异、跑回归并单独更新锁定文件。
-- 测试前确保十三款游戏在大厅可用，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。
+- 测试前确保十五款游戏在大厅可用，关闭其他相机应用。三款运动游戏与对应仪器测试包需使用相同签名。run.sh 使用临时 instrumentation 包注入合成动作，在实际游戏场景里运行到结算，随后卸载测试包。
 - cycles.sh 加 `--menus` 时逐项检查启动入口、Back 返回和相机空闲状态。默认模式还会进入玩法并检查相机归属和释放，需要先在板上授权。执行中请勿操作手柄。filters.sh 从大厅启动 Free Play，检查 12 种效果和轮播开关的渲染日志。三个脚本均不保存现场图像。
 - 开发日志可用 `adb -d logcat -T 1 -s XeoParty XeoGL XeoGame RomLive` 查看。渲染帧率、跟踪帧率和玩家实际感受到的延迟需要分开评估。
 - 玩法方向参考 [Mirrorama](https://www.nexplayground.com/games/mirrorama) 和 [Bowling Strike](https://www.nexplayground.com/games/bowling-strike)。十瓶计分参照 [IBF 规则](https://bowling.sport/universal-playing-rules-chapter-2/)。本包用于本地演示，对外分发前需复核[模型和运行库许可](pose-v04.md)。

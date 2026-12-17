@@ -31,7 +31,7 @@ for ((i=1;i<=cycles;i++)); do
     # confirm its launch and return during the splash.
     sleep .8
     window=$(focus)
-    if [[ $mode != --menus || $window != *com.xeo.games.angryme/* ]]; then
+    if [[ $mode != --menus || $window != *com.xeo.games.angryme*/* ]]; then
         sleep 2.3
         window=$(focus)
     fi
@@ -43,12 +43,14 @@ for ((i=1;i<=cycles;i++)); do
         *com.xeo.games.everythingdrums/*|*com.xeo.games.everythingdrums.tracked/*) game=everythingdrums; next=radiofit ;;
         *com.xeo.games.radiofit/*|*com.xeo.games.radiofit.tracked/*) game=radiofit; next=floatfriends ;;
         *com.xeo.games.floatfriends/*|*com.xeo.games.floatfriends.tracked/*) game=floatfriends; next=halfduel ;;
-        *com.xeo.games.halfduel/*) game=halfduel; next=jugglepop ;;
+        *com.xeo.games.halfduel*/*) game=halfduel; next=jugglepop ;;
         *com.xeo.games.jugglepop/*|*com.xeo.games.jugglepop.tracked/*) game=jugglepop; next=fruitrush ;;
         *com.xeo.games.fruitrush/*|*com.xeo.games.fruitrush.tracked/*) game=fruitrush; next=coastrally ;;
         *com.xeo.games.coastrally/*|*com.xeo.games.coastrally.tracked/*) game=coastrally; next=pulsepunch ;;
         *com.xeo.games.pulsepunch/*|*com.xeo.games.pulsepunch.tracked/*) game=pulsepunch; next=angryme ;;
-        *com.xeo.games.angryme/*) game=angryme; next=prismparty ;;
+        *com.xeo.games.angryme*/*) game=angryme; next=bagdodge ;;
+        *com.xeo.games.bagdodge*/*) game=bagdodge; next=windwhisper ;;
+        *com.xeo.games.windwhisper/*) game=windwhisper; next=prismparty ;;
         *) echo "Unexpected game window $window"; exit 1 ;;
     esac
     [[ -z $last || $last == "$game" ]] || { echo "Expected $last, got $game"; exit 1; }
@@ -58,7 +60,7 @@ for ((i=1;i<=cycles;i++)); do
         sleep 1.8
         owner=$(client)
         [[ $owner == *"com.xeo.games.$game"* ]] || { echo "$i $game: camera unavailable ($owner)"; exit 1; }
-        if (( i<=13 )); then sleep 7; fi
+        if (( i<=15 )); then sleep 7; fi
     fi
     board shell input keyevent 4
     sleep 1

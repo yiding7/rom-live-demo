@@ -52,7 +52,7 @@ public final class Home extends Shell {
     private boolean registered(String name){
         for(int i=0;i<PACKAGES.length;i++){
             String pkg="com.xeo.games."+PACKAGES[i];
-            if(name.equals(pkg) || (TRACKED[i] && name.equals(pkg+".tracked")))return true;
+            if(name.equals(pkg) || (TRACKED[i] && name.equals(pkg+".tracked")) || (BOARD[i] && name.equals(pkg+".board")))return true;
         }
         return false;
     }
@@ -62,7 +62,8 @@ public final class Home extends Shell {
         for(int i=0;i<games.length;i++) {
             String name="com.xeo.games."+PACKAGES[i];
             Intent live=TRACKED[i]?pm.getLaunchIntentForPackage(name+".tracked"):null;
-            games[i].launch=live!=null?live:pm.getLaunchIntentForPackage(name);
+            Intent board=BOARD[i]?pm.getLaunchIntentForPackage(name+".board"):null;
+            games[i].launch=board!=null?board:live!=null?live:pm.getLaunchIntentForPackage(name);
             games[i].tag=TAGS[i]+(live!=null?"    /    LIVE":"");
         }
         Intent q=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);

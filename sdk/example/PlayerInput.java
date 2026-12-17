@@ -21,7 +21,7 @@ public final class PlayerInput implements AutoCloseable {
 
     public PlayerInput(Context context,Game game) {
         this.game=game;
-        camera=MotionCamera.create(context,true,new Motion.Listener() {
+        camera=MotionCamera.create(context,false,new Motion.Listener() {
             @Override public void onTracking(Motion.State state,int playerId,String reason) {
                 recovery.onTracking(state,playerId);
                 if(!recovery.active())game.setActive(false);

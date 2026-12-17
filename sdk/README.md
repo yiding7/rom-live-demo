@@ -88,7 +88,7 @@ public final class MotionActivity extends Activity implements Motion.Listener {
         status.setTextSize(36);
         status.setText("Stand in the center");
         setContentView(status);
-        camera = MotionCamera.create(this, true,
+        camera = MotionCamera.create(this, false,
                 new Motion.Options(false, true, false), this);
         camera.setTargets(new Motion.Target("A", .68f, .38f, .075f));
         if (!allowed()) requestPermissions(new String[]{Manifest.permission.CAMERA}, 1);
@@ -151,7 +151,7 @@ public final class MotionActivity extends Activity implements Motion.Listener {
 在 Android **主线程**创建实例、调用所有方法并处理回调。同一时刻只让一个应用持有相机。切换到游戏前先暂停调试台的采集。
 
 - `MotionCamera.create(Context context, boolean inverted, Motion.Listener listener)` 使用 `new Motion.Options(false, false, false)`，保留 0.1 的五种基础动作和腕点触碰。
-- `MotionCamera.create(Context context, boolean inverted, Motion.Options options, Motion.Listener listener)` 在创建时选择功能。当前倒装镜头用 `inverted=true` 补偿 180°，正装用 `false`。此参数不控制镜像。
+- `MotionCamera.create(Context context, boolean inverted, Motion.Options options, Motion.Listener listener)` 在创建时选择功能。当前板端使用 `inverted=false`。若原始画面上下颠倒，用 `true` 补偿 180°。此参数不控制镜像。
 - `new Motion.Options(boolean face, boolean handArea, boolean sports)` 的三个同名字段均为只读。依次开启面部推理、手部区域触碰、运动事件。三者独立。运动游戏常用 `new Motion.Options(false, true, true)`，同时需要面部信号用 `new Motion.Options(true, true, true)`。更换选项时关闭旧实例再新建。
 
 - 2026-12-16 的 0.2.0 构建增加第四个参数 `portrait`。例如 `new Motion.Options(false, true, true, true)` 同时启用手部区域、运动事件和头像。原有三参数构造方法默认关闭图像。第四个参数也可传入 `Motion.PlayerView.UPPER_BODY`、`HEAD` 或 `OFF`，每帧至多生成一张小图。

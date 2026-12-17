@@ -39,3 +39,5 @@ fi
 "$JAVA_HOME/bin/javac" --release 11 -d build/tests games/x-dash/java/Run.java tests/RunTest.java
 "$JAVA_HOME/bin/java" -cp build/tests com.xeo.RunTest
 python3 -B tests/catalog_test.py
+"$JAVA_HOME/bin/javac" --release 11 -cp build/tests -d build/tests games/wind-whisper/java/{Archery,BowHands}.java tests/ArcheryTest.java
+"$JAVA_HOME/bin/java" -cp build/tests com.xeo.ArcheryTest

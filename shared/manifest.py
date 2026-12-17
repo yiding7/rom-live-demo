@@ -20,6 +20,8 @@ if home:
             print('static final String[] '+label+'={'+values+'};',file=java)
         variants=','.join(json.dumps(bool(g.get("trackedBuild"))) for g in games)
         print('static final boolean[] TRACKED={'+variants+'};',file=java)
+        board=','.join(json.dumps(bool(g.get("boardBuild"))) for g in games)
+        print('static final boolean[] BOARD={'+board+'};',file=java)
         holders=','.join(json.dumps(g.get("rightsHolder","")) for g in games)
         print('static final String[] HOLDERS={'+holders+'};',file=java)
         masks=[]
@@ -36,6 +38,10 @@ if home:
 else:
     game=next(g for g in games if g["id"]==app)
     pkg,title,cls='games.'+game["package"],game["name"],game["activity"]
+    if '--board' in sys.argv[3:]:
+        assert game.get("boardBuild")
+        pkg+=".board"
+        title+=" (Board)"
     if tracked:
         import subprocess, os, re
         tools=pathlib.Path(os.environ.get("ANDROID_HOME",pathlib.Path.home()/"Library/Android/sdk"))/"build-tools/37.0.0"

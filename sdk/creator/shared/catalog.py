@@ -19,7 +19,7 @@ def validate(games, covers=Path("shared/covers")):
                                ("name", r"[A-Za-z0-9][A-Za-z0-9 !'.-]{0,23}")):
             if not re.fullmatch(pattern, g[field]) or g[field].strip() != g[field]:
                 raise ValueError(f"Invalid {field}: {g[field]}")
-        if g["package"] in {"launcher","skydash","xdash","prismparty","hooprush","strikeclub","everythingdrums","radiofit","fruitrush","coastrally","pulsepunch","angryme"} or g["id"] in {"all","prism-party","strike-club","hoop-rush","sky-dash","x-dash","everything-drums","radio-fit","fruit-rush","coast-rally","pulse-punch","angry-me"} or g["icon"] != g["id"]+".jpg":
+        if g["package"] in {"launcher","skydash","xdash","prismparty","hooprush","strikeclub","everythingdrums","radiofit","fruitrush","coastrally","pulsepunch","angryme","bagdodge","windwhisper"} or g["id"] in {"all","prism-party","strike-club","hoop-rush","sky-dash","x-dash","everything-drums","radio-fit","fruit-rush","coast-rally","pulse-punch","angry-me","bag-dodge","wind-whisper"} or g["icon"] != g["id"]+".jpg":
             raise ValueError("Expected a unique game ID and <id>.jpg cover")
         if re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]",g["id"]):
             raise ValueError("Reserved Windows filename")

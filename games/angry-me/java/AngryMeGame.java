@@ -111,7 +111,7 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
             return;
         }
         try{
-            if(camera==null)camera=MotionCamera.create(this,true,new Motion.Options(false,true,true,true),this);
+            if(camera==null)camera=MotionCamera.create(this,Game.INVERTED_MOUNT,new Motion.Options(false,true,true,true),this);
             state=Motion.State.SEARCH;owner=0;lastPortrait=0;
             startedCamera=true;camera.start();
         }catch(RuntimeException ex){onError("open");}

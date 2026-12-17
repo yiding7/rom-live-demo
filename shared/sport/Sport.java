@@ -47,7 +47,7 @@ abstract class Sport extends Game implements Motion.Listener {
         createCamera();
     }
     private void createCamera(){
-        camera=MotionCamera.create(this,true,new Motion.Options(false,true,true,badge.view()),
+        camera=MotionCamera.create(this,INVERTED_MOUNT,new Motion.Options(false,true,true,badge.view()),
                 guest==null?this:guest,badge.enabled()?framing:null);
     }
     private void togglePhoto(){

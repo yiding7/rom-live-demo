@@ -10,6 +10,8 @@ import android.util.Log;
 
 /** Separate APK, shared permissions, navigation and lifecycle. */
 abstract class Game extends Shell {
+    // Current USB mount delivers upright YUV. Horizontal mirroring stays in the display layer.
+    static final boolean INVERTED_MOUNT=false;
     static final int MENU_SCREEN=0,LIVE=1,RESULT=2,ERROR=3;
     int screen,selection,exitChoice;
     String[] options;

@@ -11,6 +11,12 @@ for gid,category in (("fruit-rush","Action"),("coast-rally","Sports")):
     item=next(g for g in games if g["id"]==gid)
     assert item["rightsHolder"]=="Camilla Xue" and item["trackedBuild"] is True
     assert item["categories"]==[category] and item["players"]==item["simultaneousPlayers"]==1
+bag=next(g for g in games if g["id"]=="bag-dodge")
+assert bag["rightsHolder"]=="Leo Yan" and bag["trackedBuild"] and bag["categories"]==["Sports"]
+archery=next(g for g in games if g["id"]=="wind-whisper")
+assert archery["rightsHolder"]=="Oscar Xu"
+assert archery["categories"]==["Sports","Action"] and archery["activity"]=="WindWhisperGame"
+assert {g["id"] for g in games if g.get("boardBuild")}=={"angry-me","half-duel"}
 punch=next(g for g in games if g["id"]=="pulse-punch")
 assert punch["rightsHolder"]=="Aldis Kong" and punch["trackedBuild"] is True
 assert punch["categories"]==["Sports","Action"] and punch["players"]==punch["simultaneousPlayers"]==1
@@ -24,7 +30,7 @@ for gid,owner in expected.items():
 row=next(g for g in games if g["id"]=="float-friends")
 assert row["categories"]==["Party"] and row["players"]==row["simultaneousPlayers"]==1
 validate([dict(row,categories=["Action","Sports"])],None)
-for change in (dict(name="非英文"),dict(name=""),dict(rightsHolder=""),dict(rightsHolder=None),dict(trackedBuild=1),dict(icon="../out.jpg"),
+for change in (dict(name="非英文"),dict(name=""),dict(rightsHolder=""),dict(rightsHolder=None),dict(trackedBuild=1),dict(boardBuild=1),dict(boardBuild=True),dict(icon="../out.jpg"),
                dict(categories=["Adventure"]),dict(categories=["Party","Party"]),
                dict(categories=[]),dict(players=0),dict(simultaneousPlayers=5),
                dict(players=1,simultaneousPlayers=2),dict(players=True)):

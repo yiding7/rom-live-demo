@@ -30,10 +30,13 @@ def validate(games, covers=Path("shared/covers")):
         cats = g["categories"]
         if not isinstance(cats,list) or not cats or len(set(cats)) != len(cats) or not set(cats).issubset(CATEGORIES):
             raise ValueError(f"Choose one or more of {CATEGORIES}, without duplicates")
-        if type(g.get("trackedBuild",False)) is not bool:
-            raise ValueError("trackedBuild must be boolean")
-        if g.get("trackedBuild") and not all(g.get(k) for k in ("prebuiltSha256","rightsHolder")):
-            raise ValueError("Local tracked builds require a pinned original and a rights holder")
+        for flag in ("trackedBuild","boardBuild"):
+            if type(g.get(flag,False)) is not bool:
+                raise ValueError(f"{flag} must be boolean")
+        if g.get("trackedBuild") and g.get("boardBuild"):
+            raise ValueError("Choose a single preferred variant")
+        if (g.get("trackedBuild") or g.get("boardBuild")) and not all(g.get(k) for k in ("prebuiltSha256","rightsHolder")):
+            raise ValueError("Local variants require a pinned original and a rights holder")
         if "rightsHolder" in g and (not isinstance(g["rightsHolder"],str) or
                 not re.fullmatch(r"[^\x00-\x1f]{1,48}",g["rightsHolder"]) or not g["rightsHolder"].strip()):
             raise ValueError("Expected the game rights holder's name")
