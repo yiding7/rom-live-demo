@@ -14,7 +14,7 @@ for k in ("players","simultaneousPlayers","categories"):
 intent='<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>'
 extra='<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera.any" android:required="false"/><queries><package android:name="com.xeo.launcher"/></queries>'
 (out/'AndroidManifest.xml').write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
- package="com.xeo.{pkg}" android:versionCode="2" android:versionName="0.2.0">
+ package="com.xeo.{pkg}" android:versionCode="3" android:versionName="0.3.0">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
  {extra}
  <application android:icon="@drawable/icon" android:label="{title}" android:theme="@style/Xeo"

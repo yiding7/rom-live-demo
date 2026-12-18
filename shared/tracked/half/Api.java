@@ -3,11 +3,25 @@ package com.xeo;
 import dev.romlive.motion.Motion.Frame;
 import android.graphics.Canvas;
 
-// Compile-time declarations for the SHA-pinned Half Duel APK. Never include these in either dex.
-final class HalfDuelGame {
+// Compile-time declarations for the SHA-pinned Half Duel APK. Only the
+// back() override is linked into the real activity, never these classes.
+class Game {
+    native void back();
+    native void close();
+    native int sound(String cue);
+}
+final class HalfDuelGame extends Game {
     Match match;
     long received;
     int screen;
+    @Override void back(){
+        if(screen==0){super.back();return;}
+        screen=0;
+        close();
+        sound("back");
+    }
+    android.graphics.Bitmap art;
+    native void cover(Canvas c,android.graphics.Bitmap image,float x,float y,float w,float h,float radius);
     native void drawLive(Canvas c);
     native void mirror(float x,float y,float width,float height);
     native void rect(Canvas c,float x,float y,float width,float height,float radius,int color);

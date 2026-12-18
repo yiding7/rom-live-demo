@@ -26,7 +26,7 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 
 ### Mac 与 Windows 共用发行包
 
-从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取发行包。macOS 和 Windows x64 共用以下文件。已有 Android 工程用 `sdk-0.3.0.zip`，希望直接制作游戏用 `creator-kit-0.2.0.zip`，创作包已包含 SDK。两个包都使用同一份 Android AAR。本次 0.3.0 构建的 AAR 哈希前缀为 `4374ca14`。旧版 `5a7dd5e4` 已支持找人预览，使用回合恢复需升级。旧包 `2dfba916` 已有上半身小窗，尚无找人预览。使用 `98285aab` 的项目可继续读取头图。接入上半身小窗时，Mac 和 Windows 都需同步更新 AAR 与校验文件。完整校验值见[锁定文件](rom-motion-0.3.0.sha256)。
+从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取发行包。macOS 和 Windows x64 共用以下文件。已有 Android 工程用 `sdk-0.3.0.zip`，希望直接制作游戏用 `creator-kit-0.3.0.zip`，创作包已包含 SDK。两个包都使用同一份 Android AAR。本次 0.3.0 构建的 AAR 哈希前缀为 `39911951`。此前的 `4374ca14` 支持回合恢复，取景为 320×180。旧版 `5a7dd5e4` 已支持找人预览，使用回合恢复需升级。旧包 `2dfba916` 已有上半身小窗，尚无找人预览。使用 `98285aab` 的项目可继续读取头图。接入上半身小窗时，Mac 和 Windows 都需同步更新 AAR 与校验文件。完整校验值见[锁定文件](rom-motion-0.3.0.sha256)。
 
 更新已有 Creator Kit 时，先在新目录解压，保留旧工程、自己的游戏代码、封面、目录条目和本地签名。两个发行包的文件名和解压目录均带版本号。根目录的 `VERSION.txt` 记录 SDK 版本和 AAR 的 SHA-256，创作包还会列出 Creator Kit 版本。
 
@@ -36,7 +36,7 @@ ROM Motion 将板端 USB 摄像头的画面转换成**一位主玩家的 17 个�
 
 ### Windows 开发机
 
-解压 `sdk-0.3.0.zip` 后，在 ROM-Motion-SDK-0.3.0 目录运行 `.\sdk\verify-game.cmd` 校验 AAR。另可运行 `.\sdk\verify-game.cmd example`，使用 JDK 21 和 Android SDK Platform 36.1 编译 PlayerInput。示例会读取 JAVA_HOME 和 ANDROID_HOME，也可使用 Android Studio 默认安装目录。Mac 与 Windows 开发机共用同一份预编译 AAR，游戏仍在 Android 板端运行。使用 `creator-kit-0.2.0.zip` 自助制作游戏时已附带 AAR。
+解压 `sdk-0.3.0.zip` 后，在 ROM-Motion-SDK-0.3.0 目录运行 `.\sdk\verify-game.cmd` 校验 AAR。另可运行 `.\sdk\verify-game.cmd example`，使用 JDK 21 和 Android SDK Platform 36.1 编译 PlayerInput。示例会读取 JAVA_HOME 和 ANDROID_HOME，也可使用 Android Studio 默认安装目录。Mac 与 Windows 开发机共用同一份预编译 AAR，游戏仍在 Android 板端运行。使用 `creator-kit-0.3.0.zip` 自助制作游戏时已附带 AAR。
 
 ### 添加依赖
 
@@ -223,7 +223,7 @@ if (turn.allows(event)) handleAction(event);
 
 ### 实时头像和离场
 
-找人预览独立于关节和动作。调用 `MotionCamera.create(context, inverted, options, listener, preview)` 可传入 `Motion.FramingPreview`，其他重载默认关闭。主线程在同帧动作处理完成后检查 `needed()`。仅在需要取景时返回 true，最多每秒 20 次通过 `onPreview(argb, width, height, timeNs)` 提供转正、去补边、未镜像的画面。720p 输入时为 320×180，未检测到人时也可显示。此回调不能用于加入、计时或得分。
+找人预览独立于关节和动作。调用 `MotionCamera.create(context, inverted, options, listener, preview)` 可传入 `Motion.FramingPreview`，其他重载默认关闭。主线程在同帧动作处理完成后检查 `needed()`。仅在需要取景时返回 true，最多每秒 20 次通过 `onPreview(argb, width, height, timeNs)` 提供转正、去补边、未镜像的画面。720p 输入可返回 1280×720，未检测到人时也可显示。刚恢复预览时，已在推理中的帧可能仍为 320×180。其他采集尺寸使用宽 320 的兼容预览。始终按回调宽高分配和复用位图。此回调不能用于加入、计时或得分。
 
 回调内用 `Bitmap.setPixels` 更新本地显示，返回后 SDK 清空复用数组。画面可能包含旁人，禁止保存和上传。游戏只做一次水平镜像，切换为头像、暂停、退出或断帧 250 毫秒时清空画面。XEO 图标模式只关闭头像。校准、加入和离场恢复时仍传预览回调。示例见 [FramingView](../shared/sport/FramingView.java)。
 
@@ -235,13 +235,14 @@ int[] pixels = new int[Motion.UpperBody.WIDTH * Motion.UpperBody.HEIGHT];
 // onFrame(frame) 内先核对当前席位和 playerId，再复制 frame.upperBody
 ```
 
-- 选择 `UPPER_BODY` 后，`frame.upperBody` 只在 READY 且裁剪可用时提供 192×144 的 ARGB 图像，`frame.portrait` 为空。用 `frame.upperBody.copyArgb(pixels)` 复制到复用数组。画面已转正且未镜像，显示时水平翻转一次。中心 `x`、`y` 按有效画面宽高归一化。
+- 选择 `UPPER_BODY` 后，`frame.upperBody` 只在 READY 且裁剪可用时提供图像，原接口输出 192×144 的 ARGB 像素，`frame.portrait` 为空。用 `frame.upperBody.copyArgb(pixels)` 复制到复用数组。画面已转正且未镜像，显示时水平翻转一次。中心 `x`、`y` 按有效画面宽高归一化。
 - 取景跟随双肩和髋部，手腕或肘部伸出时扩大，收手后平滑缩回。遮眼不会停止更新手臂画面。另一人的有效头部关键点进入窗口时该帧不返回图像。游戏应处理空值。初次锁定和校准仍需头脚入镜。
 - 选择 `HEAD` 等同于旧版第四个参数传 `true`。选择 `OFF` 时两项图像字段均为空。切换模式时先释放上一会话，清空缓存并重新创建相机。主玩家跟踪、动作和离场事件独立于图像模式。
 
-使用 [锁定文件](rom-motion-0.3.0.sha256) 对应的 AAR。2026-12-15 的 0.2.0 包未包含这组接口。SDK 复用推理输入缓冲，不再申请相机或运行面部模型。只有 READY 才可能收到头像。按当前锁定的原始检测和同帧双眼位置裁剪，双眼无效、越界或裁剪框中出现其他检测的头部关键点时，`frame.portrait` 为 `null`，可回退到图标。关闭功能也返回 `null`。
+使用 [锁定文件](rom-motion-0.3.0.sha256) 对应的 AAR。2026-12-15 的 0.2.0 包未包含这组接口。SDK 只打开一次相机。需要画面时，在关闭 Image 前把同帧 720p 的有效 Y、U、V 平面复制到自有缓冲池，最多五份，共约 6.6 MiB。取景和头像都不需要时停止复制。模型的 640×640 输入和坐标约定保持不变。只有 READY 才可能收到头像。按当前锁定的原始检测和同帧双眼位置裁剪，双眼无效、越界或裁剪框中出现其他检测的头部关键点时，`frame.portrait` 为 `null`，可回退到图标。关闭功能也返回 `null`。
 
-- `Motion.Portrait.SIZE` 为 64。以 `portrait.copyArgb(int[] dst)` 复制 4096 个按行排列的 ARGB 像素，可用 `bitmap.setPixels(dst, 0, 64, 0, 0, 64, 64)` 更新小图。来源为转正后 640×360 的有效区域，远距离清晰度受限。
+- `Motion.Portrait.SIZE` 为 64。以 `portrait.copyArgb(int[] dst)` 复制 4096 个按行排列的 ARGB 像素，可用 `bitmap.setPixels(dst, 0, 64, 0, 0, 64, 64)` 更新小图。720p 采集时从同一帧的原始像素裁剪。远距离人脸可用的像素仍受摄像头限制。
+- 高清小窗使用 `pixelWidth` 和 `pixelHeight` 读取实际宽高，按两者乘积分配可复用的 `int[]`，调用 `copyDetailArgb(dst)`。720p 采集时头图为 128×128，上半身为 384×288。旧版 `copyArgb` 仍分别输出 64×64 和 192×144。显示尺寸可沿用原布局。
 - `portrait.x`、`portrait.y` 是未镜像的裁剪中心，范围 0～1。所属帧的 `playerId` 和 `timeNs` 同时标识图像和骨骼。位置条可用双髋 11、12 的平均 x，镜像时取 `1 - x`，头像也仅水平翻转一次。
 - 进入 HOLD 立即暂停输入与回合。XEO 游戏在同一锁定内遇到短暂缺图或头图模式下手臂遮脸时，只显示最近 600 ms 内的清晰头像。进入 HOLD 后最多延续 220 ms，换人、锁定释放、暂停或关闭时立即清空。显示缓冲不改变 SDK 回调或计分资格。锁定超时可能来自离场、遮挡、多人靠近或采集停顿，不能据此断言玩家已离开。收到 `onPlayerLost` 后等待重新校准和主动确认。不要将新 ID 自动归给原席位。
 - 游戏应提供图标选项。头像仅在板端内存中使用，禁用、暂停、换人或结束时丢弃帧并清空图像，不写盘、不上传。[Sport](../shared/sport/Sport.java) 和 [PlayerRecovery](java/PlayerRecovery.java) 展示了选项、回合绑定和重新确认。
@@ -437,9 +438,9 @@ targetRadius = radiusPx / H
 
 | 场景 | SDK 输出（像素） | 1440×810 逻辑画布 | 1920×1080 屏幕（像素） |
 | --- | --- | --- | --- |
-| 找人、校准，完成后收起 | `FramingPreview` 320×180（720p 输入） | 384×216 | 512×288 |
-| 确认动作、局内跟随 | `UPPER_BODY` 192×144 | 216×162 | 288×216 |
-| 只需核对席位 | `HEAD` 64×64 | 72×72 | 96×96 |
+| 找人、校准，完成后收起 | `FramingPreview` 最高 1280×720 | 384×216 | 512×288 |
+| 确认动作、局内跟随 | `UPPER_BODY` 最高 384×288 | 216×162 | 288×216 |
+| 只需核对席位 | `HEAD` 最高 128×128 | 72×72 | 96×96 |
 
 **给玩法留出空间。** 优先把小窗和编号放在侧栏或空角。1080p 下，上半身画面建议不超过 320×240，其他分辨率等比缩放。检查角色移动、球路、目标刷新、按钮和触碰热区的完整范围。若有重叠，先移位，再缩小或收起。
 
@@ -449,7 +450,7 @@ targetRadius = radiusPx / H
 
 ### 构建与版本
 
-当前联调组合为 ROM Motion SDK 0.3.0、ROM Live Debug 0.9.0、XEO Launcher 0.2.0，独立编号。Strike Club、Hoop Rush 和 X Dash 使用同一份 AAR。Debug 额外使用内部接口显示预览和诊断数据，游戏只依赖公开的 `MotionCamera`、`Motion`、`PlayerRecovery` 及其嵌套类型。内部验证版尚未承诺跨版本二进制兼容。
+当前联调组合为 ROM Motion SDK 0.3.0、ROM Live Debug 0.9.1、XEO Launcher 0.3.0，独立编号。Strike Club、Hoop Rush 和 X Dash 使用同一份 AAR。Debug 额外使用内部接口显示预览和诊断数据，游戏只依赖公开的 `MotionCamera`、`Motion`、`PlayerRecovery` 及其嵌套类型。内部验证版尚未承诺跨版本二进制兼容。
 
 在 ROM Live 仓库根目录执行以下命令。已有验收包时直接校验。[构建脚本](build.sh)需要 Android SDK、NDK 和 CMake，详见[仓库构建说明](../README.md#构建和安装)。仅在维护 SDK 或缺少产物时重建，修改共享源码后需显式重建。
 
@@ -458,9 +459,9 @@ targetRadius = radiusPx / H
 ./tests/run.sh          # 主机合成动作、跟踪和几何等回归
 ```
 
-当前 [SHA-256 锁定值](rom-motion-0.3.0.sha256) 为 `4374ca14323f5860fb16c01ed40bd0448c9895f47e22c7ffd30f3de81d7cbba7`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
+当前 [SHA-256 锁定值](rom-motion-0.3.0.sha256) 为 `39911951c6e5bb3ea3d1bcd3d14a0d0561545917dccd81f9b160d1677d9f79d9`。重新打包可能改变校验值。保留已验收副本，SDK 变更单独运行 `./sdk/build.sh` 并回归，通过后再更新游戏依赖与校验值。
 
-### 在 Debug 0.9.0 复查恢复
+### 在 Debug 0.9.1 复查恢复
 
 打开「恢复」，先用找人取景确认头脚入画，再切换上半身或头图。短时遮挡后查看自动恢复、首帧标记与拦截动作。超时后检查换锁编号，举右手 1 秒或按「确认返回」。自动恢复率只计算已经结束的中断，平均时间只计算自动恢复。日志标签为 `RomRecovery`。换锁只说明跟踪 ID 发生变化。
 

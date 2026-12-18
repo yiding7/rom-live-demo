@@ -3,7 +3,9 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "firmware/xeo-eye"))
-from bridge import HOME, Relay
+from bridge import HOME, GAMES, Relay
+
+assert {"com.xeo.games.supermeink", "com.xeo.games.superme.board"} <= GAMES
 
 sent = []
 relay = Relay(sent.append)

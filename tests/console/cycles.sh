@@ -2,7 +2,7 @@
 # Exercise the 1920x1080 USB board. Use --menus to skip cameras and runtime permissions.
 set -euo pipefail
 . "$(dirname "$0")/board.sh"
-cycles=${2:-20}
+cycles=${2:-23}
 mode=${3:-}
 [[ -z $mode || $mode == --menus ]] || exit 2
 [[ $cycles =~ ^[1-9][0-9]*$ ]] || exit 2
@@ -27,11 +27,14 @@ for ((i=1;i<=cycles;i++)); do
     board shell input keyevent 22
     sleep .4
     board shell input keyevent 23
-    # Angry Me starts capture as soon as its splash ends. For a menu check,
-    # confirm its launch and return during the splash.
+    # These games start capture automatically. Exit during the splash for --menus.
     sleep .8
     window=$(focus)
-    if [[ $mode != --menus || $window != *com.xeo.games.angryme*/* ]]; then
+    auto=false
+    case "$window" in
+        *com.xeo.games.angryme*/*|*com.xeo.games.superme*/*) auto=true ;;
+    esac
+    if [[ $mode != --menus || $auto == false ]]; then
         sleep 3.5
         window=$(focus)
     fi
@@ -50,26 +53,44 @@ for ((i=1;i<=cycles;i++)); do
         *com.xeo.games.pulsepunch/*|*com.xeo.games.pulsepunch.tracked/*) game=pulsepunch; next=angryme ;;
         *com.xeo.games.angryme*/*) game=angryme; next=bagdodge ;;
         *com.xeo.games.bagdodge*/*) game=bagdodge; next=windwhisper ;;
-        *com.xeo.games.windwhisper/*) game=windwhisper; next=prismparty ;;
+        *com.xeo.games.windwhisper/*) game=windwhisper; next=romblocks ;;
+        *com.xeo.games.romblocks/*) game=romblocks; next=fishgates ;;
+        *com.xeo.games.fishgates*/*) game=fishgates; next=superme ;;
+        *com.xeo.games.superme*/*) game=superme; next=beat ;;
+        *com.xeo.games.beat*/*) game=beat; next=drift ;;
+        *com.xeo.games.drift*/*) game=drift; next=freeze ;;
+        *com.xeo.games.freeze*/*) game=freeze; next=mochi ;;
+        *com.xeo.games.mochi*/*) game=mochi; next=skygull ;;
+        *com.xeo.games.skygull*/*) game=skygull; next=prismparty ;;
         *) echo "Unexpected game window $window"; exit 1 ;;
     esac
     [[ -z $last || $last == "$game" ]] || { echo "Expected $last, got $game"; exit 1; }
     last=$next
     if [[ $mode != --menus ]]; then
-        if [[ $game != angryme ]]; then board shell input keyevent 23; fi
+        if [[ $auto == false ]]; then board shell input keyevent 23; fi
         sleep 1.8
         owner=$(client)
         [[ $owner == *"com.xeo.games.$game"* ]] || { echo "$i $game: camera unavailable ($owner)"; exit 1; }
-        if (( i<=15 )); then sleep 7; fi
+        if (( i<=23 )); then sleep 7; fi
     fi
     board shell input keyevent 4
     sleep 1
+    if [[ $mode != --menus && $auto == false ]]; then
+        # The first Back must end the round without finishing the activity.
+        require_focus "com.xeo.games.$game"
+        owner=$(client)
+        [[ -z $owner ]] || { echo "$i $game: camera still active on menu ($owner)"; exit 1; }
+        board shell input keyevent 4
+        sleep 1
+    fi
     require_focus "$home"
     owner=$(client)
     [[ -z $owner ]] || { echo "$i $game: camera not released"; exit 1; }
     if [[ $mode == --menus ]]; then
         echo "$i PASS $window Back, Home, camera idle"
+    elif [[ $auto == true ]]; then
+        echo "$i PASS $game direct entry, Back to lobby, camera idle"
     else
-        echo "$i PASS $game camera acquired, Back, Home, released"
+        echo "$i PASS $game round, Back to menu, camera idle, Back to lobby"
     fi
 done

@@ -11,15 +11,17 @@ trap 'rm -rf "$OUT"' EXIT
 unzip -p build/rom-motion-0.3.0.aar classes.jar > "$OUT/sdk.jar"
 mkdir "$OUT/target" "$OUT/classes"
 javac --release 11 -classpath "$JAR:$OUT/sdk.jar" -d "$OUT/target" shared/{java,game,sport}/*.java
-javac --release 11 -classpath "$JAR:$OUT/sdk.jar:$OUT/target" -d "$OUT/classes" tests/console/Check.java
+javac --release 11 -classpath "$JAR:$OUT/sdk.jar:$OUT/target" -d "$OUT/classes" tests/console/{Check,DetailCheck}.java
 jar cf "$OUT/test.jar" -C "$OUT/classes" .
 "$TOOLS/d8" --lib "$JAR" --classpath "$OUT/target" --classpath "$OUT/sdk.jar" --min-api 29 --output "$OUT" "$OUT/test.jar"
-for game in strikeclub hooprush skydash jugglepop.tracked; do
+for game in strikeclub hooprush skydash jugglepop.tracked superme.board; do
+entry=com.xeo.Check
+if [ "$game" = superme.board ]; then entry=dev.romlive.debug.DetailCheck; fi
 cat > "$OUT/AndroidManifest.xml" <<EOF
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.xeo.check.$game">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
  <application android:testOnly="true" android:label="XEO Simulator Test"/>
- <instrumentation android:name="com.xeo.Check" android:targetPackage="com.xeo.games.$game"/>
+ <instrumentation android:name="$entry" android:targetPackage="com.xeo.games.$game"/>
 </manifest>
 EOF
 "$TOOLS/aapt2" link -I "$JAR" --manifest "$OUT/AndroidManifest.xml" -o "$OUT/$game.apk"

@@ -42,10 +42,10 @@ abstract class Sport extends Game implements Motion.Listener {
         gl.setRenderer(arena);
         gl.setRenderMode(android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         // The original Creator Kit activities can override every callback without calling super.
-        if(getPackageName().endsWith(".tracked")){
+        if(getPackageName().endsWith(".tracked"))
             guest=new PlayerSession(this,badge);
+        if(guest!=null || getPackageName().endsWith(".board"))
             join=new JoinPreview(this);
-        }
         if((playerBadge || guest!=null) && getPreferences(0).getBoolean("photo",true))
             badge.setView(getPreferences(0).getBoolean("upperBody",true)?UPPER_BODY:HEAD);
         createCamera();
@@ -65,11 +65,15 @@ abstract class Sport extends Game implements Motion.Listener {
             PositionGuide g=guest==null?guide:guest.guide;
             g.update(visible,now);
             if(needsFraming()){
-                boolean calibrating=(guest==null?tracking:guest.state())==Motion.State.CALIBRATING;
-                String help=visible?(joining()?"Follow the gesture on screen":"Raise your right hand or press OK"):
-                        calibrating?"Stand straight and hold still":"Stand in the center of the frame";
-                if(!g.waiting() || g.warning(now) || calibrating)framing.draw(c,help,g.paused(now));
-                if(!g.paused(now))FramingView.banner(this,c,g.cue(now));
+                Motion.State state=guest==null?tracking:guest.state();
+                boolean calibrating=state==Motion.State.CALIBRATING;
+                String cue=g.cue(now);
+                String help=visible?(joining()?"Follow the on-screen gesture":"Raise right hand or press OK"):
+                        calibrating?"Stand still to calibrate":"Stand inside the frame";
+                if(!g.waiting() || g.warning(now) || calibrating){
+                    boolean paused=g.paused(now);
+                    framing.draw(c,cue!=null && !paused?cue:help,paused,FramingView.accent(state,cue));
+                }
                 return;
             }
             FramingView.banner(this,c,g.cue(now));

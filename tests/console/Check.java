@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.util.Log;
+import android.view.KeyEvent;
 import dev.romlive.motion.Motion;
 import java.util.concurrent.FutureTask;
 
@@ -14,6 +15,13 @@ public final class Check extends Instrumentation {
     private String type;
     @Override public void onCreate(Bundle args){super.onCreate(args);type=args.getString("game");start();}
     private void check(boolean ok,String what){if(!ok)throw new AssertionError(what);}
+    private void checkResultBack(Game game){
+        int selected=game.selection;
+        game.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BACK));
+        game.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_BACK));
+        check(game.screen==Game.MENU_SCREEN && !game.isFinishing(),"Back skipped game menu");
+        check(!game.running && game.selection==selected,"menu retained round or lost selection");
+    }
     private static Motion.Event event(Motion.Action action){
         return new Motion.Event(action,Motion.Hand.RIGHT,null,1,SystemClock.elapsedRealtimeNanos(),1,
                 .47f,.45f,0,.52f);
@@ -39,19 +47,36 @@ public final class Check extends Instrumentation {
         if(game instanceof Sport){
             FramingView preview=new FramingView(game,((Sport)game)::needsFraming);
             check(!preview.needed(),"menu must not request camera frames");
-            Bitmap frame=Bitmap.createBitmap(480,810,Bitmap.Config.ARGB_8888);
+            Bitmap frame=Bitmap.createBitmap(1440,810,Bitmap.Config.ARGB_8888);
             Canvas target=new Canvas(frame);
+            final int base=0xff69708a;
+            frame.eraseColor(base);
             preview.onPreview(pixels,w,h,SystemClock.elapsedRealtimeNanos());
-            preview.draw(target,"Stand in the center",false);
-            check(frame.getPixel(110,632)==0xffff0000 && frame.getPixel(363,632)==0xff00ff00,"preview mirror");
+            preview.draw(target,"Stand inside the frame",false,StanceFrame.SEARCH);
+            check(frame.getPixel(195,620)==0xffff0000 && frame.getPixel(261,620)==0xff00ff00,"preview mirror");
+            check(frame.getPixel(720,405)==base,"game background covered");
+            check(frame.getPixel(100,620)!=0xffff0000 && frame.getPixel(100,620)!=base,"outside matte");
+            check(frame.getPixel(175,525)==StanceFrame.SEARCH,"search bracket");
+            frame.eraseColor(base);
+            preview.onPreview(pixels,w,h,SystemClock.elapsedRealtimeNanos());
+            preview.draw(target,"Stand inside the frame",true,StanceFrame.ALIGN);
+            check(frame.getPixel(680,416)==0xffff0000 && frame.getPixel(760,416)==0xff00ff00,"pause mirror");
+            int backdrop=frame.getPixel(30,30);
+            check(backdrop!=base && backdrop!=0xff120e2b,"pause preserves dim game");
             preview.clear();
             frame.eraseColor(0);
-            preview.draw(target,"Stand in the center",false);
-            check(frame.getPixel(110,632)!=0xff0000ff,"preview not cleared");
+            preview.draw(target,"Stand inside the frame",false,StanceFrame.SEARCH);
+            check(frame.getPixel(195,620)!=0xffff0000,"preview not cleared");
             preview.onPreview(pixels,w,h,SystemClock.elapsedRealtimeNanos()-300_000_000L);
             frame.eraseColor(0);
-            preview.draw(target,"Stand in the center",false);
-            check(frame.getPixel(110,632)!=0xff0000ff,"stale preview");
+            preview.draw(target,"Stand inside the frame",false,StanceFrame.SEARCH);
+            check(frame.getPixel(195,620)!=0xffff0000,"stale preview");
+            frame.eraseColor(base);
+            StanceFrame.draw(target,544,426,352,396,StanceFrame.READY);
+            StanceFrame.draw(target,896,426,352,396,StanceFrame.ALIGN);
+            check(frame.getPixel(440,252)==StanceFrame.READY && frame.getPixel(790,252)==StanceFrame.ALIGN,
+                    "independent seat brackets");
+            check(frame.getPixel(544,426)==base && frame.getPixel(896,426)==base,"seat centers clear");
             frame.recycle();
         }
         Log.i("XeoCheck","PASS upper body mirror and owner change");
@@ -175,6 +200,7 @@ public final class Check extends Instrumentation {
                         if(bowling)check(shots>=40 && shots<=84 && game.scores[0]<=300,"rolls "+shots);
                     }
                     check(game.screen==Game.RESULT,"did not finish "+type);
+                    checkResultBack(game);
                     return "PASS "+type+" releases="+shots+" "+game.summary+" "+game.detail;
                 }
             });

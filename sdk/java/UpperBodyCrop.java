@@ -12,7 +12,7 @@ final class UpperBodyCrop {
 
     void reset(){last=-1;}
 
-    UpperBody sample(ByteBuffer rgb,float[] data,PlayerTracker tracker,int rows,long now){
+    UpperBody sample(ByteBuffer rgb,float[] data,PlayerTracker tracker,int rows,long now,DisplayFrame display){
         int p=tracker.offset,top=(640-rows)/2;
         if(p<0 || tracker.state!=PlayerTracker.State.READY || tracker.baseline==null)return null;
         float[] d=tracker.filtered;
@@ -40,6 +40,11 @@ final class UpperBodyCrop {
         y=Math.max(top+height/2,Math.min(top+rows-height/2,y));
         if(HeadCrop.otherHead(data,p,rows,x,y,w/2,height/2))return null;
 
+        if(display!=null){
+            int[] argb=new int[4*WIDTH*HEIGHT];
+            display.crop(x-w/2,y-height/2-top,w,height,argb,2*WIDTH,2*HEIGHT);
+            return new UpperBody(x/640,(y-top)/rows,argb);
+        }
         int[] argb=new int[WIDTH*HEIGHT];
         for(int i=0;i<WIDTH;i++)columns[i]=3*(int)(x-w/2+(i+.5f)*w/WIDTH);
         for(int j=0,k=0;j<HEIGHT;j++){

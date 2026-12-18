@@ -21,6 +21,8 @@ for game in json.loads((root / "games/catalog.json").read_text()):
     GAMES.add(package)
     if game.get("trackedBuild"):
         GAMES.add(package+".tracked")
+    if game.get("boardBuild"):
+        GAMES.add("com.xeo.games."+game.get("boardPackage", game["package"])+".board")
 
 
 class Relay:

@@ -84,30 +84,49 @@ public final class Motion {
         }
     }
 
+    // Keep the original copy contract even for games with inlined 0.3.0 dimensions.
+    private static void copyStandard(int[] pixels,int[] dst,int w,int h){
+        if(pixels.length==w*h)System.arraycopy(pixels,0,dst,0,w*h);
+        else for(int j=0,k=0;j<h;j++)for(int i=0;i<w;i++)
+            dst[k++]=pixels[(2*j+1)*2*w+2*i+1];
+    }
+
     /** Upright unmirrored head crop. Its containing Frame supplies the ID and timestamp. */
     public static final class Portrait {
         public static final int SIZE=64;
         public final float x,y;
+        public final int pixelWidth,pixelHeight;
         private final int[] pixels;
-        /** Takes ownership of a fresh ARGB array. */
+        /** Takes ownership of standard or double-resolution ARGB pixels. */
         public Portrait(float x,float y,int[] argb){
-            if(argb.length!=SIZE*SIZE)throw new IllegalArgumentException("Portrait size");
+            int scale=argb.length==SIZE*SIZE?1:2;
+            pixelWidth=SIZE*scale;
+            pixelHeight=SIZE*scale;
+            if(argb.length!=pixelWidth*pixelHeight)throw new IllegalArgumentException("Portrait size");
             this.x=x;this.y=y;pixels=argb;
         }
-        public void copyArgb(int[] dst){System.arraycopy(pixels,0,dst,0,pixels.length);}
+        public void copyArgb(int[] dst){copyStandard(pixels,dst,SIZE,SIZE);}
+        /** Copies pixelWidth * pixelHeight pixels without downsampling. */
+        public void copyDetailArgb(int[] dst){System.arraycopy(pixels,0,dst,0,pixels.length);}
     }
 
     /** Upright unmirrored shoulder/hip-anchored view. The center is normalized to the active image. */
     public static final class UpperBody {
         public static final int WIDTH=192,HEIGHT=144;
         public final float x,y;
+        public final int pixelWidth,pixelHeight;
         private final int[] pixels;
-        /** Takes ownership of a fresh ARGB array. */
+        /** Takes ownership of standard or double-resolution ARGB pixels. */
         public UpperBody(float x,float y,int[] argb){
-            if(argb.length!=WIDTH*HEIGHT)throw new IllegalArgumentException("Upper body size");
+            int scale=argb.length==WIDTH*HEIGHT?1:2;
+            pixelWidth=WIDTH*scale;
+            pixelHeight=HEIGHT*scale;
+            if(argb.length!=pixelWidth*pixelHeight)throw new IllegalArgumentException("Upper body size");
             this.x=x;this.y=y;pixels=argb;
         }
-        public void copyArgb(int[] dst){System.arraycopy(pixels,0,dst,0,pixels.length);}
+        public void copyArgb(int[] dst){copyStandard(pixels,dst,WIDTH,HEIGHT);}
+        /** Copies pixelWidth * pixelHeight pixels without downsampling. */
+        public void copyDetailArgb(int[] dst){System.arraycopy(pixels,0,dst,0,pixels.length);}
     }
 
     /** Immutable COCO-17 snapshot. Hidden joints have NaN coordinates and zero confidence. */

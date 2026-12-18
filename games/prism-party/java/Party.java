@@ -22,12 +22,17 @@ public final class Party extends Game implements Motion.Listener {
             if(selection==0)return;
             PositionGuide guide=session.guide;
             guide.update(session.visible(),now);
-            if(guide.paused(now)){
-                rect(c,0,0,1440,810,0,0x88120e2b);
-                text(c,"Game paused",720,92,47,WHITE);
-                text(c,"Return to the center of the camera view",720,720,32,WHITE);
-            }else if(!session.ready() && !guide.waiting())FramingView.banner(this,c,session.prompt());
-            else FramingView.banner(this,c,guide.cue(now));
+            if(!session.ready() && (!guide.waiting() || guide.warning(now) || session.state()==Motion.State.CALIBRATING)){
+                boolean paused=guide.paused(now);
+                if(paused)rect(c,0,0,1440,810,0,0x66120e2b);
+                String cue=guide.cue(now);
+                // The GL mirror already fills the scene. Keep the score and menu accessible.
+                StanceFrame.draw(c,720,405,1440,676,FramingView.accent(session.state(),cue));
+                if(paused){
+                    pill(c,"Game paused",720,58,284,false);
+                    pill(c,"Return to the center of the frame",720,757,555,false);
+                }else pill(c,cue!=null?cue:session.prompt(),720,58,520,false);
+            }else FramingView.banner(this,c,guide.cue(now));
         }
     }
     @Override void key(int k){
@@ -87,7 +92,7 @@ public final class Party extends Game implements Motion.Listener {
         filter=Math.floorMod(filter+d,filters.length);mirror.mode=filter;shuffleTime=0;sound("move");
     }
     @Override void liveTap(float x,float y){
-        if(y>714 && x<250){close();screen=MENU_SCREEN;return;}
+        if(y>714 && x<250){back();return;}
         if(selection==0)liveKey(x>1080?OK:x<720?LEFT:RIGHT);
     }
     private boolean touched(float x,float y,float r){

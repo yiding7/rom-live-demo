@@ -3,11 +3,11 @@ import sys,pathlib,xml.etree.ElementTree as ET
 out=pathlib.Path(sys.argv[1])
 app=sys.argv[2]
 import json, shutil
-from catalog import read_games, CATEGORIES
+from catalog import read_games, board_package, CATEGORIES
 games=read_games()
 home=app=='launcher'
 tracked='--tracked' in sys.argv[3:]
-version,code='0.2.0',2
+version,code='0.3.0',3
 network=''
 meta=''
 if home:
@@ -20,8 +20,8 @@ if home:
             print('static final String[] '+label+'={'+values+'};',file=java)
         variants=','.join(json.dumps(bool(g.get("trackedBuild"))) for g in games)
         print('static final boolean[] TRACKED={'+variants+'};',file=java)
-        board=','.join(json.dumps(bool(g.get("boardBuild"))) for g in games)
-        print('static final boolean[] BOARD={'+board+'};',file=java)
+        board=','.join(json.dumps(board_package(g) if g.get("boardBuild") else None) for g in games)
+        print('static final String[] BOARD_PACKAGES={'+board+'};',file=java)
         holders=','.join(json.dumps(g.get("rightsHolder","")) for g in games)
         print('static final String[] HOLDERS={'+holders+'};',file=java)
         masks=[]
@@ -40,16 +40,16 @@ else:
     pkg,title,cls='games.'+game["package"],game["name"],game["activity"]
     if '--board' in sys.argv[3:]:
         assert game.get("boardBuild")
-        pkg+=".board"
+        pkg=board_package(game).removeprefix("com.xeo.")
         title+=" (Board)"
+        if app=="super-me":
+            version,code="0.3.1",4
     if tracked:
-        import subprocess, os, re
-        tools=pathlib.Path(os.environ.get("ANDROID_HOME",pathlib.Path.home()/"Library/Android/sdk"))/"build-tools/37.0.0"
-        original=pathlib.Path("games")/app/f"xeo-{app}.apk"
-        info=subprocess.check_output([tools/"aapt2","dump","badging",original],text=True)
-        code,version=re.search(r"versionCode='([0-9]+)' versionName='([0-9.]+)'",info).groups()
+        # LIVE is a separate package with its own upgrade path, independent of the signed input.
         if app=="juggle-pop":
-            code,version=8,"0.8.0"
+            version,code="0.9.0",9
+        elif app=="radio-fit":
+            version,code="0.6.0",6
         pkg+=".tracked"
         title+=" (Live)"
         if app=="radio-fit":

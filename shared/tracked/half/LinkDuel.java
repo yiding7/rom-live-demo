@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import java.io.File;
 import java.util.*;
 
-/** Only route the pinned game's frame, clock, display and stale callback sites. Keep manual pause intact. */
+/** Link the pinned game's callbacks and menu navigation. Keep manual pause intact. */
 public final class LinkDuel {
     private static final String MATCH="Lcom/xeo/Match;", RECOVERY="Lcom/xeo/DuelRecovery;";
     private static final String GAME="Lcom/xeo/HalfDuelGame;";
@@ -55,15 +55,29 @@ public final class LinkDuel {
         var dex=DexFileFactory.loadDexFile(new File(args[0]),Opcodes.forApi(29));
         var pool=new DexPool(dex.getOpcodes());
         var helpers=new HashSet<MethodReference>();
+        Method back=null;
         for(var cls:DexFileFactory.loadDexFile(new File(args[1]),dex.getOpcodes()).getClasses()){
-            if(!cls.getType().equals(RECOVERY))throw new IllegalStateException("Unexpected class "+cls);
-            for(var method:cls.getMethods())helpers.add(method);
+            if(cls.getType().equals(GAME)){
+                for(var method:cls.getVirtualMethods())if(method.getName().equals("back"))back=method;
+                continue;
+            }
+            if(cls.getType().equals(RECOVERY)){
+                for(var method:cls.getMethods())helpers.add(method);
+            }else if(!cls.getType().equals("Lcom/xeo/StanceFrame;")){
+                throw new IllegalStateException("Unexpected class "+cls);
+            }
             pool.internClass(cls);
         }
+        if(back==null)throw new IllegalStateException("Missing Half Duel back override");
         for(ClassDef cls:dex.getClasses()){
             if(cls.getType().equals("Lcom/xeo/Players;") || cls.getType().equals("Lcom/xeo/HalfDuelGame;")){
                 var methods=new ArrayList<Method>();
                 for(var m:cls.getMethods())methods.add(link(m,helpers));
+                if(cls.getType().equals(GAME)){
+                    if(!"Lcom/xeo/Game;".equals(cls.getSuperclass()) || methods.contains(back))
+                        throw new IllegalStateException("Unexpected Half Duel navigation");
+                    methods.add(back);
+                }
                 // Give only the local renderer access to the match and camera freshness.
                 var fields=new ArrayList<Field>();
                 for(Field f:cls.getFields()){

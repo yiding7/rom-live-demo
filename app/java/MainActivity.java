@@ -107,7 +107,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         spacer(header);
         header.addView(label(Build.MODEL.toUpperCase(Locale.ROOT)+"     /     ANDROID "+Build.VERSION.RELEASE+
                 "     /     API "+Build.VERSION.SDK_INT+"       ",14,MUTED,true));
-        TextView debug=label(" DEBUG  0.9.0 ",13,MINT,true);
+        TextView debug=label(" DEBUG  0.9.1 ",13,MINT,true);
         debug.setBackground(box(0xff173a35,5));
         header.addView(debug,px(104),px(28));
         header.addView(new View(this),px(18),1);
@@ -284,7 +284,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private ImageView thumb;
     private Bitmap bitmap;
     private long shown=-1;
-    private final int[] crop=new int[Motion.UpperBody.WIDTH*Motion.UpperBody.HEIGHT];
+    private final int[] crop=new int[4*Motion.UpperBody.WIDTH*Motion.UpperBody.HEIGHT];
     private final FramingSampler scene=new FramingSampler(new Motion.FramingPreview(){
         public boolean needed(){
             return recoveryPanel.getVisibility()==View.VISIBLE && (mode==0 || !recovery.turn.active());
@@ -318,11 +318,11 @@ public final class MainActivity extends Activity implements Capture.Listener,
         if(skeleton.targets.length>0 && recovery.turn.active())contact.update(f,poseRows,player.baseline.torso);
         if(mode==0 || recoveryPanel.getVisibility()!=View.VISIBLE || !recovery.turn.active())return;
         if(mode==1 && f.upperBody!=null){
-            f.upperBody.copyArgb(crop);
-            showImage(crop,Motion.UpperBody.WIDTH,Motion.UpperBody.HEIGHT,f.timeNs);
+            f.upperBody.copyDetailArgb(crop);
+            showImage(crop,f.upperBody.pixelWidth,f.upperBody.pixelHeight,f.timeNs);
         }else if(mode==2 && f.portrait!=null){
-            f.portrait.copyArgb(crop);
-            showImage(crop,Motion.Portrait.SIZE,Motion.Portrait.SIZE,f.timeNs);
+            f.portrait.copyDetailArgb(crop);
+            showImage(crop,f.portrait.pixelWidth,f.portrait.pixelHeight,f.timeNs);
         }else clearImage();
         java.util.Arrays.fill(crop,0);
     }
@@ -746,6 +746,7 @@ public final class MainActivity extends Activity implements Capture.Listener,
         public void run() {
             LivePose pipeline=capture.stats().pose;
             if(!foreground || !live || pipeline==null || poseFailure!=null) return;
+            pipeline.displayRequested=recoveryPanel.getVisibility()==View.VISIBLE;
             LivePose.Result result=pipeline.poll();
             long now=SystemClock.elapsedRealtimeNanos();
             try {
@@ -767,8 +768,8 @@ public final class MainActivity extends Activity implements Capture.Listener,
     private void pose(LivePose.Result result) {
         latest=result;
         poseRows=result.rows;
-        motion.update(result.data,result.rows,result.received,result.pixels());
-        scene.offer(result.pixels(),result.rows,result.received);
+        motion.update(result.data,result.rows,result.received,result.pixels(),result.display());
+        scene.offer(result.pixels(),result.rows,result.received,result.display());
         face.request(capture.stats(),invertedMount,player,result.rows);
         if(player.state==PlayerTracker.State.READY) {
             trackedFrames++;

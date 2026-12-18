@@ -1,4 +1,4 @@
-#include "../app/cpp/pose_yuv.h"
+#include "../app/cpp/display_yuv.h"
 #include <cassert>
 #include <iostream>
 #include <vector>
@@ -50,6 +50,25 @@ void check(int w, int h, int pixel, bool vu) {
     assert(!packRGB(yp,up,vp,w,h-1,false,rgb.data(),rgb.size()));
 
     if(w==1280) {
+        namespace hd=pose::display;
+        Bytes saved(hd::bytes);
+        std::vector<int32_t> pixels(hd::area);
+        assert(!hd::copy420(yp,up,vp,saved.data(),saved.size()-1));
+        --vp.capacity; assert(!hd::copy420(yp,up,vp,saved.data(),saved.size())); ++vp.capacity;
+        // Alternating one-pixel detail is lost even in the 640-wide model input.
+        y[0]=16; y[1]=235; first[0]=second[0]=128;
+        assert(hd::copy420(yp,up,vp,saved.data(),saved.size()));
+        y[0]=235; y[1]=16;
+        for(bool inverted:{false,true}) {
+            hd::render(saved.data(),inverted,0,0,w,h,pixels.data(),w,h);
+            auto at=[&](int x,int row){int k=row*w+x;return uint32_t(pixels[inverted?hd::area-1-k:k]);};
+            assert(at(0,0)==0xff000000 && at(1,0)==0xffffffff);
+            assert((at(40,0)&0xff0000)>=0xfc0000 && (at(w-1,0)&0xff00)>=0xfc00);
+            assert((at(0,h-1)&0xff)>=252 && at(w-1,h-1)==0xffffffff);
+            int32_t crop[64*64];
+            hd::render(saved.data(),inverted,0,0,64,64,crop,64,64);
+            for(int j=0;j<64;j++)for(int i=0;i<64;i++)assert(crop[j*64+i]==pixels[j*w+i]);
+        }
         // Force the scalar path with a second, strided copy of the same luma.
         Bytes spread(2*y.size()), reference(n*n*3);
         for(size_t i=0;i<y.size();i++) spread[2*i]=y[i]=uint8_t(i*61+i/yr);
@@ -59,6 +78,13 @@ void check(int w, int h, int pixel, bool vu) {
             assert(packRGB(strided,up,vp,w,h,inverted,reference.data(),reference.size())==360);
             assert(packRGB(yp,up,vp,w,h,inverted,rgb.data()+1,rgb.size()-2)==360);
             assert(std::equal(reference.begin(),reference.end(),rgb.begin()+1));
+            assert(hd::copy420(strided,up,vp,saved.data(),saved.size()));
+            hd::render(saved.data(),inverted,0,0,w,h,pixels.data(),w,h);
+            for(int i=0;i<hd::area;i++){
+                int k=inverted?hd::area-1-i:i;
+                int c=(k/w/2)*(w/2)+(k%w)/2;
+                assert(pixels[i]==hd::color(saved[k],saved[hd::area+c],saved[hd::area*5/4+c]));
+            }
         }
     }
 }
@@ -67,5 +93,5 @@ int main() {
         check(640,360,p,vu); check(1280,720,p,vu);
         check(1920,1080,p,vu); check(1920,1200,p,vu);
     }
-    std::cout<<"PASS: 4 modes, planar/interleaved UV and VU, stride, 180, padding, bounds\n";
+    std::cout<<"PASS: 4 modes, planar/interleaved UV and VU, stride, 180, padding, bounds, 720p detail and crops\n";
 }

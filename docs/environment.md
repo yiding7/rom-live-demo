@@ -98,6 +98,23 @@ macOS 27.0 arm64，M5 Pro，24 GB。Android Studio 内置 JBR 21.0.10，SDK Plat
 3. device 时运行 `./check-board.sh`，确认 sys.boot_completed 为 1、init.svc.adbd 为 running。
 4. 无预览时检查相机权限和其他客户端占用，退出系统相机，尝试关闭分析、选 720p 后重连。使用 `adb -d logcat -s RomLive` 核对状态。
 
+## 2026-12-18 摄像头与 OTG 模式
+
+Orange Pi 5B 上的 DCXIN 摄像头接在双角色控制器 `fc000000.usb`。09:37:30 Android 添加相机 0。09:39:00 开发者选项记录 `usb_otg_mode_switch` 操作，同一时刻系统设置写入控制器的 `mode`，内核注销 USB 总线 7 和 8，CameraService 移除相机 0。检查时控制器为 `device`，相机服务和外接相机提供程序都在运行，客户端为空，USB 总线上已找不到 `1bcf:2d50`。本次故障由端口模式切换引起。
+
+再遇到 Camera unavailable 时先核对 `dumpsys media.camera` 中的设备数、活动客户端和 ADD / REMOVE 记录，再看 `lsusb` 和内核日志。该板即使 Type-C 的 `data_role` 显示 host，实际控制器仍可能为 device。通过已连接的无线 ADB 执行以下只读检查。
+
+```sh
+adb shell cat /sys/kernel/debug/usb/fc000000.usb/mode
+adb shell cat /sys/class/udc/fc000000.usb/state
+adb shell lsusb
+adb shell dumpsys media.camera
+```
+
+本次已确认 USB 设备端为 `not attached`，调试连接走网络。按板端 `/vendor/bin/typec_usb2.sh` 的启动配置将实际控制器切回 `host`，未改持久设置。10:30:24 摄像头重新以 5000 Mb/s 枚举。此口处于 Host 时无法同时作为电脑的 USB 调试设备。未验证重启后的状态。
+
+Debug 0.9.1 以 1280×720 采集，稳定采样窗预览约 60 FPS，有人帧骨骼推理约 46 FPS。Super Me Ink 0.3.0 打开相机 0，约 2 秒内 YUV 帧计数从 121 增至 369。切回系统桌面后相机仍在线，活动客户端为空。只读取服务状态和数值，未导出画面。
+
 ## 2026-12-15 画面冻结与 USB 失联
 
 1. 第 17 轮游戏切换时，现场画面冻结，开发机多个 ADB shell 命令停止响应。定向重连后出现 offline，随后总线上未检出目标设备。重插调试线后现场仍无 USB Debugging 提示。此时无法通过 ADB 下发重启。

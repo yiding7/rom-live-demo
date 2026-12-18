@@ -126,26 +126,41 @@ final class DuelRecovery {
         boolean fresh = now - game.received < FRAME_GAP;
         boolean calibrating = m.phase == COUNT && m.balloons != null &&
                 (!m.balloons.pumps[0].ready() || !m.balloons.pumps[1].ready());
-        if (m.phase == JOIN || calibrating) {
-            game.rect(c, 0, 0, 1440, 810, 0, 0xff120e2b);
-            game.text(c, m.paused && m.phase == JOIN ? "Game paused" : "Two players", 720, 48, 44, -1);
-            game.text(c, "Stand in the center of your half of the camera view", 720, 99, 25, 0xffd8c8ff);
-            if (fresh) game.mirror(240, 136, 960, 540);
-            else game.text(c, "Waiting for camera…", 720, 405, 28, -1);
-            game.rect(c, 718, 136, 4, 540, 2, 0xcaffffff);
+        boolean panel = m.phase == JOIN || calibrating;
+        if (panel) {
+            // Buzz Off uses a full-screen camera as its playfield. Cover it so only
+            // the single split preview is visible. Other modes retain the live arena.
+            if (m.swarm != null) game.cover(c, game.art, 720, 405, 1440, 810, 0);
+            game.rect(c, 0, 0, 1440, 810, 0, 0xa4120e2b);
+            // The solid footer also covers the original bottom-center camera inset.
+            game.rect(c, 346, 104, 748, 679, 34, 0xff181238);
+            game.text(c, m.paused && m.phase == JOIN ? "Game paused" : "Two players", 720, 155, 40, -1);
+            game.text(c, "Stand inside your frame", 720, 199, 24, 0xffd8c8ff);
+            if (fresh) {
+                game.mirror(368, 228, 704, 396);
+                game.rect(c, 718, 228, 4, 396, 2, 0xcaffffff);
+            } else game.text(c, "Waiting for camera…", 720, 426, 28, -1);
         } else if (m.lostAt < 0 || now - m.lostAt < PositionGuide.WARN_MS * 1_000_000L) return;
         for (int i = 0; i < 2; i++) {
             Match.Seat s = m.seat[i];
-            boolean panel = m.phase == JOIN || calibrating;
             if (!panel && s.pose != LOST && (m.swarm == null || !m.swarm.tooClose)) continue;
             String hint = fresh ? cue(m, i) : "Waiting for camera…";
-            float x = panel ? 480 + i * 480 : 360 + i * 720;
-            float y = panel ? 738 : 153;
-            int accent = "Ready".equals(hint) ? 0xff58efca : 0xffffc352;
-            game.rect(c, x-227, y-38, 454, 76, 22, 0xf6231d43);
-            game.text(c, i == 0 ? "P1" : "P2", x-184, y, 25, accent);
-            game.text(c, hint, x+26, y, 23, -1);
-            if (!s.joined && s.progress > 0) game.rect(c, x-198, y+27, 396*s.progress, 5, 2, accent);
+            float x = panel ? 544 + i * 352 : 360 + i * 720;
+            int accent = "Ready".equals(hint) ? StanceFrame.READY :
+                    (s.pose == LOST && m.players.seats[i].current == null ? StanceFrame.SEARCH : StanceFrame.ALIGN);
+            if (panel) {
+                if (fresh) StanceFrame.draw(c, x, 426, 352, 396, accent);
+                game.text(c, i == 0 ? "P1" : "P2", x, 660, 25, accent);
+                game.text(c, hint, x, 702, 21, -1);
+                if (!s.joined && s.progress > 0) {
+                    game.rect(c, x-130, 737, 260, 6, 3, 0xff433961);
+                    game.rect(c, x-130, 737, 260*Math.min(1,s.progress), 6, 3, accent);
+                }
+            } else {
+                game.rect(c, x-227, 115, 454, 76, 22, 0xf6231d43);
+                game.text(c, i == 0 ? "P1" : "P2", x-184, 153, 25, accent);
+                game.text(c, hint, x+26, 153, 23, -1);
+            }
         }
     }
 

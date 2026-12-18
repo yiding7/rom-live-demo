@@ -2,7 +2,7 @@ package com.xeo;
 
 import java.lang.reflect.Field;
 
-/** Read-only join indicators for the eight hash-pinned LIVE builds. */
+/** Read-only join indicators for hash-pinned games without Java sources. */
 final class JoinPreview {
     private final Object game;
     private final Field model,flag;
@@ -10,6 +10,7 @@ final class JoinPreview {
         this.game=game;
         String field,property="joined";
         switch(game.getClass().getSimpleName()){
+            case "BeatGame":case "DriftGame":case "FreezeGame":case "MochiGame":field="s";break;
             case "BagDodgeGame":case "CoastRallyGame":field="m";break;
             case "FruitRushGame":field="r";break;
             case "FloatFriendsGame":field="gesture";break;

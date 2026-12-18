@@ -16,6 +16,7 @@ public final class PreviewTracking implements AutoCloseable {
     public PreviewTracking(AssetManager assets,boolean inverted,boolean portraits,Motion.Listener listener){
         processor=new MotionProcessor(listener);
         pose=new LivePose(assets,worker,listener::onError,inverted,portraits);
+        pose.displayRequested=portraits;
     }
 
     /** Call before the owner closes the image. The worker receives only a packed copy. */
@@ -27,7 +28,7 @@ public final class PreviewTracking implements AutoCloseable {
         long now=SystemClock.elapsedRealtimeNanos();
         try{
             if(result!=null && now-result.received<PlayerTracker.STALE)
-                processor.update(result.data,result.rows,result.received,result.pixels());
+                processor.update(result.data,result.rows,result.received,result.pixels(),result.display());
             else processor.expire(now);
         }finally{
             pose.release(result);

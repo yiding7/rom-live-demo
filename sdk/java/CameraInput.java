@@ -10,7 +10,7 @@ import dev.romlive.motion.Motion;
 import dev.romlive.motion.MotionCamera;
 import java.util.Objects;
 
-/** Camera2 adapter with optional downsampled framing from the inference buffer. */
+/** Camera2 adapter with optional same-frame camera imagery. */
 public final class CameraInput implements MotionCamera,Capture.Listener,Choreographer.FrameCallback {
     private final Capture capture;
     private final MotionProcessor processor;
@@ -94,14 +94,18 @@ public final class CameraInput implements MotionCamera,Capture.Listener,Choreogr
         if(!running) return;
         Choreographer.getInstance().postFrameCallback(this);
         LivePose pose=capture.stats().pose;
+        if(pose!=null && processed==0)pose.displayRequested=portraits;
         LivePose.Result result=pose==null?null:pose.poll();
         long now=SystemClock.elapsedRealtimeNanos();
         try {
             if(result!=null && result.received>=minTime && now-result.received<PlayerTracker.STALE) {
                 if(processed++==0) capture.onFrame();
-                processor.update(result.data,result.rows,result.received,result.pixels());
-                if(running && framing!=null && result.received>=minTime)
-                    framing.offer(result.pixels(),result.rows,result.received);
+                processor.update(result.data,result.rows,result.received,result.pixels(),result.display());
+                if(running && result.received>=minTime) {
+                    boolean preview=framing!=null &&
+                            framing.offer(result.pixels(),result.rows,result.received,result.display());
+                    pose.displayRequested=preview || processor.playerView!=Motion.PlayerView.OFF;
+                }
                 if(running && face!=null)face.request(capture.stats(),inverted,processor.tracker,result.rows);
             } else processor.expire(now);
         } finally {

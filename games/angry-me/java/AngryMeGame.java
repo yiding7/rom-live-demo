@@ -88,10 +88,14 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
             if(takingPhoto || !guide.waiting() || guide.warning(now) || state==Motion.State.CALIBRATING){
                 String cue=state==Motion.State.READY?"Hold both hands at your chest":
                         state==Motion.State.CALIBRATING?"Stand straight and hold still":PositionGuide.CENTER;
-                framing.draw(c,cue,!takingPhoto && guide.paused(now));
+                String advice=takingPhoto?null:guide.cue(now);
+                boolean paused=!takingPhoto && guide.paused(now);
+                framing.draw(c,advice!=null && !paused?advice:cue,paused,FramingView.accent(state,advice));
             }
-        }else framing.clear();
-        if(!takingPhoto && !guide.paused(now))FramingView.banner(this,c,guide.cue(now));
+        }else{
+            framing.clear();
+            if(!takingPhoto)FramingView.banner(this,c,guide.cue(now));
+        }
     }
     private void js(String source){
         if(!destroyed && scene!=null)scene.evaluateJavascript(source,null);
@@ -164,9 +168,9 @@ public final class AngryMeGame extends Shell implements Motion.Listener {
         stopCapture();input("{status:'error',reason:'unavailable'}");
     }
     private String portrait(Motion.Portrait p){
-        int size=Motion.Portrait.SIZE;
+        int size=p.pixelWidth;
         int[] buffer=new int[size*size];
-        p.copyArgb(buffer);
+        p.copyDetailArgb(buffer);
         Bitmap bitmap=Bitmap.createBitmap(buffer,size,size,Bitmap.Config.ARGB_8888);
         Arrays.fill(buffer,0);
         ByteArrayOutputStream out=new ByteArrayOutputStream();

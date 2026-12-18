@@ -11,11 +11,15 @@ import sys
 import tempfile
 import zipfile
 
-from catalog import read_games
+from catalog import read_games, board_package
 
 
 def checksum(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024*1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def checksums(folder):
@@ -33,7 +37,9 @@ def stage_apk(tools, apk, package, destination):
     match = re.match(r"package: name='([^']+)'.*?versionName='(\d+\.\d+\.\d+)'", info)
     if not match or match[1] != package:
         raise ValueError(f"Unexpected package or version in {apk}")
-    shutil.copyfile(apk, destination / f"{apk.stem}-{match[2]}.apk")
+    output = destination / f"{apk.stem}-{match[2]}.apk"
+    shutil.copyfile(apk, output)
+    return output
 
 
 def apk_zip(folder):
@@ -68,7 +74,7 @@ def source_zip(path, tag):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tag", default="v0.2.0-RC5")
+    parser.add_argument("--tag", default="v0.3.0-RC2")
     tag = parser.parse_args().tag
     if not re.fullmatch(r"v\d+\.\d+\.\d+-RC[1-9]\d*", tag):
         parser.error("Expected vX.Y.Z-RCN")
@@ -77,15 +83,18 @@ def main():
     tools = Path(os.environ.get("ANDROID_HOME", Path.home() / "Library/Android/sdk")) / "build-tools/37.0.0"
     build = Path("build")
     release = build / tag
-    if release.exists():
+    bundle = build / f"XEO-{tag}.zip"
+    if release.exists() or bundle.exists():
         parser.error(f"{release} already exists. Move the previous candidate or advance RC.")
     for cmd in (["./sdk/verify-game.sh"], ["./build.sh"], ["./shared/build.sh"],
-                ["./shared/build.sh","all","--tracked"], [sys.executable,"-B","tests/console/tracked.py"],
+                ["./shared/build.sh","all","--tracked"], ["./shared/build.sh","all","--board"],
+                [sys.executable,"-B","tests/console/tracked.py"],
                 [sys.executable,"-B","sdk/creator/package.py"], ["./firmware/xeo-eye/build.sh"]):
         subprocess.run(cmd, check=True)
 
     count = package_release(build, tools, release)
     print(f"Ready: {release.resolve()} ({count} files, SHA256SUMS)")
+    print(f"Bundle: {bundle.resolve()}")
 
 
 def package_release(build, tools, release):
@@ -96,16 +105,30 @@ def package_release(build, tools, release):
         extras.mkdir(parents=True)
         games = stage / "games"
         games.mkdir()
-        stage_apk(tools,build/"xeo-launcher.apk","com.xeo.launcher",stage)
+        board = stage / "board"
+        board.mkdir()
+        launcher = stage_apk(tools,build/"xeo-launcher.apk","com.xeo.launcher",stage)
+        if launcher.name != f"xeo-launcher-{tag[1:].split('-')[0]}.apk":
+            raise ValueError(f"Release tag {tag} disagrees with {launcher.name}")
+        preferred = [launcher]
         stage_apk(tools,build/"rom-live-debug.apk","dev.romlive.debug",extras)
         for game in read_games():
             base = "xeo-" + game["id"]
             package = "com.xeo.games." + game["package"]
-            stage_apk(tools,build/(base+".apk"),package,games)
+            selected = stage_apk(tools,build/(base+".apk"),package,games)
             if game.get("trackedBuild"):
-                stage_apk(tools,build/"tracked"/(base+"-tracked.apk"),package+".tracked",games)
+                selected = stage_apk(tools,build/"tracked"/(base+"-tracked.apk"),package+".tracked",games)
+            elif game.get("boardBuild"):
+                selected = stage_apk(tools,build/"board"/(base+"-board.apk"),board_package(game),board)
+            preferred.append(selected)
+        (stage/"board-install.txt").write_text("".join(p.relative_to(stage).as_posix()+"\n" for p in preferred))
+        shutil.copy("shared/install-release.sh",stage/"install.sh")
+        notes = Path("docs/release.md").read_text(encoding="utf-8")
+        (stage/"README.md").write_text(re.sub(r"v[0-9.]+-RC[0-9]+",tag,notes), encoding="utf-8")
         apk_zip(games)
         apk_zip(extras)
+        if any(board.iterdir()):
+            apk_zip(board)
 
         versions = json.loads(Path("sdk/creator/versions.json").read_text())
         for product in ("sdk", "creator-kit"):
@@ -123,7 +146,20 @@ def package_release(build, tools, release):
         shutil.copyfile(firmware,stage/f"xeo-eye-{version}-merged.bin")
         source_zip(stage/f"xeo-source-{tag}.zip",tag)
         count = checksums(stage)
+        bundle = stage.parent / f"XEO-{tag}.zip"
+        # Mirror the complete staging tree, including the separately distributable ZIPs.
+        with zipfile.ZipFile(bundle,"w") as archive:
+            for path in sorted(stage.rglob("*")):
+                if path.is_file():
+                    method = zipfile.ZIP_STORED if path.suffix==".zip" else zipfile.ZIP_DEFLATED
+                    archive.write(path, path.relative_to(stage.parent), compress_type=method)
+        with zipfile.ZipFile(bundle) as archive:
+            if archive.testzip():
+                raise ValueError("Corrupt release bundle")
+        digest = checksum(bundle)
         stage.rename(release)
+        bundle.rename(build / bundle.name)
+        (build / (bundle.name+".sha256")).write_text(f"{digest}  {bundle.name}\n")
     return count
 
 

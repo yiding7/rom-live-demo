@@ -4,7 +4,7 @@ Windows x64 和 macOS 开发机可以使用同一份 Android AAR。目标设备�
 
 ## 核对发行包
 
-从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取 `sdk-0.3.0.zip`，完整解压到新目录。进入 `ROM-Motion-SDK-0.3.0`，核对 `VERSION.txt` 中的 SDK 版本和 AAR 的 SHA-256。使用[上半身小窗](sdk/README.md#实时头像和离场)时需同步更新 AAR 和锁定文件，当前 SHA-256 前缀为 `4374ca14`。0.3.0 新增 [PlayerRecovery](sdk/README.md#短时遮挡与回合恢复)。
+从项目负责人或 [GitHub Releases](https://github.com/yiding7/rom-live-demo/releases) 获取 `sdk-0.3.0.zip`，完整解压到新目录。进入 `ROM-Motion-SDK-0.3.0`，核对 `VERSION.txt` 中的 SDK 版本和 AAR 的 SHA-256。使用[上半身小窗](sdk/README.md#实时头像和离场)时需同步更新 AAR 和锁定文件，当前 SHA-256 前缀为 `39911951`。0.3.0 新增 [PlayerRecovery](sdk/README.md#短时遮挡与回合恢复)。
 
 ## 校验并接入
 
@@ -18,4 +18,4 @@ dependencies {
 }
 ```
 
-[接入说明](sdk/README.md)包含完整 Activity、生命周期、头像、坐标和事件。独立适配示例见 [PlayerInput.java](sdk/example/PlayerInput.java)。希望从创意直接制作 APK 时，可另用 creator-kit-0.2.0.zip，里面已带相同 AAR。
+[接入说明](sdk/README.md)包含完整 Activity、生命周期、头像、坐标和事件。独立适配示例见 [PlayerInput.java](sdk/example/PlayerInput.java)。希望从创意直接制作 APK 时，可另用 creator-kit-0.3.0.zip，里面已带相同 AAR。

@@ -88,14 +88,18 @@ public final class WindWhisperGame extends Sport {
         }
         if(a.over)finishRound(a.won?"关山守住了":a.act==2?"风谷失守":a.wall<=0?"城墙失守":"箭袋已空");
     }
-    private void finishRound(String title){
+    private int saveRecord(){
         int record=max(a.score,getPreferences(0).getInt("record",0));
         getPreferences(0).edit().putInt("record",record).apply();
+        return record;
+    }
+    private void finishRound(String title){
+        int record=saveRecord();
         results(title+"   /   "+a.grade()+"   "+a.score,"命中  "+a.hits+" / "+a.fired+"      击杀  "+a.kills+"      城墙  "+max(0,a.wall)+"      本机最高  "+record);
     }
     @Override void back(){
         if(editing){editing=false;return;}
-        if(screen==LIVE && a.fired>0){finishRound("结束守关");return;}
+        if(screen==LIVE && a.fired>0)saveRecord();
         super.back();
     }
     private void selectBow(int b){
@@ -256,7 +260,8 @@ public final class WindWhisperGame extends Sport {
         if(a.feedback>0 && a.flight<=0){
             rect(c,564,126,312,52,12,GLASS);text(c,a.note,720,152,25,a.misses==0?GOLD:WHITE);
         }
-        if(hands.raised>0 && !a.interlude)rect(c,401,740,600*clamp((hands.last-hands.raised)/1e9f),4,2,JADE);
+        // Keep the beginning of the join progress bar clear of the framing preview.
+        if(hands.raised>0 && !a.interlude)rect(c,451,740,500*clamp((hands.last-hands.raised)/1e9f),4,2,JADE);
         if(hands.joined && !a.interlude)reticle(c);
         if(a.interlude){
             rect(c,323,214,794,367,24,0xf5102831);

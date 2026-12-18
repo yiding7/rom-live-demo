@@ -9,12 +9,17 @@ import subprocess
 
 CATEGORIES = ("Party", "Sports", "Action")
 
+def board_package(game):
+    # Preserve Android's upgrade path if the signed submission changed its package.
+    return "com.xeo.games."+game.get("boardPackage",game["package"])+".board"
+
 def validate(games, covers=Path("shared/covers")):
     if not isinstance(games, list) or not games:
         raise ValueError("Expected a nonempty game list")
     for field in ("id", "name", "activity", "package"):
         if len({g[field].lower() for g in games}) != len(games):
             raise ValueError(f"Duplicate {field}")
+    boards=set()
     for g in games:
         for field, pattern in (("id", r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"),
                                ("activity", r"[A-Z][A-Za-z0-9]*"),
@@ -35,6 +40,13 @@ def validate(games, covers=Path("shared/covers")):
                 raise ValueError(f"{flag} must be boolean")
         if g.get("trackedBuild") and g.get("boardBuild"):
             raise ValueError("Choose a single preferred variant")
+        if "boardPackage" in g and (not g.get("boardBuild") or
+                not isinstance(g["boardPackage"],str) or not re.fullmatch("[a-z][a-z0-9]*",g["boardPackage"])):
+            raise ValueError("Expected a board package suffix for a board build")
+        if g.get("boardBuild"):
+            pkg=board_package(g)
+            if pkg in boards:raise ValueError("Duplicate board package")
+            boards.add(pkg)
         if (g.get("trackedBuild") or g.get("boardBuild")) and not all(g.get(k) for k in ("prebuiltSha256","rightsHolder")):
             raise ValueError("Local variants require a pinned original and a rights holder")
         if "rightsHolder" in g and (not isinstance(g["rightsHolder"],str) or
@@ -78,12 +90,15 @@ if __name__ == "__main__":
     if len(sys.argv)>=3:
         game=next(g for g in games if g["id"]==sys.argv[1])
         tracked="--tracked" in sys.argv
+        if "--board" in sys.argv and not game.get("boardBuild"):
+            raise ValueError("No board variant configured for this title")
         if tracked and not game.get("trackedBuild"):
             raise ValueError("No tracked variant configured for this title")
         verify_prebuilt(game,Path(sys.argv[2]))
-        if tracked:
+        if tracked or "--board" in sys.argv:
             print(game["activity"])
     else:
         for game in games:
-            if "--tracked" not in sys.argv or game.get("trackedBuild"):
+            if ("--tracked" not in sys.argv or game.get("trackedBuild")) and (
+                    "--board" not in sys.argv or game.get("boardBuild")):
                 print(game["id"])

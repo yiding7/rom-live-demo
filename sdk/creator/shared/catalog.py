@@ -6,6 +6,15 @@ import struct
 
 CATEGORIES = ("Party", "Sports", "Action")
 
+RESERVED_IDS = {
+    "launcher", "sky-dash", "x-dash", "prism-party", "hoop-rush", "strike-club",
+    "everything-drums", "radio-fit", "float-friends", "half-duel", "juggle-pop",
+    "fruit-rush", "coast-rally", "pulse-punch", "angry-me", "bag-dodge",
+    "wind-whisper", "rom-blocks", "fish-gates", "super-me", "super-me-ink", "beat", "drift",
+    "freeze", "mochi", "sky-gull",
+}
+RESERVED_PACKAGES = {gid.replace("-", "") for gid in RESERVED_IDS}
+
 def validate(games, covers=Path("shared/covers")):
     if not isinstance(games, list):
         raise ValueError("Expected a game list")
@@ -19,7 +28,8 @@ def validate(games, covers=Path("shared/covers")):
                                ("name", r"[A-Za-z0-9][A-Za-z0-9 !'.-]{0,23}")):
             if not re.fullmatch(pattern, g[field]) or g[field].strip() != g[field]:
                 raise ValueError(f"Invalid {field}: {g[field]}")
-        if g["package"] in {"launcher","skydash","xdash","prismparty","hooprush","strikeclub","everythingdrums","radiofit","fruitrush","coastrally","pulsepunch","angryme","bagdodge","windwhisper"} or g["id"] in {"all","prism-party","strike-club","hoop-rush","sky-dash","x-dash","everything-drums","radio-fit","fruit-rush","coast-rally","pulse-punch","angry-me","bag-dodge","wind-whisper"} or g["icon"] != g["id"]+".jpg":
+        if (g["package"] in RESERVED_PACKAGES or g["id"] in RESERVED_IDS or
+                g["id"] == "all" or g["icon"] != g["id"]+".jpg"):
             raise ValueError("Expected a unique game ID and <id>.jpg cover")
         if re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]",g["id"]):
             raise ValueError("Reserved Windows filename")

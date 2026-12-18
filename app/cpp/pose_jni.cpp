@@ -1,5 +1,5 @@
 #include "pose_decode.h"
-#include "pose_yuv.h"
+#include "display_yuv.h"
 #include <jni.h>
 #include <rknn_api.h>
 #include <android/log.h>
@@ -118,11 +118,32 @@ Java_dev_romlive_debug_PoseEngine_release(JNIEnv*,jclass,jlong handle) {
 
 extern "C" JNIEXPORT jint JNICALL
 Java_dev_romlive_debug_PoseEngine_pack(JNIEnv* env,jclass,jobject y,jint yr,jint yp,
-    jobject u,jint ur,jint up,jobject v,jint vr,jint vp,jint w,jint h,jboolean inverted,jobject dst) {
+    jobject u,jint ur,jint up,jobject v,jint vr,jint vp,jint w,jint h,jboolean inverted,jobject dst,jobject display) {
     auto plane=[&](jobject buffer,int row,int pixel) {
         return pose::Plane{static_cast<const uint8_t*>(env->GetDirectBufferAddress(buffer)),
                            env->GetDirectBufferCapacity(buffer),row,pixel};
     };
-    return pose::packRGB(plane(y,yr,yp),plane(u,ur,up),plane(v,vr,vp),w,h,inverted,
+    auto yy=plane(y,yr,yp),uu=plane(u,ur,up),vv=plane(v,vr,vp);
+    if(display && (w!=pose::display::width || h!=pose::display::height ||
+        !pose::display::copy420(yy,uu,vv,static_cast<uint8_t*>(env->GetDirectBufferAddress(display)),
+                               env->GetDirectBufferCapacity(display))))return 0;
+    return pose::packRGB(yy,uu,vv,w,h,inverted,
         static_cast<uint8_t*>(env->GetDirectBufferAddress(dst)),env->GetDirectBufferCapacity(dst));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_dev_romlive_debug_DisplayFrame_render(JNIEnv* env,jclass,jobject buffer,jboolean inverted,
+        jfloat left,jfloat top,jfloat w,jfloat h,jintArray argb,jint ow,jint oh) {
+    auto* src=static_cast<const uint8_t*>(env->GetDirectBufferAddress(buffer));
+    if(!src || env->GetDirectBufferCapacity(buffer)<pose::display::bytes ||
+       ow<=0 || ow>pose::display::width || oh<=0 || oh>pose::display::height ||
+       env->GetArrayLength(argb)!=ow*oh || !(w>0 && w<=1281 && h>0 && h<=721 &&
+       left>=-1 && top>=-1 && left+w<=1281 && top+h<=721)) {
+        env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"),"Display frame bounds");
+        return;
+    }
+    auto* out=static_cast<jint*>(env->GetPrimitiveArrayCritical(argb,nullptr));
+    if(!out)return;
+    pose::display::render(src,inverted,left,top,w,h,out,ow,oh);
+    env->ReleasePrimitiveArrayCritical(argb,out,0);
 }

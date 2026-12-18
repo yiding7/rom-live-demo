@@ -23,6 +23,7 @@ final class LivePose implements AutoCloseable {
         final float[] data;
         private final Input retained;
         ByteBuffer pixels(){return retained==null?null:retained.pixels;}
+        DisplayFrame display(){return retained!=null && retained.hasDisplay?retained.display:null;}
         final double prepMs, waitMs, inferMs;
         Result(Input input, long start, float[] output, boolean portraits) {
             retained=portraits?input:null;
@@ -38,6 +39,8 @@ final class LivePose implements AutoCloseable {
     }
     private static final class Input {
         final ByteBuffer pixels=ByteBuffer.allocateDirect(640*640*3);
+        DisplayFrame display;
+        boolean hasDisplay;
         long timestamp, received, packed;
         int rows;
     }
@@ -50,6 +53,8 @@ final class LivePose implements AutoCloseable {
     private final ArrayDeque<Input> pool=new ArrayDeque<>();
     private final AtomicReference<Result> newest=new AtomicReference<>();
     private volatile boolean stopped, failed, ready;
+    // Only the SDK camera adapter requests full-resolution same-frame pixels.
+    volatile boolean displayRequested;
     private Input pending;
     private boolean running;
     private PoseEngine engine;
@@ -88,10 +93,13 @@ final class LivePose implements AutoCloseable {
             Image.Plane[] p=image.getPlanes();
             input.timestamp=image.getTimestamp();
             input.received=received;
+            input.hasDisplay=portraits && displayRequested && image.getWidth()==DisplayFrame.WIDTH &&
+                    image.getHeight()==DisplayFrame.HEIGHT;
+            if(input.hasDisplay && input.display==null)input.display=new DisplayFrame(inverted);
             input.rows=PoseEngine.pack(p[0].getBuffer(),p[0].getRowStride(),p[0].getPixelStride(),
                     p[1].getBuffer(),p[1].getRowStride(),p[1].getPixelStride(),
                     p[2].getBuffer(),p[2].getRowStride(),p[2].getPixelStride(),
-                    image.getWidth(),image.getHeight(),inverted,input.pixels);
+                    image.getWidth(),image.getHeight(),inverted,input.pixels,input.hasDisplay?input.display.yuv:null);
             if(input.rows<=0) throw new IllegalArgumentException("YUV layout");
             input.packed=SystemClock.elapsedRealtimeNanos();
             synchronized(this) {

@@ -16,7 +16,7 @@ final class PoseEngine implements AutoCloseable {
     private static native float[] infer(long handle,ByteBuffer rgb);
     private static native void release(long handle);
     static native int pack(ByteBuffer y,int yr,int yp,ByteBuffer u,int ur,int up,
-                           ByteBuffer v,int vr,int vp,int w,int h,boolean inverted,ByteBuffer rgb);
+                           ByteBuffer v,int vr,int vp,int w,int h,boolean inverted,ByteBuffer rgb,ByteBuffer display);
 
     private final ByteBuffer model;
     private long handle;

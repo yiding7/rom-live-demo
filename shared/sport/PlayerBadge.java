@@ -10,7 +10,6 @@ import static dev.romlive.motion.Motion.PlayerView.*;
 
 /** Main-thread only. Never retain a whole SDK frame, or show a previous player's crop. */
 final class PlayerBadge implements PlayerSession.Display {
-    private static final int SIZE=Motion.Portrait.SIZE;
     private final Shell game;
     private Bitmap photo;
     private int[] pixels;
@@ -51,13 +50,15 @@ final class PlayerBadge implements PlayerSession.Display {
         boolean body=view==UPPER_BODY;
         boolean fresh=state.update(frame,view);
         if(fresh){
-            int w=body?Motion.UpperBody.WIDTH:SIZE,h=body?Motion.UpperBody.HEIGHT:SIZE;
-            if(photo==null){
+            int w=body?frame.upperBody.pixelWidth:frame.portrait.pixelWidth;
+            int h=body?frame.upperBody.pixelHeight:frame.portrait.pixelHeight;
+            if(photo==null || w!=photo.getWidth() || h!=photo.getHeight()){
+                discard();
                 photo=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
                 pixels=new int[w*h];
             }
-            if(body)frame.upperBody.copyArgb(pixels);
-            else frame.portrait.copyArgb(pixels);
+            if(body)frame.upperBody.copyDetailArgb(pixels);
+            else frame.portrait.copyDetailArgb(pixels);
             photo.setPixels(pixels,0,w,0,0,w,h);
         }else if(photo!=null && !state.visible(frame.timeNs)){
             expired++;discard();

@@ -2,13 +2,13 @@
 
 ## 创作者自助打包
 
-没有完整仓库的内部创作者可以使用 [XEO Creator Kit](creator/README.md)。在 Windows x64 或 Mac 上解压 creator-kit-0.2.0.zip，用 Codex 打开整个 `XEO-Creator-Kit-0.2.0`，直接描述游戏创意。项目自带 [AI 工作说明](creator/AGENTS.md.in)和 [Skill](creator/SKILL.md.in)。AI 负责检查环境、按需准备工具、制作游戏并生成 APK。首次下载可能需要本人确认 [Android SDK 许可](https://developer.android.com/studio/terms)。流程不涉及实机操作。
+没有完整仓库的内部创作者可以使用 [XEO Creator Kit](creator/README.md)。在 Windows x64 或 Mac 上解压 creator-kit-0.3.0.zip，用 Codex 打开整个 `XEO-Creator-Kit-0.3.0`，直接描述游戏创意。项目自带 [AI 工作说明](creator/AGENTS.md.in)和 [Skill](creator/SKILL.md.in)。AI 负责检查环境、按需准备工具、制作游戏并生成 APK。首次下载可能需要本人确认 [Android SDK 许可](https://developer.android.com/studio/terms)。流程不涉及实机操作。
 
-维护者在本仓库运行 `python3 -B sdk/creator/package.py`，生成 `build/creator-kit-0.2.0.zip` 和单独的 `build/sdk-0.3.0.zip`。文件名与解压目录使用[发行版本](creator/versions.json)，不再生成无版本号的副本。脚本使用固定 AAR 和文件清单，排除签名、缓存与其他作品。运行 `bash tests/console/creator-kit.sh` 可在已配置的 Mac 上验证解压、示例和新游戏打包、许可提示、归档校验与解压。压缩包含 SDK 模型和运行库，仅限获授权人员内部使用。
+维护者在本仓库运行 `python3 -B sdk/creator/package.py`，生成 `build/creator-kit-0.3.0.zip` 和单独的 `build/sdk-0.3.0.zip`。文件名与解压目录使用[发行版本](creator/versions.json)，不再生成无版本号的副本。脚本使用固定 AAR 和文件清单，排除签名、缓存与其他作品。运行 `bash tests/console/creator-kit.sh` 可在已配置的 Mac 上验证解压、示例和新游戏打包、许可提示、归档校验与解压。压缩包含 SDK 模型和运行库，仅限获授权人员内部使用。
 
 ### Windows x64
 
-在解压后的 XEO-Creator-Kit-0.2.0 目录打开 PowerShell。环境检查优先复用 Python 3.9+、JDK 21、Android SDK Platform 36.1 和 Build Tools 37.0.0。缺少的工具通过 prepare 放到项目的 `.local/toolchain`。自动下载使用 curl.exe 和 Windows PowerShell，下载后校验归档。提示 ANDROID_LICENSE_REQUIRED 时，只有本人同意许可后才能在 prepare 后追加 `--android-license-agreed`。
+在解压后的 XEO-Creator-Kit-0.3.0 目录打开 PowerShell。环境检查优先复用 Python 3.9+、JDK 21、Android SDK Platform 36.1 和 Build Tools 37.0.0。缺少的工具通过 prepare 放到项目的 `.local/toolchain`。自动下载使用 curl.exe 和 Windows PowerShell，下载后校验归档。提示 ANDROID_LICENSE_REQUIRED 时，只有本人同意许可后才能在 prepare 后追加 `--android-license-agreed`。
 
 ```powershell
 .\tools\xeo.cmd check
@@ -69,7 +69,7 @@
 
 **实时画面布局。** 进入找人和校准环节立即显示实时取景。需要单独确认加入动作时，在游戏中重写 `boolean joining()`，等待加入时返回 true。图标偏好只影响游玩头像。站立校准完成后，主体仍被可靠跟踪时，按玩法检查所需的关节，避免因无关关节缺失而暂停。失去有效输入先阻断动作和计分，220 毫秒后提示站位，连续 2 秒后显示全屏返回引导。就绪后，需确认动作的游戏建议跟随主玩家显示上半身，按需裁剪并保留脸、肩和手臂，旁边标出 P1、P2 等当前席位。小窗放在侧栏或空角，避开角色、球路、目标和交互热区。若玩家已在实时画面里直接与游戏元素互动，沿用主画面反馈，省去重复的小窗。详见 [SDK 取景和尺寸建议](README.md#实时画面怎么取景和摆放)。
 
-- **一局一种主要操作。** 菜单可用手柄、鼠标或触屏。回合中尽量不用玩家拿起手柄再放下，保留 Back 随时退出。换人确认放在回合之间。
+- **一局一种主要操作。** 菜单可用手柄、鼠标或触屏。回合中尽量不用玩家拿起手柄再放下，有独立首页的游戏在对局或结算页按 Back 回到游戏首页并释放相机，再按 Back 回到大厅。直接进入玩法的游戏按一次 Back 回大厅。换人确认放在回合之间。
 - **用游戏本身反馈。** 用角色、光圈、声音和命中特效提示玩家。在确实需要画骨架的玩法之外，隐藏关节点、置信度和姿态角，调试信息留在 Debug。
 - **主动加入。** SDK 会先建立站立基线。游戏再提示“举右手齐肩保持 1 秒”，用进度环显示剩余时间。静止站立、偶发一次事件都不足以确认玩家意图。`HAND_RAISE` 的持续门槛和肩高要求与此不同。示例按连续帧读取右肩 6、右腕 10，分数均至少 0.5，腕不低于肩线，累计 1 秒。换人、失去 READY、掉点、时间回退或间隔达到 150 ms 时重计。只允许同一玩家过关，重新加入后再继续。
 - **触碰判定接近视觉。** 目标圆半径按画面高度归一化，推荐从 0.075 开始。手部区域判定可开启 `handArea`。镜像时 x 只转换一次，进出目标使用不同阈值，避免连续刷分。
@@ -79,4 +79,4 @@
 
 ## 交付前检查
 
-请 AI 验证加入动作被打断时不会开局，完成一次动作只加一次分，离开画面时计时暂停，换人不会沿用前一位的动作，结果页面可以再来，Back 返回大厅。示例脚本生成的是单人练习版，玩法、局数和美术仍需按创意实现。可用 [隔离构建测试](../tests/console/skill.sh)验证脚本和 Launcher 接入。
+请 AI 验证加入动作被打断时不会开局，完成一次动作只加一次分，离开画面时计时暂停，换人不会沿用前一位的动作，结果页面可以再来，Back 逐层返回。示例脚本生成的是单人练习版，玩法、局数和美术仍需按创意实现。可用 [隔离构建测试](../tests/console/skill.sh)验证脚本和 Launcher 接入。

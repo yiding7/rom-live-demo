@@ -101,6 +101,9 @@ final class MotionProcessor {
         update(data,rows,now,null);
     }
     void update(float[] data,int rows,long now,java.nio.ByteBuffer pixels) {
+        update(data,rows,now,pixels,null);
+    }
+    void update(float[] data,int rows,long now,java.nio.ByteBuffer pixels,DisplayFrame display) {
         if(now<=last) return;
         last=now;
         tracker.update(data,rows,now);
@@ -110,9 +113,9 @@ final class MotionProcessor {
         PlayerTracker.Baseline b=tracker.baseline;
         frame=new Frame(tracker.id,now,rows,d,(b.center-(d[38]+d[41])/2)/b.width,
                 (b.hipHeight-(d[51]+d[54]-d[39]-d[42])/2)/b.torso,
-                pixels!=null && playerView==PlayerView.HEAD?HeadCrop.sample(pixels,data,tracker.offset,rows):null,
+                pixels!=null && playerView==PlayerView.HEAD?HeadCrop.sample(pixels,data,tracker.offset,rows,display):null,
                 pixels!=null && playerView==PlayerView.UPPER_BODY?
-                        upperBody.sample(pixels,data,tracker,rows,now):null);
+                        upperBody.sample(pixels,data,tracker,rows,now,display):null);
         listener.onFrame(frame);
         if(!enabled || frame==null) return;
         if(area!=null)area.update(frame,rows,b.torso);

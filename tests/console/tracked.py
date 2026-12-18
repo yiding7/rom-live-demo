@@ -24,12 +24,12 @@ def classes(data):
         result[name]=(parent[1] if parent else "",set(re.findall(r"name\s+: '([^']+)'\s+type\s+: '([^']+)'",block)))
     return result
 
-def check_linkage(runtime,guest):
+def check_linkage(runtime,guest,parent_type="Sport"):
     base,app=classes(runtime),classes(guest)
     assert not base.keys() & app.keys()
     all_classes={**base,**app}
     refs=re.findall(r"(L(?:com/xeo|dev/romlive|org/tensorflow)/[^;]+;)\.([^ :]+):([^ ]+) // (?:field|method)@",guest)
-    assert any(owner=="Lcom/xeo/Sport;" for owner,_,_ in refs)
+    assert any(owner==f"Lcom/xeo/{parent_type};" for owner,_,_ in refs)
     for owner,name,desc in refs:
         parent=owner
         while parent in all_classes:
@@ -48,16 +48,24 @@ with tempfile.TemporaryDirectory() as folder:
     cues={"assets/"+path.name:path.read_bytes() for path in Path(folder).glob("*.wav")}
 navigation={"assets/"+name+".wav" for name in ("move","row","ok","back","brand")}
 for item in json.loads(Path("games/catalog.json").read_text()):
-    if not item.get("trackedBuild"):continue
     gid=item["id"]
+    if item.get("trackedBuild"):
+        variant="tracked"
+    elif item.get("boardBuild") and gid not in ("angry-me","half-duel"):
+        variant="board"
+    else:
+        continue
     original=Path("games")/gid/f"xeo-{gid}.apk"
-    apk=Path("build/tracked")/f"xeo-{gid}-tracked.apk"
+    apk=Path("build")/variant/f"xeo-{gid}-{variant}.apk"
     assert hashlib.sha256(original.read_bytes()).hexdigest()==item["prebuiltSha256"]
     assert original.read_bytes()==(Path("build")/original.name).read_bytes()
     tool("apksigner","verify",apk)
     tool("zipalign","-c","-P","16","4",apk)
     info=tool("aapt2","dump","badging",apk)
-    assert f"package: name='com.xeo.games.{item['package']}.tracked'" in info
+    package=item.get("boardPackage",item["package"]) if variant=="board" else item["package"]
+    assert f"package: name='com.xeo.games.{package}.{variant}'" in info
+    version,code={"super-me":("0.3.1",4),"juggle-pop":("0.9.0",9),"radio-fit":("0.6.0",6)}.get(gid,("0.3.0",3))
+    assert f"versionCode='{code}' versionName='{version}'" in info,gid
     assert f"launchable-activity: name='com.xeo.{item['activity']}'" in info
     with zipfile.ZipFile(original) as initial,zipfile.ZipFile(apk) as live,tempfile.TemporaryDirectory() as tmp:
         replacements=navigation if gid=="bag-dodge" else set(cues)
@@ -68,22 +76,39 @@ for item in json.loads(Path("games/catalog.json").read_text()):
             if name not in replacements and name.startswith("assets/") and not name.endswith((".frag",".vert")):
                 assert initial.read(name)==live.read(name),name
         runtime=tool("dexdump",live.extract("classes.dex",tmp))
-        assert "Lcom/xeo/FramingView;" in runtime
+        assert "Lcom/xeo/FramingView;" in runtime and "Lcom/xeo/StanceFrame;" in runtime
         assert "Ldev/romlive/motion/PlayerRecovery;" in runtime
-        if gid=="juggle-pop":
-            assert "versionName='0.8.0'" in info and "classes2.dex" not in live.namelist()
+        if gid in ("juggle-pop","fish-gates","sky-gull"):
+            assert "classes2.dex" not in live.namelist()
             linked=classes(runtime)
-            assert "Lcom/xeo/Performer;" in linked and "Lcom/xeo/PlayerSession;" in linked
+            assert "Lcom/xeo/PlayerSession;" in linked
         else:
             guest=tool("dexdump","-d",live.extract("classes2.dex",tmp))
-            linked=check_linkage(runtime,guest)
+            linked=check_linkage(runtime,guest,"Game" if gid=="super-me" else "Sport")
         # JoinPreview reads the game's real join bit, including games that do not
         # forward tracking callbacks to Sport. Verify layouts against the built APK.
         entry="Lcom/xeo/"+item["activity"]+";"
         assert entry in linked and "Lcom/xeo/JoinPreview;" in runtime
-        if gid=="pulse-punch":
+        if gid=="super-me":
+            assert linked[entry][0]=="Lcom/xeo/Game;"
+            assert "Lcom/xeo/SuperMeGame;" not in linked
+            assert ("back","()V") in linked[entry][1]
+            assert "Lcom/xeo/Lobby;" in linked and "Lcom/xeo/Ranking;" in linked
+            assert re.search(r"const/16 v2, #int 1280 .*\n.*const/16 v3, #int 720 .*\n.*SurfaceHolder;.setFixedSize",guest)
+            assert "Lcom/xeo/InkMirror;.post:" in guest and "Lcom/xeo/Pose;.view:" in guest
+            assert re.search(r"const/4 v1, #int 0 .*\n.*invoke-static \{v3, v1, v0, v3, v3\}, Ldev/romlive/motion/MotionCamera;.create:",guest)
+        elif gid in ("fish-gates","sky-gull"):
+            assert ("joining","()Z") in linked[entry][1]
+        elif variant=="board":
+            assert ("s","Lcom/xeo/Stage;") in linked[entry][1]
+            assert ("joined","Z") in linked["Lcom/xeo/Stage;"][1]
+            assert ("onRecovery","(Ldev/romlive/motion/Motion$Frame;Z)V") in linked[entry][1]
+        elif gid=="pulse-punch":
             assert ("state","I") in linked[entry][1]
         else:
+            if gid=="radio-fit":
+                assert ("returnToMenu","()V") in linked[entry][1]
+                assert re.search(r"RadioFitGame.returnToMenu:\(\)V\n.*RadioFitGame;.menu:\(\)V",guest)
             field,model={
                 "bag-dodge":("m","Match"),"coast-rally":("m","Match"),
                 "float-friends":("gesture","Gesture"),"fruit-rush":("r","Rush"),

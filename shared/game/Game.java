@@ -19,6 +19,10 @@ abstract class Game extends Shell {
     Bitmap art;
     GLSurfaceView gl;
     boolean running;
+    private boolean hasMenu;
+    // The default entry screen is the game menu. Direct-entry games such
+    // as Super Me override enter() to start capture without showing one.
+    @Override void enter(){hasMenu=true;}
     void setup() {
         art=bitmap("cover.jpg");
         gl=new GLSurfaceView(this);
@@ -62,7 +66,18 @@ abstract class Game extends Shell {
     }
     @Override protected void onPause(){close();gl.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();gl.onResume();open();}
+    void returnToMenu(){
+        // disconnect() distinguishes ending a round from suspending a live one.
+        screen=MENU_SCREEN;
+        exitChoice=0;
+        close();
+    }
     @Override void back(){
+        if(hasMenu && screen!=MENU_SCREEN){
+            returnToMenu();
+            sound("back");
+            return;
+        }
         close();
         if(isTaskRoot()){
             Intent i=getPackageManager().getLaunchIntentForPackage("com.xeo.launcher");
@@ -86,16 +101,16 @@ abstract class Game extends Shell {
             text(c,fail?"Camera unavailable":summary,720,301,62,WHITE);
             text(c,fail?"Allow camera access and check the USB connection.":detail,720,402,27,WHITE);
             pill(c,fail?"Retry":"Play Again",535,533,306,exitChoice==0);
-            pill(c,fail?"Back to Home":"Game Menu",905,533,306,exitChoice==1);
+            pill(c,"Game Menu",905,533,306,exitChoice==1);
         }
-        text(c,"Back  /  Home",161,763,19,0xddeeeeff);
+        text(c,screen==MENU_SCREEN?"Back  /  Lobby":"Back  /  Game Menu",161,763,19,0xddeeeeff);
     }
     @Override void key(int k){
         if(screen==LIVE){liveKey(k);return;}
         if(k==OK){
             sound("ok");
             if(screen==MENU_SCREEN || exitChoice==0)start();
-            else if(screen==ERROR)back();else screen=MENU_SCREEN;
+            else returnToMenu();
         }else if(k!=MENU){
             sound("move");
             if(screen==MENU_SCREEN)selection=Math.floorMod(selection+((k==UP || k==LEFT)?-1:1),options.length);

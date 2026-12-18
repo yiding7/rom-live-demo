@@ -3,7 +3,10 @@
 set -euo pipefail
 . "$(dirname "$0")/board.sh"
 in_game(){ board shell dumpsys window | grep 'mCurrentFocus=.*com.xeo.games.prismparty/' >/dev/null; }
-back(){ if in_game; then board shell input keyevent 4; fi; }
+back(){
+    if in_game; then board shell input keyevent 4; sleep 1; fi
+    if in_game; then board shell input keyevent 4; fi
+}
 sample(){
     local line
     line=$(board logcat -d --pid="$pid" -s XeoParty | awk '/frames=120/{last=$0}END{print last}')
@@ -16,10 +19,10 @@ board shell input tap 797 86
 sleep .4
 board shell input keyevent 23
 sleep 4.3
-# Party remembers the previous selection. Advance at most four times to reach Prism Party.
-for attempt in 1 2 3 4; do
+# Party remembers the previous selection. Advance at most ten times to reach Prism Party.
+for attempt in {1..10}; do
     if in_game; then break; fi
-    board shell dumpsys window | grep -E 'mCurrentFocus=.*com.xeo.games.(everythingdrums|floatfriends|halfduel|jugglepop)(\.(tracked|board))?/' >/dev/null
+    board shell dumpsys window | grep -E 'mCurrentFocus=.*com.xeo.games.(everythingdrums|floatfriends|halfduel|jugglepop|angryme|superme(ink)?|beat|drift|freeze|mochi)(\.(tracked|board))?/' >/dev/null
     board shell input keyevent 4
     sleep 1
     board shell dumpsys window | grep 'mCurrentFocus=.*com.xeo.launcher/com.xeo.Home'

@@ -6,7 +6,7 @@
 
 1. 先看 [README 版本表](README.md#版本与完成情况) 和 `git status --short --branch`，确认当前基线和已有改动。用户要求先提交再开发时，先核对并完成指定提交，再开始新工作。
 2. 按任务查阅 [实机环境](docs/environment.md)、[实时骨骼](docs/pose-v05.md)、[玩家跟踪](docs/pose-v06.md) 或 [SDK 接入与验证](sdk/README.md)。[实施计划](docs/pose-plan.md) 中有候选动作和验收目标，实际进度以版本表和对应测试记录为准。
-3. 当前联调组合为 Launcher 0.2.0、Debug 0.9.0 和 SDK 0.3.0。用户希望游戏通过固定版本 SDK 接入。游戏任务优先使用公开接口，避免为单个关卡改动模型、跟踪和动作阈值。若确实缺少能力，指出缺口并将 SDK 改动和游戏改动分开验证。
+3. 当前板端联调组合为 Launcher 0.3.0、Debug 0.9.1 和 SDK 0.3.0。用户希望游戏通过固定版本 SDK 接入。游戏任务优先使用公开接口，避免为单个关卡改动模型、跟踪和动作阈值。若确实缺少能力，指出缺口并将 SDK 改动和游戏改动分开验证。
 
 ## 代码边界
 
@@ -36,8 +36,9 @@
 ./tests/run.sh          # 主机 C++ 和 Java 回归
 ./sdk/build.sh          # 只生成 SDK AAR
 ./build.sh              # 复用已有 AAR，缺失时构建。共享源码改动需先运行上一行
-./shared/build.sh       # XEO 十四个独立 APK。运动游戏校验 sdk/rom-motion-0.3.0.sha256
-./shared/build.sh all --tracked  # 七个本地头像版，原签名 APK 保持不变
+./shared/build.sh       # XEO 24 个常规 APK。运动游戏校验 sdk/rom-motion-0.3.0.sha256
+./shared/build.sh all --tracked  # 八个本地头像版，原签名 APK 保持不变
+./shared/build.sh all --board    # 9 款独立板端版
 adb devices -l
 ./check-board.sh        # 只读检查，连接多台设备时传入目标 USB 序列号
 ```

@@ -15,7 +15,8 @@ if [ "$mode" = --from-source ]; then
 fi
 if [ "$app" = all ]; then
   if [ "$mode" = --board ]; then
-    for item in half-duel angry-me; do ./shared/build.sh "$item" --board; done
+    games=$(python3 -B shared/catalog.py --board)
+    for item in $games; do ./shared/build.sh "$item" --board; done
     exit
   fi
   if [ "$mode" = --tracked ]; then
@@ -41,8 +42,7 @@ elif [ "$mode" = --tracked ]; then
   mkdir -p build/tracked
   target="build/tracked/xeo-$app-tracked.apk"
 elif [ "$mode" = --board ]; then
-  [[ "$app" = half-duel || "$app" = angry-me ]] || exit 2
-  python3 -B shared/catalog.py "$app" "$TOOLS"
+  activity=$(python3 -B shared/catalog.py "$app" "$TOOLS" --board)
   mkdir -p build/board
   target="build/board/xeo-$app-board.apk"
 elif [ -f "$original" ]; then
@@ -70,8 +70,8 @@ if [ "$mode" = --board ] && [ "$app" = half-duel ]; then
   dir=shared/tracked/half
   mkdir -p "$out/adapter"
   javac -proc:none -cp "$classpath" -d "$out/tool" "$dir/LinkDuel.java"
-  javac --release 11 -cp "$JAR" -d "$out/classes" sdk/java/Motion.java shared/sport/PositionGuide.java "$dir/Api.java" "$dir/DuelRecovery.java"
-  "$TOOLS/d8" --lib "$JAR" --classpath "$out/classes" --min-api 29 --output "$out/adapter" "$out/classes/com/xeo/DuelRecovery.class"
+  javac --release 11 -cp "$JAR" -d "$out/classes" sdk/java/Motion.java shared/sport/{PositionGuide,StanceFrame}.java "$dir/Api.java" "$dir/DuelRecovery.java"
+  "$TOOLS/d8" --lib "$JAR" --classpath "$out/classes" --min-api 29 --output "$out/adapter" "$out/classes/com/xeo/"{DuelRecovery,StanceFrame,HalfDuelGame}.class
   java -cp "$out/tool:$classpath" LinkDuel "$out/classes.dex" "$out/adapter/classes.dex" "$out/linked.dex"
   mv "$out/linked.dex" "$out/classes.dex"
 elif [ "$app" = launcher ]; then
@@ -82,16 +82,34 @@ else
   cp shared/covers/"$app".jpg "$out/assets/cover.jpg"
   extra+=(shared/game/*.java)
   if [ -d "$dir/assets" ]; then cp "$dir/assets/"* "$out/assets/"; fi
-  if [ "$mode" = --tracked ]; then
+  # Stage games already implement Sport recovery. Keep them on the native board path.
+  if [[ "$mode" = --tracked || ( "$mode" = --board && ! -d "$dir/java" ) ]]; then
     unzip -oq "$original" 'assets/*' -d "$out"
-  fi
-  if [ "$mode" = --tracked ] && [ "$app" = juggle-pop ]; then
-    # 0.8.0 uses the identical game assets. Recompile its board-specific recovery from source.
-    python3 -B shared/tracked/juggle.py "$out/juggle"
-    extra+=("$out"/juggle/*.java)
-  elif [ "$mode" = --tracked ]; then
-    javac -proc:none -cp "$classpath" -d "$out/tool" shared/tracked/GameDex.java
-    java -cp "$out/tool:$classpath" GameDex "$original" "$activity" "$out/tool/guest.dex"
+    if [ "$app" = juggle-pop ]; then
+      python3 -B shared/tracked/juggle.py "$out/juggle"
+      extra+=("$out"/juggle/*.java)
+    else
+      input="$original"
+      adapter=()
+      if [ "$app" = super-me ]; then
+        extra+=(shared/tracked/InkMirror.java)
+        ./sdk/verify-game.sh
+        mkdir -p "$out/adapter"
+        unzip -p build/rom-motion-0.3.0.aar classes.jar > "$out/sdk.jar"
+        javac --release 11 -cp "$JAR:$out/sdk.jar" -d "$out/stubs" shared/tracked/InkBack.java
+        "$TOOLS/d8" --lib "$JAR" --classpath "$out/stubs" --classpath "$out/sdk.jar" --min-api 29 \
+          --output "$out/adapter" "$out/stubs/com/xeo/SuperMeInkGame.class"
+        adapter=("$out/adapter/classes.dex")
+        ndk="$SDK/ndk/27.3.13750724/toolchains/llvm/prebuilt"
+        compiler=("$ndk"/*/bin/aarch64-linux-android29-clang++)
+        "${compiler[0]}" -std=c++17 -O2 -Wall -Wextra -Werror -shared -fPIC -nostdlib++ \
+          -Wl,-z,max-page-size=16384 shared/tracked/ink_mirror.cpp -landroid -o "$out/lib/arm64-v8a/libinkmirror.so"
+        input="$out/super-me.dex"
+        python3 -B shared/tracked/super_mount.py "$original" "$input"
+      fi
+      javac -proc:none -cp "$classpath" -d "$out/tool" shared/tracked/GameDex.java
+      java -cp "$out/tool:$classpath" GameDex "$input" "$activity" "$out/tool/guest.dex" ${adapter[@]+"${adapter[@]}"}
+    fi
   fi
   ./sdk/verify-game.sh
   unzip -q build/rom-motion-0.3.0.aar -d "$out/motion"
@@ -99,7 +117,7 @@ else
   cp "$out/motion/jni/arm64-v8a/"*.so "$out/lib/arm64-v8a/"
   deps+=("$out/motion/classes.jar")
   if [ "$app" = prism-party ]; then
-    extra+=(shared/sport/{PlayerBadge,GuestRound,PlayerSession,PositionGuide,FramingView,PortraitState}.java sdk/preview/PreviewTracking.java)
+    extra+=(shared/sport/{PlayerBadge,GuestRound,PlayerSession,PositionGuide,StanceFrame,FramingView,PortraitState}.java sdk/preview/PreviewTracking.java)
   else
     extra+=(shared/sport/*.java)
     cp shared/sport/*.{vert,frag} "$out/assets/"
@@ -119,7 +137,7 @@ fi
 "$TOOLS/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" "$out/res.zip"
 if [ ! -f "$out/classes.dex" ]; then
-  if [ "$mode" != --tracked ]; then extra+=("$dir"/java/*.java); fi
+  if [[ "$mode" != --tracked && ! -f "$out/tool/guest.dex" ]]; then extra+=("$dir"/java/*.java); fi
   javac --release 11 -encoding UTF-8 -classpath "$JAR:${deps[*]-}" -d "$out/classes" shared/java/*.java ${extra[@]+"${extra[@]}"}
   jar cf "$out/game.jar" -C "$out/classes" .
   "$TOOLS/d8" --lib "$JAR" --min-api 29 --output "$out" "$out/game.jar" ${deps[@]+"${deps[@]}"}

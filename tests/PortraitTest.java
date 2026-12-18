@@ -49,6 +49,21 @@ public final class PortraitTest implements Motion.Listener {
         check(observer.lost==1 && m.frame==null,"intentional reset");
         System.out.println("PASS same-frame head crop, ambiguity, HOLD, timeout, re-entry and reset");
         upperBody(observer,rgb);
+        int[] detail=new int[128*128];
+        detail[0]=0xff123456;
+        detail[129]=0xff654321;
+        Motion.Portrait hd=new Motion.Portrait(.5f,.5f,detail);
+        check(hd.pixelWidth==128 && hd.pixelHeight==128,"native head crop");
+        hd.copyArgb(dst);
+        check(dst[0]==detail[129],"compiled 64x64 client");
+        int[] out=new int[detail.length];
+        hd.copyDetailArgb(out);
+        check(java.util.Arrays.equals(out,detail),"head detail");
+        Motion.UpperBody body=new Motion.UpperBody(.5f,.5f,new int[384*288]);
+        check(body.pixelWidth==384 && body.pixelHeight==288,"native body crop");
+        body.copyArgb(new int[192*144]);
+        body.copyDetailArgb(new int[384*288]);
+        System.out.println("PASS detail crops and fixed-size legacy clients");
     }
 
     private static void upperBody(PortraitTest observer,ByteBuffer rgb){
