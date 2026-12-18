@@ -108,6 +108,10 @@ for item in json.loads(Path("games/catalog.json").read_text()):
         else:
             if gid=="radio-fit":
                 assert ("returnToMenu","()V") in linked[entry][1]
+                assert ("seedBeat","(Ldev/romlive/motion/Motion$Frame;)V") in linked["Lcom/xeo/Session;"][1]
+                assert ("interrupted","Z") in linked["Lcom/xeo/Session;"][1]
+                for method in ("originalTracking","originalFrame","originalDrawLive"):
+                    assert "Lcom/xeo/RadioFitGame;."+method+":" in guest
                 assert re.search(r"RadioFitGame.returnToMenu:\(\)V\n.*RadioFitGame;.menu:\(\)V",guest)
             field,model={
                 "bag-dodge":("m","Match"),"coast-rally":("m","Match"),

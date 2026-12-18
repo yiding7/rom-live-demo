@@ -91,15 +91,23 @@ else
     else
       input="$original"
       adapter=()
-      if [ "$app" = super-me ]; then
-        extra+=(shared/tracked/InkMirror.java)
+      if [ "$app" = super-me ] || [ "$app" = radio-fit ]; then
+        stub=InkBack
+        classes=("$out/stubs/com/xeo/$activity.class")
+        if [ "$app" = radio-fit ]; then
+          stub=RadioRecovery
+          classes+=("$out/stubs/com/xeo/Session.class")
+        fi
         ./sdk/verify-game.sh
         mkdir -p "$out/adapter"
         unzip -p build/rom-motion-0.3.0.aar classes.jar > "$out/sdk.jar"
-        javac --release 11 -cp "$JAR:$out/sdk.jar" -d "$out/stubs" shared/tracked/InkBack.java
+        javac --release 11 -cp "$JAR:$out/sdk.jar" -d "$out/stubs" "shared/tracked/$stub.java"
         "$TOOLS/d8" --lib "$JAR" --classpath "$out/stubs" --classpath "$out/sdk.jar" --min-api 29 \
-          --output "$out/adapter" "$out/stubs/com/xeo/SuperMeInkGame.class"
+          --output "$out/adapter" "${classes[@]}"
         adapter=("$out/adapter/classes.dex")
+      fi
+      if [ "$app" = super-me ]; then
+        extra+=(shared/tracked/InkMirror.java)
         ndk="$SDK/ndk/27.3.13750724/toolchains/llvm/prebuilt"
         compiler=("$ndk"/*/bin/aarch64-linux-android29-clang++)
         "${compiler[0]}" -std=c++17 -O2 -Wall -Wextra -Werror -shared -fPIC -nostdlib++ \

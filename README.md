@@ -73,6 +73,7 @@
 | 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 同版本更新。** 按大厅顺序整理[23 款游戏及署名](docs/xeo.md#游戏列表与作者署名)。Wind Whisper 0.3.0 回合中出箭后按一次 Back 保存最高分并返回大厅，保留正常结算和配装编辑返回。 | 主机回归和大厅构建通过。板端触屏出箭复现旧版需按两次，覆盖安装后首次 Back 即返回，APK 摘要一致。实机记录确认 Strike Club 遥控器 Back、Hoop Rush 菜单 Esc 回到大厅。23 款均有退出到大厅的系统记录，未逐款验证所有回合状态。 |
 | 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 同版本更新。** [分层返回](docs/xeo.md#大厅操作)覆盖 21 款有独立首页的游戏，包括 Radio Fit LIVE 0.6.0、Juggle Pop! LIVE 0.9.0 和其余 19 款 0.3.0。对局和结算先回游戏首页，再回大厅，取代上一条 Wind Whisper 的退出逻辑。Super Me Ink、Angry Me 保持直接返回。Creator Kit 0.3.0 同步。 | 21 个更新包已安装并与本地 SHA-256 一致。23 款均实测相机开启和 Back 路径，21 款在首页已释放相机。Wind Whisper 触屏出箭、返回和重开通过。主机回归、创作包隔离构建、Half Duel 三种玩法合成回归、X Dash 模拟结算返回通过。其余游戏的完整结算流程未逐款验证。 |
 | 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 [v0.3.0-RC2](docs/release.md)。** 更新 Ken Liu 的 [Super Me Ink](docs/xeo.md#ken-liu-的五款游戏)，原签名包仍为 0.2.0（SHA-256 前缀 `2cf4bb8a`），板端版升至 0.3.1。新增体感菜单与排名，Back 从对局和结算回到体感首页，再回大厅。其余组件同版本更新，含 Creator Kit 0.3.0、Radio Fit LIVE 0.6.0、Juggle Pop! LIVE 0.9.0 和 20 款 0.3.0。 | 主机回归、创作包隔离构建、Super Me 720p 合成画面和模拟对局返回通过。板端大厅、Debug 及 23 款游戏覆盖更新并核验 SHA-256，相机权限与 AppOps 均允许。23 款均从大厅启动、取得相机并按 Back 返回，退出后相机空闲。真人全程、双人长局和小屏重连待测。 |
+| 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 同版本修复，RC2 归档之后。** [Radio Fit LIVE 0.6.0](docs/xeo.md#radio-fit) 低头前屈时，短暂遮挡或渲染等帧不再立即取消加入。保留节拍与校准，恢复首帧只重建计时。原包 0.5.0 和固定 SDK 不变。 | 主机回归和 APK 链接校验通过。板端 Easy 合成前屈复现旧版 HOLD 清空加入，修复后 799 ms 恢复、800 ms 超时、换人确认与手动暂停均通过。已覆盖安装并核对 SHA-256，实机取景和两级 Back 通过。真人深前屈及整曲待验。 |
 
 ### XEO Eye 小屏固件迭代
 
@@ -95,7 +96,7 @@
 | Hoop Rush | 1～3 人轮流投篮，每人 60 秒，最后 15 秒每球 3 分，支持压哨球、命中数、出手数和连中记录 | 三人 66 次模拟出手及并列结算通过。真人出手灵敏度待验 |
 | [X Dash](docs/x-dash.md) | 单人三跑道，侧移换道、跳矮栏、蹲避高门、收集金币，三颗心和本机最高分 | 新版弯顶、转身和漂浮已离屏验证。提速后的真人跳蹲与避障时机待验 |
 | [Everything Drums](docs/xeo.md#everything-drums) · © Yong Liu | 单人自由演奏，在 Party 分类选择游戏 | 已校验原签名、入口和封面，板端已从大厅启动并返回，真人演奏待验 |
-| [Radio Fit](docs/xeo.md#radio-fit) · © Allen Wang | Sports 分类的单人游戏 | 原签名 APK 已纳入演示包，本地头像版上半身画面已实机短测 |
+| [Radio Fit](docs/xeo.md#radio-fit) · © Allen Wang | Sports 分类的单人游戏 | LIVE 0.6.0 已上板，Easy 合成前屈及短时遮挡恢复通过，真人整曲待验 |
 | [Float Friends](docs/xeo.md#float-friends) · © Simon Wei | 单人拍气球，在 Party 分类选择游戏 | 原包签名、入口、单人元数据和封面已核对，头像版已从大厅启动并返回 |
 | [Half Duel](docs/xeo.md#half-duel) · © Hope Zhou | 双人同屏对战，Party 和 Action 分类 | 0.3.0 板端版保留独立双人相机，两侧分别锁定、校准和恢复 |
 | [Juggle Pop!](docs/xeo.md#juggle-pop) · © Allen Wang | 单人杂耍，Party 分类 | 0.7.0 原包与 0.9.0 LIVE 版可并存。此前 0.8.0 的两种模式均通过板端合成遮挡、恢复和换人测试。真人接球待验 |

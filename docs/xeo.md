@@ -320,6 +320,17 @@ adb -d install --no-incremental -r build/board/xeo-half-duel-board.apk
 
 在 All Games 或 Sports 选择 Radio Fit。收录的是[创作者原包 0.5.0](../games/radio-fit/xeo-radio-fit.apk)，入口为 `com.xeo.RadioFitGame`。清单声明相机和联网权限，并允许明文 HTTP。尚未验证实际网络行为。运行 `./shared/build.sh radio-fit` 会校验并复制原包，更新卡片还需重建 Launcher。
 
+板端首选 Radio Fit LIVE 0.6.0。2026-12-18 的 [回合恢复修复](../shared/tracked/RadioRecovery.java) 在 RC2 归档之后单独构建，使用 `./shared/build.sh radio-fit --tracked`。原游戏的跟踪回调与 150 ms 画面超时检查都会清空加入状态。修复后，肩髋和手腕仍可见时，Easy 的前屈判分沿用原作，无需看见脸。发生短暂 HOLD 时冻结节拍并取消待判动作，同一玩家在 800 ms 以内恢复后继续。达到 800 ms 或换人时需要重新确认，已加入的回合确认一次即可。未加入、手动暂停和手机相机仍沿用原流程。
+
+板端回归使用 Easy 的 Classic 8 前屈节拍和合成关节，不打开摄像头。先安装上述 LIVE 版，确认没有同名测试包，再运行以下命令。测试会切换前台，结束后移除临时测试包。
+
+```sh
+./tests/console/build.sh
+adb -d install --no-incremental -t build/test-radiofit.tracked.apk
+adb -d shell am instrument -w -e game RadioFitGame com.xeo.check.radiofit.tracked/com.xeo.Check
+adb -d uninstall com.xeo.check.radiofit.tracked
+```
+
 ### 三款运动游戏
 
 进入后站在中央，保持头和双脚同时入镜。主玩家完成站立校准，倒计时结束才开始计分。首页按 Menu 或点右下角 **View** 循环切换 **Upper body**（默认）、**Head** 和 **Icon**，设置在各游戏内保存。图标偏好保留，找人和校准时仍显示实时取景。

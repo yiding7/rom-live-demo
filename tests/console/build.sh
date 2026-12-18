@@ -14,7 +14,7 @@ javac --release 11 -classpath "$JAR:$OUT/sdk.jar" -d "$OUT/target" shared/{java,
 javac --release 11 -classpath "$JAR:$OUT/sdk.jar:$OUT/target" -d "$OUT/classes" tests/console/{Check,DetailCheck}.java
 jar cf "$OUT/test.jar" -C "$OUT/classes" .
 "$TOOLS/d8" --lib "$JAR" --classpath "$OUT/target" --classpath "$OUT/sdk.jar" --min-api 29 --output "$OUT" "$OUT/test.jar"
-for game in strikeclub hooprush skydash jugglepop.tracked superme.board; do
+for game in strikeclub hooprush skydash jugglepop.tracked radiofit.tracked superme.board; do
 entry=com.xeo.Check
 if [ "$game" = superme.board ]; then entry=dev.romlive.debug.DetailCheck; fi
 cat > "$OUT/AndroidManifest.xml" <<EOF

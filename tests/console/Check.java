@@ -123,6 +123,86 @@ public final class Check extends Instrumentation {
             }
         }
     }
+    private static java.lang.reflect.Field radioField(Object target,String name) throws Exception {
+        java.lang.reflect.Field field=target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
+    private static Motion.Frame radioFrame(int id,int ms,boolean folded){
+        float[] raw=new float[56];
+        // Face occluded, shoulder-to-hip height 60% of the standing baseline.
+        for(int j:new int[]{5,6,9,10,11,12}){
+            raw[5+j*3]=j%2==0?280:360;
+            raw[6+j*3]=j>10?360:j>6?(folded?425:240):(folded?300:260);
+            raw[7+j*3]=1;
+        }
+        return new Motion.Frame(id,ms*1_000_000L,360,raw);
+    }
+    private void checkRadio(Sport game) throws Exception {
+        java.lang.reflect.Field guest=Sport.class.getDeclaredField("guest");
+        guest.setAccessible(true);
+        PlayerSession input=(PlayerSession)guest.get(game);
+        Object ui=radioField(game,"ui").get(game);
+        radioField(ui,"pick").setInt(ui,0);
+        game.screen=Game.LIVE;
+        game.begin();
+        game.running=true;
+        game.silent=true;
+        try{
+            Object s=radioField(game,"session").get(game);
+            Object routine=radioField(s,"routine").get(s);
+            check(radioField(routine,"bpm").getInt(routine)<=88,"expected Easy");
+            Object[] moves=(Object[])radioField(routine,"beats").get(routine);
+            int fold=0;
+            while(fold<moves.length && !moves[fold].toString().equals("FOLD"))fold++;
+            check(fold<moves.length,"Easy forward fold");
+            var joined=radioField(s,"joined");
+            var beat=radioField(s,"beat");
+            var elapsed=radioField(s,"elapsed");
+            var count=radioField(s,"count");
+            var candidate=radioField(s,"candidate");
+            input.onTracking(Motion.State.READY,1,"test");
+            input.onFrame(radioFrame(1,0,false));
+            input.onTracking(Motion.State.HOLD,1,"test");
+            input.onTracking(Motion.State.READY,1,"test");
+            for(int t=200;t<1200;t+=50)input.onFrame(radioFrame(1,t,false));
+            check(!joined.getBoolean(s),"shortcut initial join");
+            input.onFrame(radioFrame(1,1200,false));
+            check(joined.getBoolean(s),"initial join");
+            beat.setInt(s,fold);count.setInt(s,0);
+            for(int t=1250;t<=1550;t+=50)input.onFrame(radioFrame(1,t,true));
+            check(candidate.getInt(s)>0,"no fold score without face");
+            long at=elapsed.getLong(s);
+            input.onTracking(Motion.State.HOLD,1,"brief occlusion");
+            check(joined.getBoolean(s) && !input.playing(),"HOLD cleared join");
+            game.now=radioField(game,"arrival").getLong(game)+300;
+            Bitmap frame=Bitmap.createBitmap(1440,810,Bitmap.Config.ARGB_8888);
+            try{game.paint(new Canvas(frame));}finally{frame.recycle();}
+            check(joined.getBoolean(s),"draw watchdog cleared join");
+            input.onTracking(Motion.State.READY,1,"test");
+            input.onFrame(radioFrame(1,2349,true));
+            check(!input.playing() && elapsed.getLong(s)==at && beat.getInt(s)==fold,"799ms advanced beat");
+            input.onFrame(radioFrame(1,2399,true));
+            check(input.playing() && elapsed.getLong(s)==at+50_000_000L && candidate.getInt(s)>0,"fold resume");
+            input.onFrame(radioFrame(1,2600,true));
+            check(joined.getBoolean(s) && elapsed.getLong(s)==at+50_000_000L,"silent gap");
+            input.onFrame(radioFrame(1,3400,true));
+            game.now=radioField(game,"arrival").getLong(game)+800;
+            frame=Bitmap.createBitmap(1440,810,Bitmap.Config.ARGB_8888);
+            try{game.paint(new Canvas(frame));}finally{frame.recycle();}
+            check(!input.playing() && !joined.getBoolean(s),"800ms timeout");
+            input.onPlayerLost(1);
+            input.onTracking(Motion.State.SEARCH,0,"lost");
+            input.onTracking(Motion.State.READY,2,"replacement");
+            input.onFrame(radioFrame(2,3500,false));
+            check(!joined.getBoolean(s) && input.confirm(),"new owner bypassed confirmation");
+            input.onFrame(radioFrame(2,3550,false));
+            check(joined.getBoolean(s) && !input.playing() && beat.getInt(s)==fold,"confirmation or score");
+            game.key(KeyEvent.KEYCODE_DPAD_CENTER);
+            input.onFrame(radioFrame(2,3850,true));
+            check(!joined.getBoolean(s),"manual pause undone");
+        }finally{game.running=false;game.screen=Game.MENU_SCREEN;}
+    }
     @Override public void onStart(){
         Bundle out=new Bundle();
         try {
@@ -145,6 +225,13 @@ public final class Check extends Instrumentation {
             SystemClock.sleep(Shell.INTRO_MS+Shell.FADE_IN_MS+100);
             FutureTask<Void> view=new FutureTask<>(()->{checkView(game);return null;});
             runOnMainSync(view);view.get();
+            if("RadioFitGame".equals(type)){
+                FutureTask<Void> test=new FutureTask<>(()->{checkRadio(game);return null;});
+                runOnMainSync(test);test.get();
+                out.putString("summary","PASS Radio Fit Easy fold, HOLD, watchdog, gap, owner and manual pause");
+                finish(Activity.RESULT_OK,out);
+                return;
+            }
             if("JugglePopGame".equals(type)){
                 FutureTask<Void> test=new FutureTask<>(()->{checkJuggle(game);return null;});
                 runOnMainSync(test);test.get();

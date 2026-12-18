@@ -48,7 +48,20 @@ public final class PlayerTrackerTest {
     }
     public static void main(String[] args) {
         for(int step:new int[]{10,20,25,50,100}) ready(step);
-        PlayerTracker t=tracker();
+        // Radio Fit: lower shoulders to 60% torso height, hold for two beats
+        // and straighten. Neither a visible face nor fresh calibration is needed.
+        PlayerTracker t=ready(50);
+        PlayerTracker.Baseline standing=t.baseline;
+        for(int i=1;i<=46;i++){
+            float[] fold=person(320);
+            int drop=Math.min(37,Math.min(i,46-i)*5);
+            for(int j=0;j<5;j++)fold[7+j*3]=0;
+            for(int j=5;j<=10;j++)fold[6+j*3]+=j>=9?drop*1.65f:drop;
+            fold[1]+=drop;
+            frame(t,fold,1500+50*i);
+            check(t.state==READY && t.id==1 && t.baseline==standing,"face hidden in forward fold");
+        }
+        t=tracker();
         float[] hidden=person(320);
         hidden[7+15*3]=.1f;
         for(int i=0;i<40;i++) frame(t,hidden,i*50);
