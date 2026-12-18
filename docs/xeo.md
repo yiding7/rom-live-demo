@@ -6,7 +6,7 @@
 
 2026-12-18 RC2 在 RC1 基础上新增 [Rom Blocks](#rom-blocks)、[Fish Gates](#fish-gates)、[Sky Gull](#sky-gull) 和 [Ken Liu 的五款游戏](#ken-liu-的五款游戏)。共 23 款游戏，须同时更新 Launcher 和游戏。RC1 归档保留原清单。
 
-**v0.3.0-RC2** 随包提供 Launcher 0.3.0、Debug 0.9.1、SDK 0.3.0、Creator Kit 0.3.0 和 XEO Eye 0.1.0 LIVE CUBE。当前方向首选的游戏中，Radio Fit LIVE 为 0.6.0，Juggle Pop! LIVE 为 0.9.0，Super Me 板端版为 0.3.1，另 20 款均为 0.3.0。发行包中的 APK 带版本后缀，下表使用本地构建名。解压完整包后可执行 `bash install.sh` 安装大厅和 23 款首选游戏。手动安装时请参照[相机安装方向](#相机安装方向)选择版本。
+**v0.3.0-RC3** 随包提供 Launcher 0.3.0、Debug 0.9.1、SDK 0.3.0、Creator Kit 0.3.0 和 XEO Eye 0.1.0 LIVE CUBE。当前方向首选的游戏中，Radio Fit LIVE 为 0.6.0，Juggle Pop! LIVE 为 0.9.0，Super Me 板端版为 0.3.1，另 20 款均为 0.3.0。发行包中的 APK 带版本后缀，下表使用本地构建名。解压完整包后可执行 `bash install.sh` 安装大厅和 23 款首选游戏。手动安装时请参照[相机安装方向](#相机安装方向)选择版本。
 
 | APK | 包名 | 内容 |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ adb -d shell am start -W -n com.xeo.launcher/com.xeo.Home
 - 鼠标停在侧边封面上可把它移到中央，点击中央封面或 Play 启动。触屏水平滑动切换游戏，垂直滑动切换分类，也可点选顶部分类。
 - 大卡片上按 D-pad 左右切游戏，按上聚焦当前分类，按下保持原位。顶部左右依次经过各分类和 **Manage Apps**，移到分类即更新卡片。按下或在分类上按确认回到大卡片。确认支持 Android 的 BUTTON_A、DPAD_CENTER、Enter 和空格。DualSense 的叉键和 Xbox 的 A 键依赖设备映射为 BUTTON_A。长按方向键可连续选择。
 - **分层返回。** 遥控器 Back、键盘 Esc 和手柄 B 都按当前页面返回。21 款有独立首页的游戏在校准、对局、暂停或结算时按一次会结束本局，释放相机并回到游戏首页。再按一次返回 XEO 大厅。Super Me Ink 的首页使用体感选择，从二级选项、教学、对局或排名返回时保留取景，再按一次释放相机并回大厅。Angry Me 没有独立首页，按一次直接回大厅。
-- 首次启动或小屏重新连接后，Android 可能弹出 XEO Eye 的 USB 访问请求。系统弹窗会优先接收 Back，关闭它后，按键才会传给游戏。相机权限窗口同理。
+- [小屏直连](xeo-eye.md#日常使用)只在大厅申请 USB 访问。RC3 中的 22 款游戏通过同签名 Launcher 服务驱动小屏，Half Duel 仍使用独立实现。旧版游戏需要分别更新。首次使用相机时，Android 仍可能要求单独授权。
 - 点右上角、按 Menu 或 Start，或在顶部选中 Manage Apps 再确认，打开 **Manage Apps**。Add 和 Remove 只控制 **My Apps** 的快捷入口，保留第三方应用与数据。增删操作静音，移动、分类切换、确认、启动和返回各有独立声音。
 - **Sound Effects** 控制大厅操作音，**Music** 控制大厅配乐，分别保存。首次更新时沿用已有的静音偏好。两个开关均不改变 Android 系统音量或独立游戏设置。
 - 可选默认桌面入口为 `com.xeo.launcher/.Desktop`，出厂配置禁用。需要桌面模式时可单独执行 `adb -d shell pm enable com.xeo.launcher/.Desktop`，随后在 Android 默认应用设置中选 XEO。恢复时先在系统内选回 Launcher3，再执行 `adb -d shell pm disable com.xeo.launcher/.Desktop`。本轮没有切换默认桌面，也没有锁定系统导航。
@@ -320,7 +320,7 @@ adb -d install --no-incremental -r build/board/xeo-half-duel-board.apk
 
 在 All Games 或 Sports 选择 Radio Fit。收录的是[创作者原包 0.5.0](../games/radio-fit/xeo-radio-fit.apk)，入口为 `com.xeo.RadioFitGame`。清单声明相机和联网权限，并允许明文 HTTP。尚未验证实际网络行为。运行 `./shared/build.sh radio-fit` 会校验并复制原包，更新卡片还需重建 Launcher。
 
-板端首选 Radio Fit LIVE 0.6.0。2026-12-18 的 [回合恢复修复](../shared/tracked/RadioRecovery.java) 在 RC2 归档之后单独构建，使用 `./shared/build.sh radio-fit --tracked`。原游戏的跟踪回调与 150 ms 画面超时检查都会清空加入状态。修复后，肩髋和手腕仍可见时，Easy 的前屈判分沿用原作，无需看见脸。发生短暂 HOLD 时冻结节拍并取消待判动作，同一玩家在 800 ms 以内恢复后继续。达到 800 ms 或换人时需要重新确认，已加入的回合确认一次即可。未加入、手动暂停和手机相机仍沿用原流程。
+板端首选 Radio Fit LIVE 0.6.0。2026-12-18 的 [回合恢复修复](../shared/tracked/RadioRecovery.java) 已随 RC3 发布，单独构建可使用 `./shared/build.sh radio-fit --tracked`。原游戏的跟踪回调与 150 ms 画面超时检查都会清空加入状态。修复后，肩髋和手腕仍可见时，Easy 的前屈判分沿用原作，无需看见脸。发生短暂 HOLD 时冻结节拍并取消待判动作，同一玩家在 800 ms 以内恢复后继续。达到 800 ms 或换人时需要重新确认，已加入的回合确认一次即可。未加入、手动暂停和手机相机仍沿用原流程。
 
 板端回归使用 Easy 的 Classic 8 前屈节拍和合成关节，不打开摄像头。先安装上述 LIVE 版，确认没有同名测试包，再运行以下命令。测试会切换前台，结束后移除临时测试包。
 

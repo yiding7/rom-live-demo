@@ -1,16 +1,18 @@
 # XEO Eye 0.1.0 · 小圆屏开发与更新
 
-适用微雪 [ESP32-C3-LCD-0.71](https://docs.waveshare.net/ESP32-C3-LCD-0.71/) 和 Orange Pi 5B / Android 12。当前设备握手为 `XEO-EYE 1 0.1.0 LIVE CUBE`，上次板端联调组合为 Launcher 0.2.0、Debug 0.8.0、ROM Motion SDK 0.2.0。
+适用微雪 [ESP32-C3-LCD-0.71](https://docs.waveshare.net/ESP32-C3-LCD-0.71/) 和 Orange Pi 5B / Android 12。当前设备握手为 `XEO-EYE 1 0.1.0 LIVE CUBE`，当前板端联调组合为 Launcher 0.3.0、Debug 0.9.1、ROM Motion SDK 0.3.0。
 
 ## 日常使用
 
 **[八种状态、串口指令和 Mac 转发命令](../README.md#xeo-eye-小屏指令)**。开机播放欢迎后默认待机，轮播默认关闭。机壳内无须操作 BOOT。
 
 - 小屏和 Orange Pi 分别接到 Mac 时，执行 `.local/xeo-eye-venv/bin/python -B firmware/xeo-eye/bridge.py` 并保持运行。转发程序读取新产生的 `XeoCube` 消息，断开 ADB 后停止传送。原签名游戏没有接入消息，转发程序根据前台应用判断是否进入游戏，不能报告单局结束。
-- 小屏直插 Orange Pi 时，使用空闲的 USB Host 口，保留摄像头连接。已更新的大厅和游戏会分别申请 USB 权限。拒绝后游戏可继续，重新插拔设备或重新启动相应进程可再次申请。直连时没有 Mac 对原签名游戏的前台检测。
+- 小屏直插 Orange Pi 时，使用空闲的 USB Host 口，保留摄像头连接。从 v0.3.0-RC3 起只在 XEO 大厅申请小屏 USB 访问权限。若系统询问，请核对应用为 XEO、设备为 Espressif USB JTAG/serial debug unit。重启或重新插入后可能需要再次授权。拒绝、未连接或服务不可用时，游戏仍可继续。游戏进行中重新接入且需要授权时，请返回大厅处理。
 - 大厅保持浏览。首次打开游戏显示约 2.6 秒的感谢，随后是共同游玩的眼睛。Hoop Rush 保留出手、进球、连中和未中反馈。正常进入结算显示奖杯约 2.75 秒，普通返回、失去主玩家或相机错误不触发。单局庆祝无需破纪录。未接入配网、收款或真实纪录服务。
 - 脱机演示须主动运行 `python firmware/xeo-eye/eye.py showcase`。每轮 19.625 秒，按欢迎、待机、等待配网、配网中、浏览、感谢、游戏、庆祝的顺序播放。用 `python firmware/xeo-eye/eye.py send 'STATE IDLE'` 退出，或恢复正常转发。演示模式不写入 Flash。演示之外，失去有效指令约 3 秒后回到待机。
 - 手动控制或维护前先停止转发、关闭串口监视器。手动控制结束后重新启动转发。
+
+更新时先覆盖安装 Launcher，再安装同签名的游戏。原签名游戏、不同签名的创作包和独立实现的 Half Duel 不使用此服务。单独升级大厅不会改变旧游戏的 USB 申请行为。相机权限仍由每款游戏分别管理。
 
 ### 从 Orange Pi 验证直连
 
@@ -69,7 +71,7 @@ python firmware/xeo-eye/eye.py demo
 - 硬件为 160 MHz 单核 ESP32-C3、400 KB SRAM、4 MB Flash、160×160 IPS 圆屏。GC9D01 使用 SPI，MOSI 7、SCLK 6、CS 5、DC 4、RST 8。使用 50 KiB RGB565 单帧缓冲和定点抗锯齿绘制。固件未启用 Wi-Fi、BLE 或深睡。
 - [微雪示例](https://github.com/waveshareteam/ESP32-C3-LCD-0.71/tree/2fe02fa63a3a9709b8da858d5d77ff2a733129ae)配套 TFT_eSPI 2.5.43。Arduino CLI 1.3.1、ESP32 Core 2.0.17，使用虚拟环境里的 esptool 5.7.0 代替 Core 自带的 Intel 工具。旧参数名会触发弃用提示。开发板 ESP32C3 Dev Module，USB CDC On Boot 开启，QIO 80 MHz，Huge APP 3 MB。[官方开发说明](https://docs.waveshare.net/ESP32-C3-LCD-0.71/Arduino/)
 - [固件](../firmware/xeo-eye/xeo-eye.ino)和主机回归共用[协议和时间线](../firmware/xeo-eye/Eye.h)及[图形绘制](../firmware/xeo-eye/Painter.h)。运行主机回归后执行 `build/tests/eye build/xeo-eye/cube.raw`，输出 589 帧 RGB565LE，160×160、30 FPS。分数字形由 [Mac 脚本](../firmware/tools/ScoreFont.swift)生成，固件只内置数字、逗号和“新纪录”三个字。
-- [Hoop Rush](../games/hoop-rush/java/Hoops.java)复用游戏已确认的回合、主玩家和物理判分。[共享状态机](../shared/java/EyeState.java)区分游戏页面和实际对局。[USB 通信](../shared/java/EyeUsb.java)在独立线程中枚举唯一匹配的 USB 设备，只占用 CDC 数据接口。权限允许后握手，失败不阻断游戏。只传状态、位置和事件，现场画面与骨骼留在板端。[Android USB Host](https://developer.android.com/develop/connectivity/usb/host) · [乐鑫 USB Serial/JTAG](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/usb-serial-jtag-console.html)
+- [Hoop Rush](../games/hoop-rush/java/Hoops.java)复用游戏已确认的回合、主玩家和物理判分。[共享状态机](../shared/java/EyeState.java)区分游戏页面和实际对局。[游戏端](../shared/java/EyeUsb.java)只在前台绑定 [Launcher 的 EyeService](../launcher/java/EyeService.java)。服务要求签名权限 `com.xeo.launcher.permission.EYE`，只接受限定的场景、视线和事件，游戏不能触发授权或直接传送串口命令。服务在独立线程中枚举唯一匹配的 USB 设备，只占用 CDC 数据接口。权限允许后握手，失败不阻断游戏。只传状态、位置和事件，现场画面与骨骼留在板端。[Android USB Host](https://developer.android.com/develop/connectivity/usb/host) · [乐鑫 USB Serial/JTAG](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-guides/usb-serial-jtag-console.html)
 
 ```bash
 ./firmware/xeo-eye/build.sh samples

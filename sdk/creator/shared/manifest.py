@@ -12,7 +12,7 @@ for k in ("players","simultaneousPlayers","categories"):
     v=','.join(game[k]) if k=="categories" else game[k]
     meta+=f'<meta-data android:name="com.xeo.{k}" android:value="{v}"/>'
 intent='<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>'
-extra='<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera.any" android:required="false"/><queries><package android:name="com.xeo.launcher"/></queries>'
+extra='<uses-permission android:name="com.xeo.launcher.permission.EYE"/><uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera.any" android:required="false"/><queries><package android:name="com.xeo.launcher"/></queries>'
 (out/'AndroidManifest.xml').write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
  package="com.xeo.{pkg}" android:versionCode="3" android:versionName="0.3.0">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>

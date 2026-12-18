@@ -44,6 +44,25 @@ public final class EyeStateTest {
         expect(e,7300,"STATE GAME\nLOOK 4\n");
         e.resetTransport();
         expect(e,7310,"STATE GAME\nLOOK 4\n");
+        EyeState relay=new EyeState();
+        if(!relay.receive("BROWSE 0",true,0))throw new AssertionError("launcher rejected");
+        expect(relay,0,"STATE BROWSE\n");
+        if(relay.receive("BROWSE 0",false,1) || relay.receive("GAME 0",true,1))
+            throw new AssertionError("wrong sender");
+        for(String invalid:new String[]{null,"","IDLE 0","LOOK 0","GAME 101","GAME -101",
+                "THANKS 1","GAME 0 FINISH","GAME 2 SCORE\nSTATE IDLE","GAME 0 SHOT 1"}){
+            if(relay.receive(invalid,false,2))throw new AssertionError("invalid report "+invalid);
+        }
+        expect(relay,3,"");
+        if(!relay.receive("THANKS 0",false,10))throw new AssertionError("entry");
+        expect(relay,10,"STATE THANKS\n");
+        if(!relay.receive("GAME -85 SHOT",false,2610))throw new AssertionError("action");
+        expect(relay,2610,"STATE GAME\nLOOK -85\nEVENT SHOT 1\n");
+        relay.resetTransport();
+        expect(relay,2620,"STATE GAME\nLOOK -85\n");
+        if(!relay.receive("CELEBRATE 0",false,3200))throw new AssertionError("result");
+        expect(relay,3200,"STATE CELEBRATE\n");
+        System.out.println("PASS Launcher relay, sender roles, invalid messages and event replay protection");
         System.out.println("PASS launcher, entry, gaze, results, replay, interruption and reconnect");
     }
 }

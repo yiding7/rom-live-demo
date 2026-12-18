@@ -74,7 +74,7 @@ def source_zip(path, tag):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tag", default="v0.3.0-RC2")
+    parser.add_argument("--tag", default="v0.3.0-RC3")
     tag = parser.parse_args().tag
     if not re.fullmatch(r"v\d+\.\d+\.\d+-RC[1-9]\d*", tag):
         parser.error("Expected vX.Y.Z-RCN")

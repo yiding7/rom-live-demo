@@ -34,6 +34,31 @@ final class EyeState {
     synchronized void event(String name){
         if("GAME".equals(mode) && wasLive)event=name;
     }
+    // Reconstruct state in the Launcher. Never accept raw USB commands from a game.
+    synchronized boolean receive(String report,boolean lobby,long now){
+        if(report==null || report.length()>30)return false;
+        String[] fields=report.split(" ",-1);
+        if(fields.length<2 || fields.length>3)return false;
+        String scene=fields[0];
+        if(lobby){
+            if(!"BROWSE 0".equals(report))return false;
+        }else if(!"THANKS".equals(scene) && !"GAME".equals(scene) && !"CELEBRATE".equals(scene))return false;
+        int value;
+        try{value=Integer.parseInt(fields[1]);}catch(NumberFormatException bad){return false;}
+        if(value< -100 || value>100 || (!"GAME".equals(scene) && value!=0))return false;
+        if(fields.length==3){
+            if(!"GAME".equals(scene))return false;
+            switch(fields[2]){
+                case "SHOT":case "SCORE":case "STREAK":case "MISS":break;
+                default:return false;
+            }
+        }
+        set(scene,now);
+        look=value;
+        if(fields.length==3)event=fields[2];
+        return true;
+    }
+
     synchronized void resetTransport(){
         sent=null;
         event=null;

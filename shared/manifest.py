@@ -60,7 +60,13 @@ else:
 intent='<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>'
 extra=('<queries><intent>'+intent+'</intent></queries>' if home else
        '<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera.any" android:required="false"/><queries><package android:name="com.xeo.launcher"/></queries>')
-extra+='<uses-feature android:name="android.hardware.usb.host" android:required="false"/>'
+eye_permission="com.xeo.launcher.permission.EYE"
+service=""
+if home:
+    extra+=f'<permission android:name="{eye_permission}" android:protectionLevel="signature"/><uses-feature android:name="android.hardware.usb.host" android:required="false"/>'
+    service=f'<service android:name="com.xeo.EyeService" android:exported="true" android:permission="{eye_permission}"/>'
+elif app!='half-duel':
+    extra+=f'<uses-permission android:name="{eye_permission}"/>'
 if network:extra+='<uses-permission android:name="android.permission.INTERNET"/>'
 alias="""<activity-alias android:name=".Desktop" android:targetActivity="com.xeo.Home" android:enabled="false" android:exported="true">
     <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
@@ -71,7 +77,7 @@ alias="""<activity-alias android:name=".Desktop" android:targetActivity="com.xeo
  {extra}
  <application {network} android:icon="@drawable/icon" android:label="{title}" android:theme="@style/Xeo"
  android:allowBackup="false" android:hardwareAccelerated="true" android:extractNativeLibs="false">
- {meta}
+ {meta}{service}
  <activity android:name="com.xeo.{cls}" android:screenOrientation="landscape" android:exported="true" android:launchMode="singleTop">
  <intent-filter>{intent}</intent-filter>
  </activity>

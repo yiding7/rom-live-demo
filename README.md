@@ -6,9 +6,9 @@
 
 ## 版本与完成情况
 
-2026-12-18 发行候选新增 [Rom Blocks](docs/xeo.md#rom-blocks) 0.3.0（© Quentin Liu）。随后接入 Max Gao 的 Fish Gates、[Sky Gull](docs/xeo.md#sky-gull) 和 Ken Liu 的 5 款作品。当前大厅可选 23 款游戏。
+2026-12-18 的 RC2 新增 [Rom Blocks](docs/xeo.md#rom-blocks) 0.3.0（© Quentin Liu）。随后接入 Max Gao 的 Fish Gates、[Sky Gull](docs/xeo.md#sky-gull) 和 Ken Liu 的 5 款作品。当前大厅可选 23 款游戏。
 
-2026-12-18 的本地发行候选为 [**v0.3.0-RC2**](docs/release.md)，使用 **Launcher 0.3.0、Debug 0.9.1、ROM Motion SDK 0.3.0、Creator Kit 0.3.0**，小屏沿用 [**XEO Eye 0.1.0 LIVE CUBE**](#xeo-eye-小屏固件迭代)。首选的 23 款游戏中，Radio Fit LIVE 为 0.6.0、Juggle Pop! LIVE 为 0.9.0、Super Me 板端版为 0.3.1，其余 20 款为 0.3.0。17 款原签名游戏保留各自版本。上一归档 **v0.3.0-RC1** 仍保留。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
+2026-12-18 的 [**v0.3.0-RC3**](docs/release.md) 合并小屏统一授权和 Radio Fit 前屈恢复修复。使用 **Launcher 0.3.0、Debug 0.9.1、ROM Motion SDK 0.3.0、Creator Kit 0.3.0**，小屏沿用 [**XEO Eye 0.1.0 LIVE CUBE**](#xeo-eye-小屏固件迭代)。首选的 23 款游戏中，Radio Fit LIVE 为 0.6.0、Juggle Pop! LIVE 为 0.9.0、Super Me 板端版为 0.3.1，其余 20 款为 0.3.0。17 款原签名游戏保留各自版本。从 RC2 升级时请同时覆盖安装大厅与首选游戏。各模块独立编号。下表按交付阶段列出当时搭配使用的版本，「—」表示该阶段尚无对应组件。
 
 | **Launcher 版本** | **Debug 版本** | **SDK 版本** | **小屏固件版本** | **实现功能** | **完成情况** |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -75,6 +75,8 @@
 | 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 [v0.3.0-RC2](docs/release.md)。** 更新 Ken Liu 的 [Super Me Ink](docs/xeo.md#ken-liu-的五款游戏)，原签名包仍为 0.2.0（SHA-256 前缀 `2cf4bb8a`），板端版升至 0.3.1。新增体感菜单与排名，Back 从对局和结算回到体感首页，再回大厅。其余组件同版本更新，含 Creator Kit 0.3.0、Radio Fit LIVE 0.6.0、Juggle Pop! LIVE 0.9.0 和 20 款 0.3.0。 | 主机回归、创作包隔离构建、Super Me 720p 合成画面和模拟对局返回通过。板端大厅、Debug 及 23 款游戏覆盖更新并核验 SHA-256，相机权限与 AppOps 均允许。23 款均从大厅启动、取得相机并按 Back 返回，退出后相机空闲。真人全程、双人长局和小屏重连待测。 |
 | 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 同版本修复，RC2 归档之后。** [Radio Fit LIVE 0.6.0](docs/xeo.md#radio-fit) 低头前屈时，短暂遮挡或渲染等帧不再立即取消加入。保留节拍与校准，恢复首帧只重建计时。原包 0.5.0 和固定 SDK 不变。 | 主机回归和 APK 链接校验通过。板端 Easy 合成前屈复现旧版 HOLD 清空加入，修复后 799 ms 恢复、800 ms 超时、换人确认与手动暂停均通过。已覆盖安装并核对 SHA-256，实机取景和两级 Back 通过。真人深前屈及整曲待验。 |
 | 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 同版本文档更新。** 整理 [RC4 至 v0.3.0-RC2 发行说明](docs/release-notes-rc4-to-v0.3.0-rc2.md)，单列 RC2 归档后的 Radio Fit LIVE 0.6.0 修复。 | 已核对历史游戏清单、作者署名及 RC5、RC1、RC2 的 SDK 和固件摘要。未改动发行包。 |
+| 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 同版本修复，RC2 归档之后。** [XEO Eye 直连](docs/xeo-eye.md#日常使用)由 Launcher 统一管理，22 款游戏通过同签名服务传送场景，不再各自申请小屏 USB 权限。Half Duel 独立实现未改。含 Radio Fit LIVE 0.6.0、Juggle Pop! LIVE 0.9.0、Super Me 0.3.1、其余接入游戏 0.3.0，Creator Kit 0.3.0 同步。 | 主机回归、创作包隔离构建及 APK 链接检查通过。板端已核对大厅与 22 个更新包的 SHA-256。23 款逐一启动、返回，无新增系统授权窗口。22 款有开场回包，Rom Blocks 相机与小屏并发通过。沿用当前大厅 USB 授权，重启后首次授权、物理热插拔与长局待验。 |
+| 0.3.0 | 0.9.1 | 0.3.0 | 0.1.0 LIVE CUBE | **2026-12-18 [v0.3.0-RC3](docs/release.md)。** 同版本重建，将 XEO Eye 的 Launcher 统一授权和 Radio Fit LIVE 0.6.0 前屈恢复修复纳入完整包。Creator Kit 0.3.0 同步更新。Juggle Pop! LIVE 0.9.0、Super Me 板端版 0.3.1、其余 20 款首选游戏 0.3.0。 | 主机回归、创作包隔离构建和板端修复验证通过。23 款均已从大厅启动并返回，无新增权限弹窗，22 款有小屏开场回包。Radio Fit 使用合成前屈检查。真人整曲、双人长局、冷启动首次 USB 授权与热插拔待验。 |
 
 ### XEO Eye 小屏固件迭代
 
@@ -86,7 +88,7 @@
 | [CUBE](docs/xeo-eye.md#2026-12-16-rom-cube-同版本更新) | 395,072 | `192cd6fb` | 重绘八种状态，加入轮播、二维注视和数值显示。实机串口通过八状态与五种事件测试。 |
 | [LIVE CUBE](docs/xeo-eye.md#2026-12-16-live-cube-同版本更新) | 397,056 | `2592cf26` | 大厅浏览、进游戏感谢、共同游玩和结算庆祝随游戏切换。已验证 Mac 双 USB 转发及 Hoop Rush 合成对局。 |
 
-**Orange Pi 直连进度**　LIVE CUBE 经板端 USB 免按键刷写，整份镜像回读一致。板端串口握手通过，浏览、游戏和待机均回报 30 FPS。Android 应用的 USB 授权、直连回包和热插拔恢复仍待验证。详见[小屏指令](#xeo-eye-小屏指令)。
+**Orange Pi 直连进度**　LIVE CUBE 经板端 USB 免按键刷写，整份镜像回读一致。板端串口握手通过，浏览、游戏和待机均回报 30 FPS。修复版已验证由大厅统一访问 USB 和跨游戏直连回包。物理热插拔恢复待验证。详见[小屏指令](#xeo-eye-小屏指令)。
 
 ### 23 款游戏完成情况
 
@@ -252,19 +254,19 @@ Debug 0.9.1 的「恢复」页使用 SDK 0.3.0 的 PlayerRecovery。选择「上
 在 macOS 上准备 Android 和 [XEO Eye 工具链](docs/xeo-eye.md#mac-准备)，先把需要归档的源码文件加入 Git。构建需要固定 SDK AAR，以及 Juggle Pop! LIVE 的固定源文件缓存或 GitHub 读取权限。
 
 ```sh
-python3 -B shared/release.py --tag v0.3.0-RC2
-(cd build && shasum -a 256 -c XEO-v0.3.0-RC2.zip.sha256)
-bash build/v0.3.0-RC2/install.sh --check
+python3 -B shared/release.py --tag v0.3.0-RC3
+(cd build && shasum -a 256 -c XEO-v0.3.0-RC3.zip.sha256)
+bash build/v0.3.0-RC3/install.sh --check
 ```
 
 脚本在新目录构建完成后整体移入目标路径，不覆盖已有候选，不创建 Git 标签或上传。根目录的 `SHA256SUMS` 按相对路径校验整个发布目录。
 
-- 完整压缩包为 `build/XEO-v0.3.0-RC2.zip`。根目录保留 Launcher、小屏合并固件、SDK、Creator Kit、源码 ZIP 和[安装说明](docs/release.md)。
-- `games/` 在 RC2 中收录 23 款常规游戏和 8 款 LIVE 版，打包为 `games.zip`。文件名含 `-tracked-` 的 LIVE 版使用独立包名，仅供内部测试。
+- 完整压缩包为 `build/XEO-v0.3.0-RC3.zip`。根目录保留 Launcher、小屏合并固件、SDK、Creator Kit、源码 ZIP 和[安装说明](docs/release.md)。
+- `games/` 在 RC3 中收录 23 款常规游戏和 8 款 LIVE 版，打包为 `games.zip`。文件名含 `-tracked-` 的 LIVE 版使用独立包名，仅供内部测试。
 - `board/` 包含 Super Me、Half Duel、Angry Me 等 9 款独立板端版，并提供 `board.zip`。完整解压后执行 `bash install.sh`，按 `board-install.txt` 安装大厅及 23 款首选游戏，跳过重复原版、Debug 和固件。
 - `extras/` 存放内部测试用的 Debug APK，打包为 `extras.zip`。
 
-源码包使用仓库当前受版本控制的文件，排除原签名 APK 和符号链接。恢复 RC2 构建时将 17 款原签名 APK 按 `games/catalog.json` 中的 id 放回 `games/<id>/xeo-<id>.apk`。源码 ZIP 含 Angry Me、Fish Gates 和 Sky Gull 的源码和素材。其他原签名游戏的创作者源码、密钥、模型缓存、板端备份和日志不随包提供。
+源码包使用仓库当前受版本控制的文件，排除原签名 APK 和符号链接。恢复 RC3 构建时将 17 款原签名 APK 按 `games/catalog.json` 中的 id 放回 `games/<id>/xeo-<id>.apk`。源码 ZIP 含 Angry Me、Fish Gates 和 Sky Gull 的源码和素材。其他原签名游戏的创作者源码、密钥、模型缓存、板端备份和日志不随包提供。
 
 固件刷写前按[小屏文档](docs/xeo-eye.md#更新-xeo-eye)核对设备和备份。合并镜像的起始地址为 0x0，不要用于其他型号。
 
@@ -286,7 +288,7 @@ python -B firmware/xeo-eye/bridge.py
 
 多设备可在命令末尾加 `--board 4189bbe5e58a9867 --port /dev/cu.usbmodem2101`，端口以 `python -m serial.tools.list_ports -v` 为准。用 `adb -d logcat -s XeoCube XeoEye` 检查板端上报，用转发程序的 `PONG` 核对固件状态。转发只读取游戏状态、横向位置、事件和前台包名，不传相机画面。原签名游戏只能根据前台应用识别进入和退出，无法可靠判断单局结束。
 
-**小屏直插 Orange Pi 时**，将数据线接到空闲 USB Host 口，保留摄像头连接。运行已更新的大厅和游戏，按 Android 提示分别允许 USB 访问。这条路径不需要 Mac 转发，只有接入小屏的应用能驱动它。实际直连授权和热插拔待验。
+**小屏直插 Orange Pi 时**，将数据线接到空闲 USB Host 口，保留摄像头连接。先更新大厅和游戏。在大厅按 Android 提示允许 XEO 访问小屏。22 款同签名游戏通过大厅服务传递场景，不逐款申请 USB 权限。重启或重新插入后系统可能再次询问。此路径不需要 Mac 转发。
 
 | 场景 | 串口指令 | 状态编号 | 触发与结束 |
 | --- | --- | --- | --- |
